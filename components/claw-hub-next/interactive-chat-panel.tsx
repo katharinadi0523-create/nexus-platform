@@ -467,11 +467,13 @@ export function ClawInteractiveChatPanel({
   session,
   run,
   inspectorMode = "auto",
+  conversation,
 }: {
   detail: ClawDetailData;
   session?: ChatSessionItem;
   run?: ConversationRunItem;
   inspectorMode?: "auto" | "open" | "closed";
+  conversation?: import("react").ReactNode;
 }) {
   const { entityLabel } = useWorkbenchEntity();
   const template = useMemo(
@@ -912,7 +914,7 @@ export function ClawInteractiveChatPanel({
           : "minmax(0, 1fr)",
       }}
     >
-      <div className="flex h-full min-h-0 flex-col bg-[linear-gradient(180deg,rgba(251,253,255,0.98),rgba(244,248,255,0.98))]">
+      {conversation ?? (<div className="flex h-full min-h-0 flex-col bg-[linear-gradient(180deg,rgba(251,253,255,0.98),rgba(244,248,255,0.98))]">
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-4xl">
             {runtime.stage === "history" ? (
@@ -1045,6 +1047,7 @@ export function ClawInteractiveChatPanel({
 
                     return (
                       <ClawAgentOutput
+                        runComplete={runtime.stage === "complete"}
                         key={item.key}
                         item={{
                           key: item.key,
@@ -1178,7 +1181,7 @@ export function ClawInteractiveChatPanel({
             </div>
           </div>
         </div>
-      </div>
+      </div>)}
 
       {showInspector ? (
         <div
