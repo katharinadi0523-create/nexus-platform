@@ -19,7 +19,7 @@ export function ClawClientSettingsDialog({ open, onOpenChange, initialSection = 
         onOpenChange(false);
       }
     }}>
-      <DialogContent className="h-[min(460px,88vh)] sm:max-w-[760px] overflow-hidden p-0" showCloseButton>
+      <DialogContent className="h-[min(560px,88vh)] sm:max-w-[900px] overflow-hidden rounded-[16px] border-[#ebeef5] p-0 shadow-[0_16px_48px_rgba(15,19,31,0.14)]" showCloseButton>
         <DialogTitle className="sr-only">设置</DialogTitle>
         {open ? <ClawClientSettingsPage key={entryId} initialSection={initialSection} initialModelView={initialModelView} initialModelType={initialModelType} closeRequest={closeRequest} onDirtyChange={(dirty) => { dirtyRef.current = dirty; }} onClose={() => onOpenChange(false)} /> : null}
       </DialogContent>

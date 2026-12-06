@@ -19,7 +19,7 @@ import {
 import { useIsClient } from "@/lib/mock/ontology-binding";
 import { cn } from "@/lib/utils";
 
-export function AgentsPlaza() {
+export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
   const {
     summonAgent,
     summonedAgentIds,
@@ -71,18 +71,20 @@ export function AgentsPlaza() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#f8fafc]">
+    <div className={cn("flex h-full min-h-0 flex-col", embedded ? "bg-white" : "bg-[#f8fafc]")}>
       <div className="flex-1 overflow-y-auto">
-        <section className="mx-auto grid w-full max-w-[1320px] gap-5 px-5 py-5 md:px-8">
-          <header className="flex flex-wrap items-start justify-between gap-5">
-            <div>
-              <h1 className="text-[22px] font-semibold leading-7 tracking-normal text-slate-900">
-                智能体广场
-              </h1>
-              <p className="mt-1 text-[13px] leading-5 text-slate-500">
-                按来源与分类浏览企业智能体，调用后进入当前会话。
-              </p>
-            </div>
+        <section className={cn("mx-auto grid w-full gap-5 px-6 md:px-8", embedded ? "max-w-[1040px] py-4" : "max-w-[1320px] py-5")}>
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            {!embedded ? (
+              <div>
+                <h1 className="text-[22px] font-semibold leading-7 tracking-normal text-slate-900">
+                  智能体广场
+                </h1>
+                <p className="mt-1 text-[13px] leading-5 text-slate-500">
+                  按来源与分类浏览企业智能体，调用后进入当前会话。
+                </p>
+              </div>
+            ) : <div />}
 
             <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 lg:w-auto">
               <label className="relative flex w-full min-w-[220px] max-w-[320px] flex-1 items-center">

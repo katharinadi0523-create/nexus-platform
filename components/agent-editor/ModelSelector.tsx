@@ -191,6 +191,12 @@ export function ModelSelector({
   const [uncontrolledModel, setUncontrolledModel] = useState(initialModel);
   const currentModel = isModelControlled ? selectedModel : uncontrolledModel;
   const currentPersonalModel = personalModelOptions.find((item) => item.id === currentModel);
+  const currentUiThinking =
+    chatModelUiConfig[currentModel]?.thinkingStrength ??
+    currentPersonalModel?.thinkingStrength ??
+    "high";
+  const currentThinkingLabel =
+    CHAT_THINKING_STRENGTHS.find((item) => item.value === currentUiThinking)?.label ?? "高";
   const currentImageConfirmed = currentPersonalModel
     ? isPlatformConfirmedImageModel(currentPersonalModel.providerId, currentPersonalModel.modelId)
     : isPlatformConfirmedPresetImageModel(currentModel);
@@ -404,46 +410,47 @@ export function ModelSelector({
       ? { thinkingStrength: selectedPersonalOption.thinkingStrength ?? "default" }
       : DEFAULT_CHAT_MODEL_UI_CONFIG);
     return (
-    <div className="w-full p-4">
-      <h3 className="mb-3 text-[13px] font-semibold text-slate-900">模型配置</h3>
-      <div className="border-t border-slate-100 py-2">
-        <Popover
-          open={chatConfigSubmenu === "thinking"}
-          onOpenChange={(nextOpen) => setChatConfigSubmenu(nextOpen ? "thinking" : null)}
-        >
-          <PopoverTrigger asChild>
-            <button type="button" className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm text-slate-800 transition hover:bg-slate-50">
-              <span>思考强度</span>
-              <span className="flex items-center gap-1.5 text-slate-500">
-                {CHAT_THINKING_STRENGTHS.find((item) => item.value === modelConfig.thinkingStrength)?.label}
-                <ChevronRight className="h-4 w-4" />
-              </span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent side="right" align="start" sideOffset={8} collisionPadding={16} className="w-48 p-2" onMouseEnter={clearModelConfigCloseTimer} onMouseLeave={scheduleModelConfigClose}>
-            <div className="px-2 py-1.5 text-xs font-medium text-slate-500">思考强度</div>
-            {CHAT_THINKING_STRENGTHS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => {
-                  updateChatModelUiConfig(model, { thinkingStrength: item.value });
-                  setChatConfigSubmenu(null);
-                }}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-slate-50",
-                  modelConfig.thinkingStrength === item.value && "bg-slate-100 font-medium text-slate-900"
-                )}
-              >
-                {item.label}
-                {modelConfig.thinkingStrength === item.value ? <Check className="h-4 w-4 text-emerald-500" /> : null}
-              </button>
-            ))}
-          </PopoverContent>
-        </Popover>
-
+      <div className="w-full p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="truncate text-[13px] font-semibold text-[#0f131f]">
+            {getModelSchema(model).displayName}
+          </h3>
+          {isPlatformConfirmedPresetImageModel(model) ? (
+            <span className="shrink-0 rounded-[4px] bg-[#edf5ff] px-1.5 py-0.5 text-[10px] font-medium text-[#184ff2]">
+              图片理解
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1.5 text-[12px] leading-5 text-[#646c85]">
+          新一代通用推理与对话模型，支持深度思考与多工具协同调用。
+        </p>
+        <div className="mt-3 border-t border-[#ebeef5] pt-3">
+          <div className="mb-2 text-[12px] font-medium text-[#292f42]">思考强度</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {CHAT_THINKING_STRENGTHS.filter((item) => item.value !== "default").map((item) => {
+              const active = modelConfig.thinkingStrength === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => {
+                    updateChatModelUiConfig(model, { thinkingStrength: item.value });
+                    setChatConfigSubmenu(null);
+                  }}
+                  className={cn(
+                    "h-8 rounded-[8px] text-[12px] font-medium transition-colors",
+                    active
+                      ? "bg-[#edf5ff] text-[#184ff2]"
+                      : "bg-[#f5f7fc] text-[#4a5169] hover:bg-[#ebeef5]",
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </div>
     );
   };
 
@@ -540,16 +547,19 @@ export function ModelSelector({
             currentModelBlocked && "bg-white text-slate-400 hover:bg-slate-50"
           )}
         >
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 items-center gap-1.5">
             <span className={currentModelBlocked ? "opacity-45 grayscale" : undefined}>
               {getModelIcon(currentModel)}
             </span>
             <span className="truncate font-medium">{currentPersonalModel?.name ?? getModelSchema(currentModel).displayName}</span>
+            {separateParamsPopover ? (
+              <span className="shrink-0 text-[12px] text-[#646c85]">{currentThinkingLabel}</span>
+            ) : null}
           </span>
           <span className="flex shrink-0 items-center gap-1.5">
-            {currentImageConfirmed ? <span className="max-w-[82px] truncate rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] leading-4 text-emerald-700" title="平台已确认支持图片理解">图片理解</span> : null}
+            {currentImageConfirmed && !separateParamsPopover ? <span className="max-w-[82px] truncate rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] leading-4 text-emerald-700" title="平台已确认支持图片理解">图片理解</span> : null}
             {currentModelBlocked ? <AlertTriangle className="h-3.5 w-3.5 text-amber-500" /> : null}
-            <ChevronDown className={cn("h-4 w-4", currentModelBlocked ? "text-slate-400" : "text-slate-500")} />
+            <ChevronDown className={cn("h-3.5 w-3.5", currentModelBlocked ? "text-slate-400" : "text-[#646c85]")} />
           </span>
         </button>
       </PopoverTrigger>

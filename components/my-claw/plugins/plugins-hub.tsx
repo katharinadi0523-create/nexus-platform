@@ -147,7 +147,7 @@ export function MyClawPluginsHub({
   ) : undefined;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#f8f9fb]">
+    <div className={cn("flex h-full min-h-0 flex-col", capabilityWorkspace ? "bg-white" : "bg-[#f8f9fb]")}>
       <Tabs
         value={activeTab}
         onValueChange={changeActiveTab}
@@ -204,7 +204,7 @@ export function MyClawPluginsHub({
           value="plaza"
           className={cn(
             "mt-0 min-h-0 flex-1 overflow-y-auto bg-[#e8f0fb]",
-            personalWorkspace && "bg-[#f8fafc]"
+            capabilityWorkspace && "bg-white"
           )}
         >
           <PluginsPlaza

@@ -12,13 +12,13 @@ import { useRouter } from "next/navigation";
 import {
   INITIAL_AUTOMATION_TASKS,
   CLAW_CLIENT_PROCESS_DEMO_SESSIONS,
+  CLAW_CLIENT_QUEUE_DEMO_SESSION,
   MY_CLAW_SESSIONS,
   RESEARCH_CLAW_ID,
   RESEARCH_SESSION_ID,
   type AutomationTask,
   type MyClawSessionListItem,
 } from "@/lib/mock/my-claw";
-import { CLAW_CLIENT_CLARIFY_SESSIONS } from "@/lib/mock/my-claw/clarify-demo";
 
 const RESEARCH_SUMMON_IDS = new Set([
   RESEARCH_CLAW_ID,
@@ -83,15 +83,9 @@ export function MyClawProvider({
     [
       ...(navigationBasePath === "/claw-client"
         ? [
-            // 演示会话置顶展示：执行过程演示最前，其后任务与多智能体。
+            // 基础形态仅保留按最新规范升级的历史会话，覆盖全部会话事件与会话状态。
             ...CLAW_CLIENT_PROCESS_DEMO_SESSIONS,
-            ...MY_CLAW_SESSIONS.filter(
-              (session) => session.id === "task-research-001",
-            ),
-            ...CLAW_CLIENT_CLARIFY_SESSIONS,
-            ...MY_CLAW_SESSIONS.filter(
-              (session) => session.id !== "task-research-001",
-            ),
+            CLAW_CLIENT_QUEUE_DEMO_SESSION,
           ]
         : MY_CLAW_SESSIONS),
     ].map((session) => ({ ...session }))

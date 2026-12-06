@@ -852,7 +852,7 @@ export function MyClawSkillsHub({
     toast.success("添加成功", { action: { label: "查看", onClick: () => handleActiveViewChange("mine") } });
   };
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#f8f9fb]">
+    <div className={cn("flex h-full min-h-0 flex-col", capabilityWorkspace ? "bg-white" : "bg-[#f8f9fb]")}>
       <Tabs
         value={activeView}
         onValueChange={handleActiveViewChange}
@@ -905,7 +905,7 @@ export function MyClawSkillsHub({
           value="plaza"
           className={cn(
             "mt-0 min-h-0 flex-1 overflow-y-auto bg-[#e8f0fb] px-4 py-4 md:px-6",
-            capabilityWorkspace && "bg-[#f8fafc] px-5 py-4 md:px-8"
+            capabilityWorkspace && "bg-white px-6 py-4 md:px-8"
           )}
         >
           <SkillsPage

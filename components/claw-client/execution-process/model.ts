@@ -7,59 +7,25 @@
  */
 
 import type { AutomationTask } from "@/lib/mock/my-claw/automation";
+import {
+  EVENT_META,
+  type ConversationEventCategory,
+  type EventDetail,
+  type ProjectedEventData,
+} from "@/components/claw-client/conversation-events";
 
-export type EventCategory =
-  | "skill"
-  | "read"
-  | "list"
-  | "run"
-  | "progress"
-  | "env"
-  | "automation"
-  | "stop"
-  | "write"
-  | "edit"
-  | "search"
-  | "web"
-  | "browser"
-  | "memory"
-  | "history"
-  | "deliver"
-  | "other";
-
-/** Segment Header 计数单位：按类别聚合。 */
-const CATEGORY_UNIT: Record<EventCategory, (count: number) => string> = {
-  skill: (n) => `使用 ${n} 个技能`,
-  read: (n) => `读取 ${n} 个文件`,
-  list: (n) => `查看 ${n} 个文件夹`,
-  run: (n) => `执行 ${n} 次命令`,
-  progress: (n) => `查看进度 ${n} 次`,
-  env: () => "",
-  automation: (n) => `定时任务操作 ${n} 次`,
-  stop: (n) => `停止 ${n} 个命令`,
-  write: (n) => `写入 ${n} 个文件`,
-  edit: (n) => `修改 ${n} 个文件`,
-  search: (n) => `搜索 ${n} 次`,
-  web: (n) => `查看 ${n} 个网页`,
-  browser: (n) => `网页操作 ${n} 次`,
-  memory: (n) => `记住 ${n} 条偏好`,
-  history: (n) => `回顾之前的对话 ${n} 次`,
-  deliver: (n) => `交付 ${n} 次`,
-  other: (n) => `使用 ${n} 个工具`,
-};
-
-/** 展开 Event 后看到的原样输入输出，没有 JSON 外壳。 */
-export type EventDetail =
-  | { type: "command"; command: string; output: string; exitCode?: number }
-  | { type: "file"; path: string; content: string }
-  | { type: "search"; query: string; results: string[] }
-  | { type: "raw"; input?: string; output: string };
+export type EventCategory = ConversationEventCategory;
+export type { EventDetail };
 
 export interface DeliveryCard {
-  type: "file" | "result" | "automation";
+  type: "file" | "result" | "automation" | "skill";
   title: string;
   meta?: string;
-  /** 定时任务卡片：点“查看”时打开的任务。 */
+  format?: string;
+  size?: string;
+  content?: string;
+  slug?: string;
+  /** 定时任务卡片：点击时在详情弹窗打开的任务。 */
   task?: AutomationTask;
 }
 
@@ -77,6 +43,7 @@ export type RawItem =
       detail?: EventDetail;
       /** 写入类：可预览的文件，写入完成前不可点击。 */
       preview?: { file: string; content: string };
+      meta?: ProjectedEventData["meta"];
       at?: number;
       note?: string;
     }
@@ -115,7 +82,7 @@ export type RawItem =
 
 export type TurnState = "running" | "waiting" | "done" | "interrupted" | "stopped";
 
-export interface ProjectedEvent {
+export interface ProjectedEvent extends ProjectedEventData {
   key: string;
   name: string;
   runningName: string;
@@ -124,6 +91,7 @@ export interface ProjectedEvent {
   category: EventCategory;
   details: Array<{ tool: string; detail?: EventDetail }>;
   preview?: { file: string; content: string };
+  meta?: ProjectedEventData["meta"];
 }
 
 export type ThinkingBlock = { type: "thinking"; key: string; seconds: number; text: string; running: boolean };
@@ -176,8 +144,11 @@ function segmentHeader(events: ProjectedEvent[], running: boolean): string {
     if (!counts.has(event.category)) order.push(event.category);
     counts.set(event.category, (counts.get(event.category) ?? 0) + 1);
   }
-  const parts = order.slice(0, 3).map((category) => CATEGORY_UNIT[category](counts.get(category)!));
-  return parts.join(" · ");
+  const parts = order
+    .map((category) => EVENT_META[category]?.unitFormatter(counts.get(category)!) ?? "")
+    .filter(Boolean)
+    .slice(0, 3);
+  return parts.join("，");
 }
 
 /**
@@ -266,6 +237,7 @@ export function projectTurn(items: RawItem[], runningId: string | null): Project
           category: item.category,
           details: [{ tool: item.tool, detail: item.detail }],
           preview: item.preview,
+          meta: item.meta,
         };
         pushEvent(target, projected);
         target.tailOk = item.ok;

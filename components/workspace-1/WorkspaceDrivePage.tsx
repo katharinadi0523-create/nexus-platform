@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { RotateCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,7 +27,7 @@ import { useWorkspaceCatalog } from "./workspaceCatalog";
 import { queueWorkspaceChatBootstrap } from "./workspaceChatBridge";
 import "./workspaceDrive.css";
 
-export function WorkspaceDrivePage() {
+export function WorkspaceDrivePage({ libraryMode = false }: { libraryMode?: boolean } = {}) {
   const catalog = useWorkspaceCatalog();
   const { createSession } = useMyClaw();
   const router = useRouter();
@@ -38,6 +39,8 @@ export function WorkspaceDrivePage() {
   const [draftDescription, setDraftDescription] = useState("");
   const [formError, setFormError] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [dockCollapsed, setDockCollapsed] = useState(true);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((text: string) => {
@@ -134,8 +137,20 @@ export function WorkspaceDrivePage() {
   }, [catalog, createSession, dockComposer, pathname, router]);
 
   const handleDockQuote = useCallback(
-    (quote: { path: string; name: string; excerpt?: string }) =>
-      quoteFileIntoComposer(quote, catalog?.activeSpace?.files ?? [], dockComposer, showToast),
+    (quote: { path: string; name: string; excerpt?: string }) => {
+      setDockCollapsed(false);
+      return quoteFileIntoComposer(quote, catalog?.activeSpace?.files ?? [], dockComposer, showToast);
+    },
+    [catalog?.activeSpace?.files, dockComposer, showToast],
+  );
+
+  const handleStartChatWithFiles = useCallback(
+    (items: Array<{ path: string; name: string }>) => {
+      items.forEach((item) => {
+        quoteFileIntoComposer(item, catalog?.activeSpace?.files ?? [], dockComposer, showToast);
+      });
+      setDockCollapsed(false);
+    },
     [catalog?.activeSpace?.files, dockComposer, showToast],
   );
 
@@ -174,8 +189,34 @@ export function WorkspaceDrivePage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="workspace-drive-main">
+    <div className="flex h-full min-h-0 flex-col bg-white">
+      {libraryMode ? (
+        <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-[#ebeef5] bg-white px-6">
+          <h1 className="text-[20px] font-semibold leading-7 text-[#0f131f]">资料库</h1>
+          <div className="flex items-center gap-2">
+            <label className="flex h-8 w-[220px] items-center gap-2 rounded-[4px] border border-[#dfe2eb] bg-white px-2.5 focus-within:border-[#184ff2]">
+              <input
+                type="search"
+                value={libraryQuery}
+                onChange={(event) => setLibraryQuery(event.target.value)}
+                placeholder="搜索文件名称"
+                className="min-w-0 flex-1 bg-transparent text-[13px] text-[#292f42] outline-none placeholder:text-[#9ca3b8]"
+              />
+              <Search className="h-3.5 w-3.5 shrink-0 text-[#646c85]" />
+            </label>
+            <button
+              type="button"
+              onClick={() => showToast("已刷新资料库")}
+              aria-label="刷新资料库"
+              title="刷新"
+              className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#dfe2eb] bg-white text-[#4a5169] transition-colors hover:bg-[#f5f7fc] hover:text-[#0f131f]"
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </header>
+      ) : null}
+      <div className={libraryMode ? "workspace-drive-main is-library" : "workspace-drive-main"}>
         <div className="workspace-drive-main__files">
           <SkillFilesTab
             key={`${activeSpace.id}-${catalog.rootEpoch}`}
@@ -184,27 +225,35 @@ export function WorkspaceDrivePage() {
             canEdit
             fill
             workspaceLayout
-            workspaceRootLabel="工作空间"
+            libraryMode={libraryMode}
+            externalQuery={libraryMode ? libraryQuery : undefined}
+            workspaceRootLabel={libraryMode ? "全部文件" : "工作空间"}
             protectSkillMarkdown={false}
             onFilesChange={(files) => catalog.updateFiles(activeSpace.id, files)}
             onGuard={requestLeave}
             onQuoteFile={handleDockQuote}
+            onStartChatWithFiles={handleStartChatWithFiles}
             previewQuoteBindings={previewQuoteBindings}
             previewQuoteNumbers={previewQuoteNumbers}
           />
         </div>
-        <WorkspaceDriveDock
-          draft={dockComposer.draft}
-          onDraftChange={dockComposer.setDraft}
-          onSend={startChatFromComposer}
-          quotes={dockComposer.quotes}
-          onRemoveQuote={dockComposer.removeQuote}
-          attachments={dockComposer.attachments}
-          onRemoveAttachment={dockComposer.removeAttachment}
-          onRemoveAttachmentSnippet={dockComposer.removeAttachmentSnippet}
-          onAddFiles={dockComposer.addFiles}
-          onToast={showToast}
-        />
+        {(!libraryMode || !dockCollapsed || dockComposer.quotes.length > 0 || dockComposer.attachments.length > 0) ? (
+          <WorkspaceDriveDock
+            draft={dockComposer.draft}
+            onDraftChange={dockComposer.setDraft}
+            onSend={startChatFromComposer}
+            quotes={dockComposer.quotes}
+            onRemoveQuote={dockComposer.removeQuote}
+            attachments={dockComposer.attachments}
+            onRemoveAttachment={dockComposer.removeAttachment}
+            onRemoveAttachmentSnippet={dockComposer.removeAttachmentSnippet}
+            onAddFiles={dockComposer.addFiles}
+            onToast={showToast}
+            libraryMode={libraryMode}
+            collapsed={libraryMode && dockCollapsed && dockComposer.quotes.length === 0 && dockComposer.attachments.length === 0}
+            onCollapsedChange={setDockCollapsed}
+          />
+        ) : null}
       </div>
 
       {toast ? (

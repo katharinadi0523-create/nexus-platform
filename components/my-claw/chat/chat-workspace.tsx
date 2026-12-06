@@ -2,15 +2,20 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { CircleAlert, PanelRightOpen } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import { useMyClaw } from "@/components/my-claw/provider";
 import {
   PersonalChatContext,
   usePersonalChatContext,
   type PersonalChatAttachment,
 } from "@/components/claw-client/personal-chat-context";
-import { PersonalConversationSidePanel, type PersonalPanelView } from "@/components/claw-client/personal-conversation-side-panel";
+import { PersonalConversationShell } from "@/components/claw-client/personal-conversation-shell";
+import { UserMessageEvent } from "@/components/claw-client/conversation-events";
+import { type PersonalPanelView } from "@/components/claw-client/personal-conversation-side-panel";
+import { ProcessDemoSessionPanel } from "@/components/claw-client/execution-process/process-demo-session-panel";
+import { QueueDemoSessionPanel } from "@/components/claw-client/queue-demo-session-panel";
+import { ClarifyDemoSessionPanel } from "@/components/claw-client/clarify/clarify-demo-session-panel";
 import {
   getMyClawOpeningGreeting,
   MY_CLAW_BRAND_ICON_SRC,
@@ -25,6 +30,7 @@ import type { ModelErrorDemoState } from "@/components/claw-hub-next/debug-chat-
 import { updateStoredPersonalSkill, upsertPersonalSkill, writePersonalSkillOverride } from "@/lib/mock/my-claw/personal-skills-storage";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ComposerWithAgents } from "./composer-with-agents";
 import { EnterpriseSessionPanel } from "./enterprise-session-panel";
 import { ExpenseChatPanel } from "./expense-chat-panel";
@@ -40,40 +46,23 @@ interface ChatWorkspaceProps {
   modelErrorDemo?: ModelErrorDemoState;
 }
 
+const PERSONAL_HOME_SUGGESTIONS = [
+  "你可以为我做什么",
+  "请列举一些真实可参考的应用场景，同时展示对应的实际使用案例",
+  "给我一些可以着手开展的起始方向",
+] as const;
 const MODEL_ERROR_DEMO_PROMPT = "请帮我整理这份项目复盘材料，提炼关键结论。";
 const MODEL_ERROR_DEMO_ORIGINAL_MODEL = "Qwen3-8B";
 
-function subscribeWideScreen(callback: () => void) {
-  const query = window.matchMedia("(min-width: 1440px)");
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-}
-
-function getWideScreenSnapshot() {
-  return window.matchMedia("(min-width: 1440px)").matches;
-}
-
 function BlankChatPanel({
   personalMode = false,
-  workspacePanelOpen = false,
-  workspaceView = "summary",
-  workspacePanelWidth = 280,
-  onWorkspaceViewChange,
-  onWorkspacePanelWidthChange,
   onOpenWorkspace,
-  onCloseWorkspace,
   modelErrorDemo,
   skillEditContext,
   skillCreateContext,
 }: {
   personalMode?: boolean;
-  workspacePanelOpen?: boolean;
-  workspaceView?: PersonalPanelView;
-  workspacePanelWidth?: number;
-  onWorkspaceViewChange?: (view: PersonalPanelView) => void;
-  onWorkspacePanelWidthChange?: (width: number) => void;
   onOpenWorkspace?: () => void;
-  onCloseWorkspace?: () => void;
   modelErrorDemo?: ModelErrorDemoState;
   skillEditContext?: SkillEditChatContext;
   skillCreateContext?: SkillCreateChatContext;
@@ -175,17 +164,61 @@ function BlankChatPanel({
     return () => window.clearTimeout(syncTimer);
   }, [chat]);
 
+  const isBlankHero = personalMode && !modelErrorDemo && !submittedSkillEdit && !submittedSkillCreate && !skillEditContext && !skillCreateContext;
+
   return (
     <div className="flex h-full min-h-0">
-      <div className="flex min-w-0 flex-1 flex-col bg-[linear-gradient(180deg,rgba(251,253,255,0.98),rgba(244,248,255,0.98))]">
+      <div className={cn("flex min-w-0 flex-1 flex-col", isBlankHero ? "bg-white" : "bg-[linear-gradient(180deg,rgba(251,253,255,0.98),rgba(244,248,255,0.98))]")}>
+        {isBlankHero ? (
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-10">
+            <div className="flex w-full max-w-[680px] flex-col items-center">
+              <Image
+                src={MY_CLAW_BRAND_ICON_SRC}
+                alt={MY_CLAW_BRAND_NAME}
+                width={64}
+                height={64}
+                className="h-16 w-16 rounded-[14px] object-contain"
+                priority
+              />
+              <h2 className="mt-4 text-center text-[24px] font-semibold leading-8 tracking-[-0.01em] text-[#0f131f]">
+                我们今天要做些什么？
+              </h2>
+              <div className="mt-6 w-full">
+                <ComposerWithAgents
+                  detail={detail}
+                  modelScopeKey="new"
+                  modelPickerOpen={modelPickerOpen}
+                  onModelPickerOpenChange={setModelPickerOpen}
+                  personalMode={personalMode}
+                  onOpenWorkspace={onOpenWorkspace ?? (() => chat?.openWorkspaceInSidebar?.())}
+                  value={draft}
+                  onChange={setDraft}
+                  onSend={() => setDraft("")}
+                />
+              </div>
+              <div className="mt-6 w-full text-left">
+                <div className="mb-1.5 text-[12px] text-[#9ca3b8]">试一试</div>
+                <div className="space-y-1">
+                  {PERSONAL_HOME_SUGGESTIONS.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setDraft(item)}
+                      className="block w-full rounded-[8px] px-1 py-1.5 text-left text-[13px] leading-5 text-[#292f42] transition-colors hover:text-[#184ff2]"
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+        <>
         <div className={modelErrorDemo || submittedSkillEdit || submittedSkillCreate ? "min-h-0 flex-1 overflow-y-auto px-6 py-10" : "flex min-h-0 flex-1 items-center justify-center px-6"}>
           {modelErrorDemo ? (
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-              <div className="flex justify-end">
-                <div className="max-w-[78%] rounded-2xl rounded-tr-md bg-slate-200/80 px-4 py-3 text-sm leading-6 text-slate-800">
-                  {MODEL_ERROR_DEMO_PROMPT}
-                </div>
-              </div>
+              <UserMessageEvent content={MODEL_ERROR_DEMO_PROMPT} />
               {activeModelError ? (
                 <div className="flex items-start gap-3" role="alert">
                   <Image
@@ -293,7 +326,7 @@ function BlankChatPanel({
               modelPickerOpen={modelPickerOpen}
               onModelPickerOpenChange={setModelPickerOpen}
               personalMode={personalMode}
-              onOpenWorkspace={onOpenWorkspace}
+              onOpenWorkspace={onOpenWorkspace ?? (() => chat?.openWorkspaceInSidebar?.())}
               value={draft}
               onChange={setDraft}
               onSend={skillCreateContext ? handleSkillCreateSend : skillEditContext ? handleSkillEditSend : () => setDraft("")}
@@ -301,52 +334,18 @@ function BlankChatPanel({
             />
           </div>
         </div>
+        </>
+        )}
       </div>
-      {personalMode ? (
-        <PersonalConversationSidePanel
-          open={workspacePanelOpen}
-          personalMode
-          view={workspaceView}
-          panelWidth={workspacePanelWidth}
-          onPanelWidthChange={(width) => onWorkspacePanelWidthChange?.(width)}
-          onViewChange={(view) => onWorkspaceViewChange?.(view)}
-          onClose={() => onCloseWorkspace?.()}
-        />
-      ) : null}
     </div>
   );
 }
 
-function PersonalChatHeader({
-  title,
-  open,
-  onOpenPanel,
-}: {
-  title: string;
-  open: boolean;
-  onOpenPanel: () => void;
-}) {
-  return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
-      <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">{title}</h1>
-      {!open ? <button type="button" onClick={onOpenPanel} aria-label="打开会话侧栏" title="打开会话侧栏" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
-        <PanelRightOpen className="h-4 w-4" />
-      </button> : null}
-    </header>
-  );
-}
-
-function PersonalChatContent({
-  title,
+function LegacyPersonalChatContent({
   children,
-  open,
-  onOpenPanel,
   seedDraft = "",
 }: {
-  title: string;
   children: ReactNode;
-  open: boolean;
-  onOpenPanel: () => void;
   seedDraft?: string;
 }) {
   const [attachments, setAttachments] = useState<PersonalChatAttachment[]>([]);
@@ -374,7 +373,6 @@ function PersonalChatContent({
   return (
     <PersonalChatContext.Provider value={contextValue}>
       <div className="flex h-full min-h-0 flex-col bg-white">
-        <PersonalChatHeader title={title} open={open} onOpenPanel={onOpenPanel} />
         <div className="min-h-0 flex-1">{children}</div>
       </div>
     </PersonalChatContext.Provider>
@@ -383,16 +381,15 @@ function PersonalChatContent({
 
 export function ChatWorkspace({ sessionId, messageId, personalMode = false, modelErrorDemo }: ChatWorkspaceProps) {
   const { setActiveSession } = useMyClaw();
-  const isWideScreen = useSyncExternalStore(subscribeWideScreen, getWideScreenSnapshot, () => false);
   const sessionKey = sessionId ?? null;
   const [boot] = useState(() => takeWorkspaceChatBootstrap());
-  const [panelOpenState, setPanelOpenState] = useState<{ sessionKey: string | null; open: boolean | null }>({ sessionKey, open: boot?.skillEdit ? false : boot ? true : null });
+  const [panelOpenState, setPanelOpenState] = useState<{ sessionKey: string | null; open: boolean | null }>({ sessionKey, open: true });
   const panelOpenOverride = panelOpenState.sessionKey === sessionKey ? panelOpenState.open : null;
   const setPanelOpenOverride = (open: boolean | null) => setPanelOpenState({ sessionKey, open });
-  const workspacePanelOpen = panelOpenOverride ?? (isWideScreen && Boolean(sessionId));
-  const [workspaceViewState, setWorkspaceViewState] = useState<{ sessionKey: string | null; view: PersonalPanelView }>({ sessionKey, view: boot ? "workspace" : "summary" });
-  const workspaceView = workspaceViewState.sessionKey === sessionKey ? workspaceViewState.view : "summary";
-  const [workspacePanelWidth, setWorkspacePanelWidth] = useState(400);
+  const workspacePanelOpen = panelOpenOverride ?? Boolean(sessionId);
+  const [workspaceViewState, setWorkspaceViewState] = useState<{ sessionKey: string | null; view: PersonalPanelView }>({ sessionKey, view: "workspace" });
+  const workspaceView = workspaceViewState.sessionKey === sessionKey ? workspaceViewState.view : "workspace";
+  const [workspacePanelWidth, setWorkspacePanelWidth] = useState(460);
 
   useEffect(() => {
     setActiveSession(sessionId ?? null);
@@ -415,9 +412,41 @@ export function ChatWorkspace({ sessionId, messageId, personalMode = false, mode
     setWorkspaceViewState({ sessionKey, view });
     setPanelOpenOverride(true);
   };
-  const openSummaryPanel = () => {
-    changePanelView("summary");
-  };
+
+  if (personalMode) {
+    if (!session) {
+      const isBlankSession = !modelErrorDemo && !boot?.skillEdit && !boot?.skillCreate;
+      return (
+        <PersonalConversationShell
+          key={sessionKey ?? "new"}
+          title="新对话"
+          defaultOpen={Boolean(boot && !boot.skillEdit)}
+          initialView="workspace"
+          minimalHeader={isBlankSession}
+          seedDraft={boot?.text ?? ""}
+        >
+          <BlankChatPanel
+            personalMode
+            modelErrorDemo={modelErrorDemo}
+            skillEditContext={boot?.skillEdit}
+            skillCreateContext={boot?.skillCreate}
+          />
+        </PersonalConversationShell>
+      );
+    }
+    if (session.kind === "process_demo") {
+      return <ProcessDemoSessionPanel key={session.id} session={session} />;
+    }
+    if (session.kind === "queue_demo") {
+      return <QueueDemoSessionPanel key={session.id} session={session} />;
+    }
+    if (session.kind === "ontology_demo") {
+      return <OntologyChatPanel key={session.id} session={session} />;
+    }
+    if (session.kind === "clarify_demo") {
+      return <ClarifyDemoSessionPanel key={session.id} session={session} />;
+    }
+  }
 
   let content: ReactNode;
   if (!session) {
@@ -427,19 +456,13 @@ export function ChatWorkspace({ sessionId, messageId, personalMode = false, mode
         modelErrorDemo={modelErrorDemo}
         skillEditContext={boot?.skillEdit}
         skillCreateContext={boot?.skillCreate}
-        workspacePanelOpen={workspacePanelOpen}
-        workspaceView={workspaceView}
-        workspacePanelWidth={workspacePanelWidth}
-        onWorkspacePanelWidthChange={setWorkspacePanelWidth}
-        onWorkspaceViewChange={changePanelView}
         onOpenWorkspace={() => changePanelView("workspace")}
-        onCloseWorkspace={() => setPanelOpenOverride(false)}
       />
     );
   } else if (session.kind === "expense") {
     content = <ExpenseChatPanel sessionId={sessionId!} conversationTitle={session.title} highlightedMessageId={messageId} personalMode={personalMode} workspacePanelOpen={workspacePanelOpen} workspaceView={workspaceView} workspacePanelWidth={workspacePanelWidth} onWorkspacePanelWidthChange={setWorkspacePanelWidth} onWorkspaceViewChange={changePanelView} onOpenWorkspace={() => changePanelView("workspace")} onCloseWorkspace={() => setPanelOpenOverride(false)} />;
   } else if (session.kind === "ontology_demo") {
-    content = <OntologyChatPanel session={session} workspacePanelOpen={workspacePanelOpen} workspaceView={workspaceView} workspacePanelWidth={workspacePanelWidth} onWorkspacePanelWidthChange={setWorkspacePanelWidth} onWorkspaceViewChange={changePanelView} onOpenWorkspace={() => changePanelView("workspace")} onCloseWorkspace={() => setPanelOpenOverride(false)} />;
+    content = <OntologyChatPanel session={session} />;
   } else if (session.kind === "research_multi_agent") {
     content = <ResearchWorkspace sessionId={sessionId!} conversationTitle={session.title} highlightedMessageId={messageId} personalMode={personalMode} workspacePanelOpen={workspacePanelOpen} workspaceView={workspaceView} workspacePanelWidth={workspacePanelWidth} onWorkspacePanelWidthChange={setWorkspacePanelWidth} onWorkspaceViewChange={changePanelView} onOpenWorkspace={() => changePanelView("workspace")} onCloseWorkspace={() => setPanelOpenOverride(false)} />;
   } else {
@@ -447,10 +470,9 @@ export function ChatWorkspace({ sessionId, messageId, personalMode = false, mode
   }
 
   if (!personalMode) return content;
-  const title = session?.title ?? "新对话";
   return (
-    <PersonalChatContent key={sessionKey ?? "new"} title={title} open={workspacePanelOpen} onOpenPanel={openSummaryPanel} seedDraft={boot?.text ?? ""}>
+    <LegacyPersonalChatContent key={sessionKey ?? "new"} seedDraft={boot?.text ?? ""}>
       {content}
-    </PersonalChatContent>
+    </LegacyPersonalChatContent>
   );
 }

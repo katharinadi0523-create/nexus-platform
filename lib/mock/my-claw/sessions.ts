@@ -1,20 +1,21 @@
 import { CLAW_CLIENT_CLARIFY_SESSIONS } from "./clarify-demo";
 import type { MyClawSessionListItem } from "./types";
 
-/** 执行过程（事件链）展示优化的演示会话，按点击推进。 */
+/** 执行过程（事件链）展示优化的演示会话，覆盖全部会话事件与状态。 */
 export const CLAW_CLIENT_PROCESS_DEMO_SESSIONS: MyClawSessionListItem[] = [
+  { id: "process-demo-all-events", title: "单细胞RNA测序免疫分析（事件全集）", kind: "process_demo", pinned: true, updatedAt: "2026-12-06T00:00:00.000Z", preview: "覆盖思考、命令、文件、技能、子智能体、本体、MCP、定时任务与产物交付全部事件组件。" },
   { id: "ontology-demo", title: "华东商机查询（本体演示）", kind: "ontology_demo", pinned: true, updatedAt: "2026-11-19T00:00:00.000Z", preview: "主智能体两次召唤本体助手，第二轮延续同一子会话。" },
-  { id: "process-demo-dashboard", title: "执行过程展示（演示）", kind: "process_demo", pinned: true, updatedAt: "2026-11-03T00:00:00.000Z", preview: "表格转网页看板：从开头的思考到交付。" },
-  { id: "process-demo-clarify-stop", title: "确认卡片与停止（演示）", kind: "process_demo", pinned: true, updatedAt: "2026-11-03T00:00:00.000Z", preview: "澄清卡片切段、计时暂停，用户中途停止。" },
-  { id: "process-demo-automation-interrupt", title: "定时任务与中断（演示）", kind: "process_demo", pinned: true, updatedAt: "2026-11-03T00:00:00.000Z", preview: "设置类交付的结果卡；运行中被系统中断。" },
-  { id: "process-demo-long-history", title: "华东经营周报（conversation map）", kind: "process_demo", pinned: true, updatedAt: "2026-11-04T00:00:00.000Z", preview: "二十多轮来回修改的周报会话。" },
+  { id: "process-demo-dashboard", title: "台账转网页看板（执行过程）", kind: "process_demo", pinned: false, updatedAt: "2026-11-03T00:00:00.000Z", preview: "表格转网页看板：从开头的思考到交付。" },
+  { id: "process-demo-clarify-stop", title: "Q3 销售复盘（澄清与停止）", kind: "process_demo", pinned: false, updatedAt: "2026-11-03T00:00:00.000Z", preview: "澄清卡片切段、计时暂停，用户中途停止。" },
+  { id: "process-demo-automation-interrupt", title: "销售周报定时播报（中断与重试）", kind: "process_demo", pinned: false, updatedAt: "2026-11-03T00:00:00.000Z", preview: "定时任务交付与中断重试恢复。" },
+  { id: "process-demo-long-history", title: "华东经营周报（长会话导航）", kind: "process_demo", pinned: false, updatedAt: "2026-11-04T00:00:00.000Z", preview: "二十多轮来回修改的周报会话。" },
 ];
 
 export const CLAW_CLIENT_QUEUE_DEMO_SESSION: MyClawSessionListItem = {
   id: "queue-steer-demo",
-  title: "排队与引导（演示）",
+  title: "产品发展建议（排队与引导）",
   kind: "queue_demo",
-  pinned: true,
+  pinned: false,
   updatedAt: "2026-10-27T00:00:00.000Z",
   preview: "体验排队、引导、暂停恢复和队列管理。",
 };

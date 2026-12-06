@@ -6,8 +6,10 @@ import {
   ClawAgentAction,
   ClawAgentOutput,
   ClawAgentThinking,
-  ClawUserMessage,
 } from "@/components/claw-hub-next/conversation-timeline";
+import { UserMessageEvent } from "@/components/claw-client/conversation-events";
+import { PersonalConversationShell } from "@/components/claw-client/personal-conversation-shell";
+import type { ConversationPanelFile } from "@/components/claw-client/personal-conversation-side-panel";
 import type { ClarifyAnswers } from "@/components/claw-hub-next/clarify-pager";
 import type { ConversationMessageWithAudit } from "@/components/claw-hub-next/detail/utils";
 import { ComposerWithAgents } from "@/components/my-claw/chat/composer-with-agents";
@@ -147,99 +149,116 @@ export function ClarifyDemoSessionPanel({ session }: { session: MyClawSessionLis
   }
 
   const steps = result ? buildClarifyDemoSteps(scenario, result.answers) : null;
+  const outputs: ConversationPanelFile[] = (steps ?? [])
+    .filter((s): s is Extract<ClarifyDemoStep, { kind: "text" }> => s.kind === "text" && Boolean(s.attachments?.length))
+    .flatMap((s, idx) =>
+      (s.attachments ?? []).map((att, aIdx) => ({
+        id: `clarify-att-${idx}-${aIdx}`,
+        name: att,
+        path: `对话产物 / ${session.title} / ${att}`,
+        size: "",
+        source: session.title,
+      })),
+    );
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[linear-gradient(180deg,rgba(251,253,255,0.98),rgba(244,248,255,0.98))]">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-8">
-        <div className="mx-auto w-full max-w-4xl space-y-4">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-            <span>
-              {session.title} · 澄清交互示例 ·{" "}
+    <PersonalConversationShell
+      title={session.title}
+      defaultOpen
+      initialView="workspace"
+      outputs={outputs}
+      agents={[]}
+      headerActions={
+        <button
+          type="button"
+          onClick={() => {
+            runtime.reset(session.id);
+            setRunId((value) => value + 1);
+            setToolExpanded(true);
+          }}
+          className="inline-flex h-7 items-center gap-1 rounded-[6px] px-2 text-[12px] text-[#184ff2] hover:bg-[#edf5ff]"
+        >
+          <RotateCcw className="h-3 w-3" />
+          重新演示
+        </button>
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col bg-white">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 lg:px-10">
+          <div className="mx-auto w-full max-w-4xl space-y-4">
+            <div className="mb-1 text-xs text-[#9ca3b8]">
               {scenario.risk === "redline" ? "红线操作参数（对外发送）" : "高影响信息（复盘方向）"}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                runtime.reset(session.id);
-                setRunId((value) => value + 1);
-                setToolExpanded(true);
-              }}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[#2773ff] hover:bg-[#e8f0fb]"
-            >
-              <RotateCcw className="h-3 w-3" />
-              重新演示
-            </button>
-          </div>
-
-          <ClawUserMessage
-            item={{ key: "user", type: "user", message: message("u1", "user", scenario.userMessage) }}
-          />
-          <ClawAgentThinking
-            item={{
-              key: "thinking",
-              type: "thinking",
-              active: false,
-              message: message("t1", "assistant", scenario.thinking),
-            }}
-          />
-
-          <ClawAgentAction
-            item={{
-              key: "clarify",
-              type: "action",
-              title: result
-                ? `向你确认了 ${scenario.questions.length} 个问题 · ${resolutionTitle(result.mode, scenario.questions, result.answers)}`
-                : `向你确认 ${scenario.questions.length} 个问题 · 等待回答`,
-              kind: "user",
-              status: result ? "done" : "running",
-              logs: [],
-              source: "message",
-            }}
-            expanded={toolExpanded}
-            onToggle={() => setToolExpanded((value) => !value)}
-          >
-            <div className="space-y-2.5">
-              {scenario.questions.map((question) => {
-                const answerText = result
-                  ? formatClarifyAnswer(question, result.answers[question.questionKey])
-                  : null;
-                return (
-                  <div key={question.id} className="text-sm leading-6">
-                    <p className="text-slate-700">
-                      {question.question}
-                    </p>
-                    <p className={answerText ? "text-slate-800" : "text-slate-400"}>
-                      {result ? (answerText ? `→ ${answerText}` : "→ 未回答") : "→ 等待回答"}
-                    </p>
-                  </div>
-                );
-              })}
             </div>
-          </ClawAgentAction>
 
-          {steps && result ? <ClarifyDemoSteps key={result.requestId} steps={steps} /> : null}
-        </div>
-      </div>
-
-      <div className="shrink-0 px-4 py-4 lg:px-8 lg:py-5">
-        <div className="mx-auto w-full max-w-4xl space-y-3">
-          {pending && projection ? (
-            <ClarifyQuestionPanel
-              key={requestId}
-              questions={scenario.questions}
-              secondsLeft={projection.secondsLeft}
-              onFirstInteraction={() => runtime.snooze(session.id)}
-              onSubmit={(answers) => runtime.resolve(session.id, answers, "answered")}
+            <UserMessageEvent content={scenario.userMessage} />
+            <ClawAgentThinking
+              item={{
+                key: "thinking",
+                type: "thinking",
+                active: false,
+                message: message("t1", "assistant", scenario.thinking),
+              }}
             />
-          ) : null}
-          <ComposerWithAgents
-            detail={detail}
-            value={draft}
-            onChange={setDraft}
-            onSend={() => setDraft("")}
-          />
+
+            <ClawAgentAction
+              item={{
+                key: "clarify",
+                type: "action",
+                title: result
+                  ? `向你确认了 ${scenario.questions.length} 个问题 · ${resolutionTitle(result.mode, scenario.questions, result.answers)}`
+                  : `向你确认 ${scenario.questions.length} 个问题 · 等待回答`,
+                kind: "user",
+                status: result ? "done" : "running",
+                logs: [],
+                source: "message",
+              }}
+              expanded={toolExpanded}
+              onToggle={() => setToolExpanded((value) => !value)}
+            >
+              <div className="space-y-2.5">
+                {scenario.questions.map((question) => {
+                  const answerText = result
+                    ? formatClarifyAnswer(question, result.answers[question.questionKey])
+                    : null;
+                  return (
+                    <div key={question.id} className="text-sm leading-6">
+                      <p className="text-slate-700">
+                        {question.question}
+                      </p>
+                      <p className={answerText ? "text-slate-800" : "text-slate-400"}>
+                        {result ? (answerText ? `→ ${answerText}` : "→ 未回答") : "→ 等待回答"}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </ClawAgentAction>
+
+            {steps && result ? <ClarifyDemoSteps key={result.requestId} steps={steps} /> : null}
+          </div>
+        </div>
+
+        <div className="shrink-0 px-5 pb-4 pt-2 lg:px-10">
+          <div className="mx-auto w-full max-w-4xl space-y-3">
+            {pending && projection ? (
+              <ClarifyQuestionPanel
+                key={requestId}
+                questions={scenario.questions}
+                secondsLeft={projection.secondsLeft}
+                onFirstInteraction={() => runtime.snooze(session.id)}
+                onSubmit={(answers) => runtime.resolve(session.id, answers, "answered")}
+              />
+            ) : null}
+            <ComposerWithAgents
+              detail={detail}
+              personalMode
+              value={draft}
+              onChange={setDraft}
+              onSend={() => setDraft("")}
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </PersonalConversationShell>
   );
 }

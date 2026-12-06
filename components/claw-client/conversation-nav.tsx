@@ -218,28 +218,34 @@ export function ConversationNav({
       {preview && hovered !== null ? (
         <div
           onMouseEnter={() => enter(null)}
-          className="absolute left-8 flex w-max max-w-[320px] -translate-y-1/2 items-center gap-1 rounded-lg border border-slate-200 bg-white py-1 pl-3 pr-1 shadow-[0_6px_20px_rgba(15,23,42,0.10)]"
+          className="absolute left-8 w-[290px] -translate-y-1/2 rounded-[12px] border border-[#ebeef5] bg-white p-3.5 shadow-[0_10px_28px_rgba(15,19,31,0.12)]"
           style={{ top: hovered * pitch + pitch / 2 - railScroll }}
         >
-          <button
-            type="button"
-            onClick={() => jump(hovered)}
-            className="min-w-0 flex-1 truncate py-1 text-left text-[13px] text-slate-700 hover:text-slate-900"
-          >
-            {firstLine(preview.text)}
-          </button>
-          <button
-            type="button"
-            aria-label={previewMarked ? "取消标记" : "标记这一轮"}
-            aria-pressed={previewMarked}
-            onClick={() => toggleBookmark(preview.id)}
-            className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-slate-100",
-              previewMarked ? "text-[#2773ff]" : "text-slate-400 hover:text-slate-600",
-            )}
-          >
-            <Bookmark className={cn("h-4 w-4", previewMarked && "fill-current")} />
-          </button>
+          <div className="flex items-start gap-2">
+            <button
+              type="button"
+              onClick={() => jump(hovered)}
+              className="min-w-0 flex-1 truncate text-left text-[13px] font-medium text-[#0f131f] hover:text-[#184ff2]"
+            >
+              {firstLine(preview.text)}
+            </button>
+            <button
+              type="button"
+              aria-label={previewMarked ? "取消标记" : "标记这一轮"}
+              aria-pressed={previewMarked}
+              onClick={() => toggleBookmark(preview.id)}
+              className={cn(
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] transition-colors hover:bg-[#f5f7fc]",
+                previewMarked ? "text-[#184ff2]" : "text-[#9ca3b8] hover:text-[#292f42]",
+              )}
+            >
+              <Bookmark className={cn("h-3.5 w-3.5", previewMarked && "fill-current")} />
+            </button>
+          </div>
+          <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[#646c85]">
+            {preview.text}
+          </p>
+          <div className="mt-2 text-[11px] text-[#9ca3b8]">第 {hovered + 1} 轮</div>
         </div>
       ) : null}
     </nav>

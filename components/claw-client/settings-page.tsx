@@ -235,15 +235,26 @@ export function ClawClientSettingsPage({
 
   return (
     <div className="flex h-full min-h-0 bg-white">
-      <aside className="w-[168px] shrink-0 border-r border-slate-200 bg-[#f3f5f8] px-3 py-4">
-        <h1 className="px-2 text-sm font-semibold text-slate-900">设置</h1>
-        <nav className="mt-3 space-y-1" aria-label="设置分类">
+      <aside className="w-[200px] shrink-0 border-r border-[#ebeef5] bg-[#f7f9ff] px-4 py-5">
+        <h1 className="px-2 text-[16px] font-semibold text-[#0f131f]">设置</h1>
+        <nav className="mt-4 space-y-1" aria-label="设置分类">
           {SECTIONS.map((item) => {
             const Icon = SECTION_ICONS[item];
+            const displayLabel = item === "接入渠道" ? "渠道" : item;
+            const active = section === item;
             return (
-              <button key={item} type="button" onClick={() => item !== section && requestExit({ type: "section", section: item })} className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] ${section === item ? "bg-[#e5eefc] font-medium text-[#2773ff]" : "text-slate-600 hover:bg-white/70"}`}>
-                <Icon className={`h-3.5 w-3.5 ${section === item ? "text-[#2773ff]" : "text-slate-400"}`} aria-hidden="true" />
-                {item}
+              <button
+                key={item}
+                type="button"
+                onClick={() => item !== section && requestExit({ type: "section", section: item })}
+                className={`flex h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13px] transition-colors ${
+                  active
+                    ? "bg-white font-medium text-[#184ff2] shadow-[0_1px_3px_rgba(15,19,31,0.06)]"
+                    : "text-[#292f42] hover:bg-white/70"
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${active ? "text-[#184ff2]" : "text-[#646c85]"}`} aria-hidden="true" />
+                {displayLabel}
                 {item === "设定" && hasAgentMdChanges ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-500" aria-label="有未保存更改" /> : null}
               </button>
             );

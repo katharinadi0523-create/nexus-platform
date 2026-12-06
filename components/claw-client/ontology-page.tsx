@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { OntologyBindingDialog } from "@/components/ontology/ontology-binding-dialog";
 import { OntologyBindingPanel } from "@/components/ontology/ontology-binding-panel";
-import { ONTOLOGY_PLATFORM_NAME, type OntologyBinding, useIsClient } from "@/lib/mock/ontology-binding";
+import { type OntologyBinding, useIsClient } from "@/lib/mock/ontology-binding";
 
 const PERSONAL_BINDING_KEY = "nexus.of.personalBinding";
 
@@ -46,14 +46,8 @@ export function MyClawOntologyPage() {
   const openDialog = () => setDialog((d) => ({ open: true, key: d.key + 1 }));
 
   return (
-    <div className="h-full overflow-y-auto bg-[#f8fafc]">
-      <div className="mx-auto grid w-full max-w-[960px] gap-5 px-5 py-5 md:px-8">
-        <header>
-          <h1 className="text-[22px] font-semibold leading-7 text-slate-900">本体</h1>
-          <p className="mt-1 text-[13px] leading-5 text-slate-500">
-            用你在{ONTOLOGY_PLATFORM_NAME}创建的 API Key 绑定一个本体场景，只有你的 Claw 能用。一个 Claw 最多绑定一个场景。
-          </p>
-        </header>
+    <div className="h-full overflow-y-auto bg-white">
+      <div className="mx-auto grid w-full max-w-[1040px] gap-5 px-6 py-4 md:px-8">
         <OntologyBindingPanel
           binding={mounted ? binding : null}
           scope="personal"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   ArrowUp,
   AlertTriangle,
@@ -30,10 +30,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Textarea } from "@/components/ui/textarea";
 import type { ClawDetailData } from "@/lib/mock/claw-hub-next";
 import { usePersonalChatContext } from "@/components/claw-client/personal-chat-context";
-import { CLAW_CLIENT_WORKSPACE_ROOT } from "@/components/claw-client/personal-workspace-data";
 import { useChatModelPreference } from "@/components/my-claw/chat/use-chat-model-preference";
 import { openPersonalModelSettings, usePersonalModelConnections } from "@/components/claw-client/personal-model-demo-store";
 import { cn } from "@/lib/utils";
+import {
+  AttachmentFileBadge,
+  getAttachmentFileVisual,
+} from "@/components/claw-client/conversation-events";
 import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
 import { getImageInputCapability } from "@/components/claw-client/model-image-capabilities";
 
@@ -86,17 +89,92 @@ const PERSONAL_VISIBLE_MODEL_OPTIONS = PRESET_MODEL_IDS
   .filter((modelId) => modelId !== "NeoRoleplay-7B-Instruct" && modelId !== "qwen3.8-max")
   .map((modelId) => modelId === "Qwen3-8B" ? "qwen3.8-max" : modelId);
 
-function flattenWorkspaceFiles(folder: typeof CLAW_CLIENT_WORKSPACE_ROOT, parentPath = ""): FlatWorkspaceFile[] {
-  return folder.children.flatMap((entry) => {
-    const path = parentPath ? `${parentPath} / ${entry.name}` : entry.name;
-    if (entry.kind === "folder") return flattenWorkspaceFiles(entry, path);
-    return [{ id: entry.id, name: entry.name, path, sizeLabel: entry.sizeLabel, updatedAt: entry.updatedAt }];
-  });
-}
-
 function formatFileSize(size: number) {
   if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function ComposerAttachmentCard({
+  item,
+  onPreview,
+  onRemove,
+}: {
+  item: ComposerAttachment;
+  onPreview?: () => void;
+  onRemove: () => void;
+}) {
+  const visual = getAttachmentFileVisual(item.name);
+  const isImage = Boolean(item.file?.type.startsWith("image/") || visual.isImage);
+  const [thumbUrl, setThumbUrl] = useState("");
+
+  useEffect(() => {
+    if (!isImage || !item.file) return;
+    const url = URL.createObjectURL(item.file);
+    const frame = window.requestAnimationFrame(() => setThumbUrl(url));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      URL.revokeObjectURL(url);
+    };
+  }, [isImage, item.file]);
+
+  if (isImage && thumbUrl) {
+    return (
+      <div className="relative h-[52px] w-[52px] shrink-0">
+        <button
+          type="button"
+          onClick={onPreview}
+          title={item.path ? `${item.path} · 点击预览` : `${item.name} · 点击预览`}
+          className="h-full w-full overflow-hidden rounded-[8px] border border-[#ebeef5] bg-white transition hover:opacity-90"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={thumbUrl} alt={item.name} className="h-full w-full object-cover" />
+        </button>
+        <button
+          type="button"
+          aria-label={`移除${item.name}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
+          className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#646c85] text-white shadow-sm transition hover:bg-[#0f131f]"
+        >
+          <X className="h-2.5 w-2.5" strokeWidth={2.5} />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={onPreview}
+        title={item.path ? `${item.path} · 点击预览` : `${item.name} · 点击预览`}
+        className="flex h-[52px] items-center gap-2 rounded-[8px] bg-gradient-to-r from-[#edf6fe] via-[#f0f3fe] to-[#f5f0fe] px-3 py-2 text-left transition hover:brightness-[0.98]"
+      >
+        <AttachmentFileBadge name={item.name} className="h-6 w-6" />
+        <span className="min-w-0">
+          <span className="block max-w-[150px] truncate text-[12px] font-medium leading-[18px] text-[#0f172a]">
+            {item.name}
+          </span>
+          <span className="block truncate text-[11px] leading-[16px] text-[#7f8c9f]">
+            {item.sizeLabel || (item.source === "workspace" ? "工作空间" : visual.label)}
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-label={`移除${item.name}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onRemove();
+        }}
+        className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#646c85] text-white shadow-sm transition hover:bg-[#0f131f]"
+      >
+        <X className="h-2.5 w-2.5" strokeWidth={2.5} />
+      </button>
+    </div>
+  );
 }
 
 export function DebugChatComposer({
@@ -281,8 +359,11 @@ export function DebugChatComposer({
   return (
     <div
         className={cn(
-          "relative rounded-2xl border bg-white px-4 pb-3 pt-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors focus-within:border-blue-300",
-          isDropTarget ? "border-blue-500 bg-blue-50/40" : "border-slate-300"
+          "relative rounded-[16px] border bg-white px-4 pb-3 pt-3.5 transition-colors focus-within:border-[#184ff2]/50",
+          personalMode
+            ? "shadow-[0_6px_24px_rgba(15,19,31,0.05)]"
+            : "shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
+          isDropTarget ? "border-[#184ff2] bg-blue-50/40" : "border-[#dfe2eb]"
         )}
         onDragEnter={personalMode ? (event) => {
           event.preventDefault();
@@ -319,34 +400,22 @@ export function DebugChatComposer({
       ) : null}
 
       {personalMode && visibleAttachments.length > 0 ? (
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="mb-3 flex flex-wrap gap-2.5 pt-1">
           {visibleAttachments.map((item) => (
-            <span
+            <ComposerAttachmentCard
               key={item.id}
-              title={item.path ? `${item.path} · 已引用` : "已添加到本轮对话"}
-              className={cn(
-                "inline-flex max-w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-xs",
-                item.source === "workspace"
-                  ? "border-violet-100 bg-violet-50/70 text-violet-800"
-                  : "border-blue-100 bg-blue-50/70 text-slate-700"
-              )}
-            >
-              <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white", item.source === "workspace" ? "text-violet-600" : "text-blue-600")}>
-                <FileText className="h-4 w-4" />
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="max-w-[220px] truncate font-medium">{item.name}</span>
-                <span className="mt-0.5 text-[10px] text-slate-500">{item.name.split(".").pop()?.toUpperCase() ?? "FILE"}{item.sizeLabel ? ` · ${item.sizeLabel}` : ""}</span>
-              </span>
-              <button
-                type="button"
-                aria-label={`移除${item.name}`}
-                onClick={() => personalChat?.removeAttachment(item.id)}
-                className="rounded-full text-slate-400 hover:text-slate-700"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
+              item={item}
+              onPreview={() =>
+                personalChat?.openFileInSidebar?.({
+                  id: item.id,
+                  name: item.name,
+                  path: item.path,
+                  size: item.sizeLabel,
+                  file: item.file,
+                })
+              }
+              onRemove={() => personalChat?.removeAttachment(item.id)}
+            />
           ))}
         </div>
       ) : null}
@@ -397,8 +466,8 @@ export function DebugChatComposer({
           }}
           onClick={(event) => syncSlashPicker(event.currentTarget.value, event.currentTarget.selectionStart ?? event.currentTarget.value.length)}
           onKeyDown={handleKeyDown}
-          placeholder="有问题，尽管提。输入 / 可选择技能"
-          className="min-h-[76px] resize-none border-0 bg-transparent px-0 py-0 text-[15px] leading-7 shadow-none placeholder:text-slate-400 focus-visible:ring-0"
+          placeholder={personalMode ? "请输入你的需求~" : "有问题，尽管提。输入 / 可选择技能"}
+          className="min-h-[68px] resize-none border-0 bg-transparent px-0 py-0 text-[14px] leading-6 text-[#0f131f] shadow-none placeholder:text-[#9ca3b8] focus-visible:ring-0"
         />
       </div>
 
@@ -406,7 +475,11 @@ export function DebugChatComposer({
         {personalMode ? (
           <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label="添加文件或技能" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
+              <button
+                type="button"
+                aria-label="添加文件或技能"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#dfe2eb] bg-white text-[#292f42] transition hover:bg-[#f5f7fc]"
+              >
                 <Plus className="h-4 w-4" />
               </button>
             </PopoverTrigger>
@@ -523,26 +596,61 @@ export function DebugChatComposer({
                 onManagePersonalModels={() => openPersonalModelSettings("list", "chat")}
                 separateParamsPopover
                 hiddenParamKeys={["context_turns", "sp_anti_leak"]}
-                triggerClassName="h-9 max-w-[200px] rounded-full border border-slate-300 bg-white px-3 text-xs hover:bg-slate-50"
+                triggerClassName="h-8 max-w-[230px] rounded-full border-0 bg-transparent px-2.5 text-[12px] text-[#292f42] hover:bg-[rgba(15,19,31,0.04)]"
               />
             </>
           ) : null}
 
           {!personalMode ? <button type="button" title="上传附件" className="flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-50"><FileText className="h-4 w-4" /></button> : null}
-          <button type="button" title="语音输入" className="flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-50"><Mic className="h-4 w-4" /></button>
-          <span className="mx-1 h-6 w-px bg-slate-200" />
+          <button
+            type="button"
+            title="语音输入"
+            className={cn(
+              "flex items-center justify-center transition",
+              personalMode
+                ? "h-8 w-8 rounded-full text-[#4a5169] hover:bg-[#f5f7fc]"
+                : "h-9 w-9 rounded-md text-slate-600 hover:bg-slate-50"
+            )}
+          >
+            <Mic className="h-4 w-4" />
+          </button>
+          {!personalMode ? <span className="mx-1 h-6 w-px bg-slate-200" /> : null}
           {isBusy ? (
             <button
               type="button"
               onClick={onInterrupt}
               aria-label="中断当前响应"
               title="中断当前响应"
-              className="flex h-9 w-9 items-center justify-center rounded-md bg-blue-600 text-white hover:bg-blue-700"
+              className={cn(
+                "flex items-center justify-center bg-[#184ff2] text-white transition hover:bg-[#1443cf]",
+                personalMode ? "h-8 w-8 rounded-full" : "h-9 w-9 rounded-md"
+              )}
             >
               <Square className="h-3.5 w-3.5 fill-current" />
             </button>
           ) : (
-            <button type="button" onClick={personalMode ? handleSend : onSend} disabled={personalMode ? ((!value.trim() && visibleAttachments.length === 0) || !ready) : !value.trim()} aria-label="发送" className={cn("flex h-9 w-9 items-center justify-center rounded-md text-white", personalMode ? ((value.trim() || visibleAttachments.length > 0) && ready ? "bg-blue-600 hover:bg-blue-700" : "bg-slate-300") : (value.trim() ? "bg-blue-600 hover:bg-blue-700" : "bg-slate-300"))}><ArrowUp className="h-4 w-4" /></button>
+            <button
+              type="button"
+              onClick={personalMode ? handleSend : onSend}
+              disabled={personalMode ? ((!value.trim() && visibleAttachments.length === 0) || !ready) : !value.trim()}
+              aria-label="发送"
+              className={cn(
+                "flex items-center justify-center text-white transition",
+                personalMode
+                  ? cn(
+                      "h-8 w-8 rounded-full",
+                      (value.trim() || visibleAttachments.length > 0) && ready
+                        ? "bg-[#184ff2] hover:bg-[#1443cf]"
+                        : "bg-[#c3c7d4] cursor-not-allowed"
+                    )
+                  : cn(
+                      "h-9 w-9 rounded-md",
+                      value.trim() ? "bg-blue-600 hover:bg-blue-700" : "bg-slate-300"
+                    )
+              )}
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
           )}
         </div>
       </div>

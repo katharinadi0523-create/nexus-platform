@@ -635,6 +635,15 @@
   background: var(--claw-bg, #f7f8fa);
 }
 
+.workspace-drive-main.is-library {
+  background: #ffffff;
+}
+
+.workspace-files-bar.is-library {
+  padding: 14px 24px;
+  border-bottom: 0;
+}
+
 .workspace-drive-main__files {
   min-height: 0;
   flex: 1;
@@ -889,6 +898,58 @@
   height: 28px;
   padding: 0;
   justify-content: center;
+}
+
+.workspace-batch.is-library {
+  height: 48px;
+  padding: 6px 14px 6px 20px;
+  gap: 10px;
+  border: 1px solid #dfe2eb;
+  background: rgba(245, 247, 252, 0.96);
+  color: #292f42;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(15, 19, 31, 0.1);
+}
+
+.workspace-batch.is-library > span {
+  color: #292f42;
+  font-weight: 500;
+}
+
+.workspace-batch.is-library .workspace-batch__chat {
+  border: 1px solid #dfe2eb;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f131f;
+  padding: 0 12px;
+}
+
+.workspace-batch.is-library .workspace-batch__chat:hover:not(:disabled) {
+  border-color: #184ff2;
+  color: #184ff2;
+}
+
+.workspace-batch.is-library .workspace-batch__ghost,
+.workspace-batch.is-library .workspace-batch__danger,
+.workspace-batch.is-library .workspace-batch__icon {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  color: #4a5169;
+  border-radius: 6px;
+}
+
+.workspace-batch.is-library .workspace-batch__ghost:hover,
+.workspace-batch.is-library .workspace-batch__icon:hover {
+  background: rgba(15, 19, 31, 0.06);
+  color: #0f131f;
+}
+
+.workspace-batch.is-library .workspace-batch__danger:hover {
+  background: rgba(229, 46, 45, 0.1);
+  color: #e52e2d;
 }
 
 .workspace-move-list {

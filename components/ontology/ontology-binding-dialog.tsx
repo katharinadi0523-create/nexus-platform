@@ -1,24 +1,25 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Boxes,
   Building2,
-  Check,
+  CheckCircle2,
   ExternalLink,
   FileCode2,
   Hexagon,
   Link2,
   Loader2,
-  Lock,
   Package,
-  Plus,
   Search,
   ShoppingCart,
   Truck,
+  X,
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -76,106 +77,134 @@ export function OntologySceneIcon({ scene, size = "md" }: { scene: Pick<Ontology
   );
 }
 
-const LIST_MAX_LINES = 2;
+const MAX_VISIBLE_ABILITY_TAGS = 14;
 
-/** 名称全量列出；超过 LIST_MAX_LINES 行时收起，可展开。 */
-function ClampedNames({ names, empty }: { names: string[]; empty: string }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [overflow, setOverflow] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => {
-      const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 24;
-      setOverflow(el.scrollHeight > lineHeight * LIST_MAX_LINES + 1);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [names]);
-  if (!names.length) return <span className="text-slate-400">{empty}</span>;
+function AbilityTagRow({
+  icon: Icon,
+  label,
+  count,
+  names,
+}: {
+  icon: LucideIcon;
+  label: string;
+  count: number;
+  names: string[];
+}) {
+  const visible = names.slice(0, MAX_VISIBLE_ABILITY_TAGS);
+  const restCount = Math.max(0, names.length - visible.length);
+
   return (
-    <div>
-      <div
-        ref={ref}
-        className="overflow-hidden"
-        style={expanded ? undefined : { maxHeight: `${LIST_MAX_LINES * 1.5}rem` }}
-      >
-        {names.join("、")}
+    <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-start sm:gap-4">
+      <div className="flex w-[104px] shrink-0 items-center gap-1.5 pt-0.5 text-[13px] text-[#292f42]">
+        <Icon className="h-4 w-4 shrink-0 text-[#646c85]" strokeWidth={1.8} />
+        <span>{label}</span>
+        <span className="font-semibold text-[#0f131f] tabular-nums">{count}</span>
       </div>
-      {overflow ? (
-        <button type="button" onClick={() => setExpanded((v) => !v)} className="text-[12px] text-[#2773ff] hover:underline">
-          {expanded ? "收起" : `展开全部 ${names.length} 个`}
-        </button>
-      ) : null}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+        {names.length === 0 ? (
+          <span className="text-[12px] text-[#9ca3b8]">无</span>
+        ) : (
+          <>
+            {visible.map((name) => (
+              <span
+                key={name}
+                className="inline-flex h-6 items-center rounded-[4px] border border-[#ebeef5] bg-[#f8f9fc] px-2 text-[12px] text-[#4a5169]"
+              >
+                {name}
+              </span>
+            ))}
+            {restCount > 0 ? (
+              <TooltipProvider delayDuration={120}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-6 items-center rounded-[4px] border border-[#ebeef5] bg-[#f8f9fc] px-2 text-[12px] font-medium text-[#292f42] transition-colors hover:border-[#184ff2] hover:text-[#184ff2]"
+                    >
+                      +{restCount}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    side="top"
+                    className="max-h-[400px] max-w-[400px] overflow-y-auto rounded-[8px] border border-[#ebeef5] bg-white p-3 text-[#292f42] shadow-[0_8px_24px_rgba(15,19,31,0.12)]"
+                  >
+                    <div className="mb-2 text-[12px] font-semibold text-[#0f131f]">
+                      全部{label}（{names.length}）
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {names.map((name) => (
+                        <span
+                          key={name}
+                          className="inline-flex h-6 items-center rounded-[4px] border border-[#ebeef5] bg-[#f8f9fc] px-2 text-[12px] text-[#4a5169]"
+                        >
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : null}
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
-/** 本体能力：本体描述、对象类型、行为，只读。AF 不调用函数（OF 无执行函数接口），不展示函数。 */
-export function OntologyAbilitySummary({ scene }: { scene: Pick<OntologyScene, "description" | "objectNames" | "actionNames"> }) {
+/** 本体能力：对象与行动的能力详情；较多内容以标签及“+N”形式收纳，hover 展示 tooltip。 */
+export function OntologyAbilitySummary({
+  scene,
+}: {
+  scene: Pick<OntologyScene, "description" | "objectNames" | "actionNames"> &
+    Partial<Pick<OntologyScene, "objectCount" | "actionCount">>;
+}) {
   return (
-    <dl className="space-y-2 rounded-lg border border-slate-200 bg-[#f8fafc] px-3.5 py-3 text-[13px] leading-6">
-      <div className="flex gap-3">
-        <dt className="w-16 shrink-0 text-slate-500">本体描述</dt>
-        <dd className="min-w-0 flex-1 text-slate-700">
-          {scene.description || <span className="text-slate-400">本体平台未填写</span>}
-          <span className="ml-1.5 text-[12px] text-slate-400">来自{ONTOLOGY_PLATFORM_NAME}</span>
-        </dd>
-      </div>
-      {[
-        { label: "对象类型", names: scene.objectNames },
-        { label: "行为", names: scene.actionNames },
-      ].map((row) => (
-        <div key={row.label} className="flex gap-3">
-          <dt className="w-16 shrink-0 text-slate-500">{row.label}</dt>
-          <dd className="min-w-0 flex-1 text-slate-700"><ClampedNames names={row.names} empty="无" /></dd>
-        </div>
-      ))}
-    </dl>
+    <div className="divide-y divide-[#ebeef5] rounded-[8px] border border-[#ebeef5] bg-white px-4 py-1">
+      <AbilityTagRow
+        icon={Hexagon}
+        label="对象"
+        count={scene.objectCount ?? scene.objectNames.length}
+        names={scene.objectNames}
+      />
+      <AbilityTagRow
+        icon={Zap}
+        label="行动"
+        count={scene.actionCount ?? scene.actionNames.length}
+        names={scene.actionNames}
+      />
+    </div>
   );
 }
 
-export function OntologyStatGrid({ counts }: { counts: Pick<OntologyScene, "objectCount" | "linkCount" | "actionCount" | "functionCount"> }) {
+export function OntologyStatGrid({
+  counts,
+}: {
+  counts: Pick<OntologyScene, "objectCount" | "linkCount" | "actionCount" | "functionCount">;
+}) {
   const items: Array<{ label: string; value: number; icon: LucideIcon }> = [
     { label: "对象", value: counts.objectCount, icon: Hexagon },
     { label: "链接", value: counts.linkCount, icon: Link2 },
-    { label: "行为", value: counts.actionCount, icon: Zap },
+    { label: "行动", value: counts.actionCount, icon: Zap },
     { label: "函数", value: counts.functionCount, icon: FileCode2 },
   ];
   return (
-    <div className="grid grid-cols-4 gap-2">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {items.map((item) => {
         const Icon = item.icon;
         return (
-          <div key={item.label} className="min-w-0 rounded-md border border-slate-200 px-2 py-2 sm:px-2.5">
-            <Icon className="h-3.5 w-3.5 text-slate-400" strokeWidth={1.8} />
-            <div className="mt-1 flex items-baseline justify-between gap-1">
-              <span className="whitespace-nowrap text-[12px] text-slate-500">{item.label}</span>
-              <span className="text-[13px] font-semibold text-slate-900">{item.value}</span>
+          <div
+            key={item.label}
+            className="flex min-w-0 items-center justify-between rounded-[8px] bg-[#f8f9fc] px-3.5 py-3"
+          >
+            <div className="flex flex-col gap-1">
+              <Icon className="h-3.5 w-3.5 text-[#646c85]" strokeWidth={1.8} />
+              <span className="whitespace-nowrap text-[12px] text-[#646c85]">{item.label}</span>
             </div>
+            <span className="text-[20px] font-semibold tabular-nums text-[#0f131f]">{item.value}</span>
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function SectionTitle({ index, title, done, children }: { index: number; title: string; done: boolean; children?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
-        <span
-          className={cn(
-            "grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold",
-            done ? "bg-[#e8f0fb] text-[#2773ff]" : "bg-[#2773ff] text-white",
-          )}
-        >
-          {done ? <Check className="h-3 w-3" /> : index}
-        </span>
-        <span className="text-[14px] font-semibold text-slate-900">{title}</span>
-      </div>
-      {children}
     </div>
   );
 }
@@ -201,6 +230,7 @@ export function OntologyBindingDialog({ open, onOpenChange, scope, initial, onCo
   const [description, setDescription] = useState(initial?.sceneDescription ?? "");
   const describeRef = useRef<HTMLDivElement | null>(null);
   const [noteOpen, setNoteOpen] = useState(Boolean(initial?.sceneDescription));
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   const isPersonal = scope === "personal";
   const scene = scenes.find((item) => item.id === sceneId) ?? null;
@@ -248,41 +278,74 @@ export function OntologyBindingDialog({ open, onOpenChange, scope, initial, onCo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] w-[calc(100vw-32px)] max-w-[1040px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1040px]">
-        <DialogHeader className="shrink-0 border-b border-slate-200 px-6 pb-4 pt-5 text-left">
-          <DialogTitle className="text-base">{initial ? "编辑本体" : "绑定本体"}</DialogTitle>
-          <DialogDescription className="text-[13px] leading-5">
+      <DialogContent className="flex max-h-[90vh] w-[calc(100vw-32px)] max-w-[900px] flex-col gap-0 overflow-hidden rounded-[12px] border-[#ebeef5] p-0 sm:max-w-[900px]">
+        <DialogHeader className="shrink-0 px-6 pb-3 pt-5 text-left">
+          <DialogTitle className="text-[16px] font-semibold text-[#0f131f]">
+            {initial ? "编辑本体" : "绑定本体"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
             {isPersonal
-              ? "用你自己的 API Key 连接本体场景，只有你的 Claw 能用。一个 Claw 最多绑定一个场景。"
-              : "用 API Key 连接本体场景。发布后，使用者通过这把 Key 访问本体，无需自己配置。一个 Claw 最多绑定一个场景。"}
+              ? "通过 API Key 连接本体构建与运营平台并选择场景库。"
+              : "通过 API Key 连接本体构建与运营平台并选择场景库。"}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-6 py-5">
-          {/* 1. API Key */}
-          <section className="space-y-3">
-            <SectionTitle index={1} title={`${ONTOLOGY_PLATFORM_NAME} API Key`} done={Boolean(keyTail)}>
-              <a
-                href={ONTOLOGY_KEY_GUIDE_URL}
-                onClick={(event) => event.preventDefault()}
-                className="inline-flex items-center gap-0.5 text-[12px] text-[#2773ff] hover:underline"
-              >
-                如何获取 API Key
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </SectionTitle>
-            {keyTail ? (
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-[#f8fafc] px-3.5 py-2.5">
-                <Lock className="h-4 w-4 text-slate-400" />
-                <span className="font-mono text-[13px] tracking-wide text-slate-800">{maskKey(keyTail)}</span>
-                <span className="rounded bg-[#e7f6ee] px-2 py-0.5 text-[11px] font-medium text-[#1d744a]">已连接</span>
-                <button type="button" onClick={resetKey} className="ml-auto text-[12px] text-[#2773ff] hover:underline">
-                  更换 Key
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-6 pt-1">
+          {bannerVisible ? (
+            <div className="flex items-center justify-between gap-3 rounded-[6px] bg-[#edf5ff] px-4 py-2.5 text-[12px] text-[#292f42]">
+              <span>
+                通过 API Key 连接「{ONTOLOGY_PLATFORM_NAME}」，并选择工作空间内的一个场景库进行绑定
+              </span>
+              <div className="flex shrink-0 items-center gap-3">
+                <a
+                  href={ONTOLOGY_KEY_GUIDE_URL}
+                  onClick={(event) => event.preventDefault()}
+                  className="inline-flex items-center gap-1 font-medium text-[#184ff2] hover:underline"
+                >
+                  如何获取 API Key
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setBannerVisible(false)}
+                  aria-label="关闭提示"
+                  className="text-[#646c85] hover:text-[#0f131f]"
+                >
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="flex gap-2">
+            </div>
+          ) : null}
+
+          {/* 1. 连接平台 */}
+          <section className="space-y-3">
+            <h3 className="text-[14px] font-semibold text-[#0f131f]">连接平台</h3>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <label className="flex shrink-0 items-center gap-1 text-[13px] text-[#292f42] sm:w-[76px]">
+                <span className="text-[#e52e2d]">*</span>
+                <span>API Key</span>
+              </label>
+              {keyTail ? (
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div className="flex h-9 min-w-0 flex-1 items-center justify-between gap-2 rounded-[6px] border border-[#dfe2eb] bg-white px-3">
+                    <span className="truncate font-mono text-[13px] text-[#292f42]">{maskKey(keyTail)}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[#0cbf92]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      连接成功
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={resetKey}
+                    className="h-9 shrink-0 rounded-[6px] border-[#184ff2] px-4 text-[13px] text-[#184ff2] hover:bg-[#edf5ff]"
+                  >
+                    更换
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <Input
                     type="password"
                     value={keyInput}
@@ -302,150 +365,161 @@ export function OntologyBindingDialog({ open, onOpenChange, scope, initial, onCo
                     placeholder={`粘贴在${ONTOLOGY_PLATFORM_NAME}创建的 API Key`}
                     autoComplete="off"
                     aria-label="API Key"
-                    className="h-9 flex-1 font-mono text-[13px]"
+                    className="h-9 flex-1 rounded-[6px] border-[#dfe2eb] font-mono text-[13px]"
                   />
-                  <Button size="sm" className="h-9" onClick={() => void connect(keyInput)} disabled={!keyInput.trim() || verifying}>
+                  <Button
+                    size="sm"
+                    className="h-9 shrink-0 rounded-[6px] bg-[#184ff2] px-4 text-[13px] hover:bg-[#1442cc]"
+                    onClick={() => void connect(keyInput)}
+                    disabled={!keyInput.trim() || verifying}
+                  >
                     {verifying ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
                     {verifying ? "连接中" : "连接"}
                   </Button>
                 </div>
-                {keyError ? (
-                  <div className="rounded-md border border-[#fbd5d5] bg-[#fff5f5] px-3 py-2 text-[13px] text-[#b42318]">{keyError}</div>
-                ) : (
-                  <p className="text-[12px] leading-5 text-slate-500">
-                    {isPersonal
-                      ? "Key 加密保存，填入后以密文显示，只用于你自己的 Claw。"
-                      : "Key 加密保存，填入后以密文显示，只用于这个 Claw，不会给其他 Claw 复用。"}
-                    能执行哪些行为，由创建 Key 时开通的能力决定。
-                  </p>
-                )}
+              )}
+            </div>
+            {keyError ? (
+              <div className="rounded-[6px] border border-[#fbd5d5] bg-[#fff5f5] px-3 py-2 text-[12px] text-[#b42318]">
+                {keyError}
               </div>
-            )}
+            ) : null}
           </section>
 
-          {/* 2. 本体场景库 */}
-          <section className="space-y-3">
-            <SectionTitle index={2} title="本体场景库" done={Boolean(scene)}>
-              {keyTail ? (
-                <label className="relative flex w-full items-center sm:w-[260px]">
+          {/* 2. 选择场景库 */}
+          <section ref={describeRef} className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[14px] font-semibold text-[#0f131f]">选择场景库</h3>
+              {keyTail && !scene ? (
+                <label className="relative flex w-full items-center sm:w-[240px]">
                   <Input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="请输入名称或描述"
+                    placeholder="搜索场景名称或描述"
                     aria-label="搜索本体场景"
-                    className="h-9 pr-9 text-[13px]"
+                    className="h-8 rounded-[6px] border-[#dfe2eb] pr-8 text-[12px]"
                   />
-                  <Search className="pointer-events-none absolute right-3 h-4 w-4 text-slate-500" />
+                  <Search className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#9ca3b8]" />
                 </label>
               ) : null}
-            </SectionTitle>
+            </div>
+
             {!keyTail ? (
-              <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center text-[13px] text-slate-400">
-                连接 API Key 后显示可绑定的本体场景
+              <div className="rounded-[10px] border border-dashed border-[#dfe2eb] bg-[#fafbff] px-4 py-8 text-center text-[13px] text-[#9ca3b8]">
+                连接 API Key 后显示可绑定的场景库
+              </div>
+            ) : scene ? (
+              <div className="rounded-[10px] border border-[#ebeef5] bg-white p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    {scene.id === "scene-1004" || scene.name.includes("供应") ? (
+                      <Image
+                        src="/claw-client/ontology-scene-supply.png"
+                        alt={scene.name}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 shrink-0 rounded-[10px] object-cover"
+                      />
+                    ) : (
+                      <OntologySceneIcon scene={scene} size="lg" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-2.5">
+                        <span className="text-[15px] font-semibold text-[#0f131f]">{scene.name}</span>
+                        <span className="text-[12px] text-[#9ca3b8]">
+                          {scene.updatedBy} 更新于 {scene.updatedAt}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-[12px] text-[#646c85]">
+                        {scene.description || "-"}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSceneId(null)}
+                    className="h-8 shrink-0 rounded-[6px] border-[#dfe2eb] px-3 text-[12px] text-[#292f42]"
+                  >
+                    取消选择
+                  </Button>
+                </div>
+
+                <div className="mt-4">
+                  <OntologyStatGrid counts={scene} />
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  <div className="text-[13px] font-semibold text-[#0f131f]">能力详情</div>
+                  <OntologyAbilitySummary scene={scene} />
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  <div className="text-[13px] font-semibold text-[#0f131f]">补充说明</div>
+                  <Textarea
+                    value={description}
+                    maxLength={300}
+                    onChange={(event) => {
+                      setDescription(event.target.value);
+                      if (!noteOpen) setNoteOpen(true);
+                    }}
+                    rows={3}
+                    aria-label="补充说明"
+                    className="rounded-[8px] border-[#dfe2eb] text-[13px] leading-6 placeholder:text-[#9ca3b8]"
+                    placeholder="请输入补充说明，如：使用范围、注意事项"
+                  />
+                </div>
               </div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filteredScenes.map((item) => {
-                  const bound = item.id === sceneId;
-                  return (
-                    <article
-                      key={item.id}
-                      className={cn(
-                        "flex min-w-0 flex-col gap-4 rounded-xl border bg-white p-4 transition",
-                        bound ? "border-[#2773ff] shadow-[0_0_0_1px_#2773ff]" : "border-slate-200 hover:border-slate-300",
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        <OntologySceneIcon scene={item} />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[15px] font-semibold leading-6 text-slate-900">{item.name}</div>
-                          <div className="truncate text-[12px] leading-5 text-slate-500">{item.description || "-"}</div>
-                        </div>
-                        {bound ? (
-                          <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-[#e8f0fb] px-2.5 text-[12px] font-medium text-[#2773ff]">
-                            <Check className="h-3.5 w-3.5" />
-                            已绑定
-                          </span>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 shrink-0 px-3 text-[12px]"
-                            disabled={Boolean(initial)}
-                            title={initial ? "换绑场景请先解除当前绑定" : undefined}
-                            onClick={() => {
-                              setSceneId(item.id);
-                            }}
-                          >
-                            绑定
-                          </Button>
-                        )}
+              <div className="grid gap-3 md:grid-cols-2">
+                {filteredScenes.map((item) => (
+                  <article
+                    key={item.id}
+                    className="flex min-w-0 flex-col gap-3 rounded-[10px] border border-[#ebeef5] bg-white p-4 transition hover:border-[#184ff2]"
+                  >
+                    <div className="flex items-start gap-3">
+                      <OntologySceneIcon scene={item} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[14px] font-semibold text-[#0f131f]">{item.name}</div>
+                        <div className="truncate text-[12px] text-[#646c85]">{item.description || "-"}</div>
                       </div>
-                      <OntologyStatGrid counts={item} />
-                      <div className="text-[12px] text-slate-500">
-                        {item.updatedBy}更新于{item.updatedAt}
-                      </div>
-                    </article>
-                  );
-                })}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 shrink-0 rounded-[6px] border-[#dfe2eb] px-3 text-[12px] text-[#292f42] hover:border-[#184ff2] hover:text-[#184ff2]"
+                        onClick={() => setSceneId(item.id)}
+                      >
+                        选择
+                      </Button>
+                    </div>
+                    <OntologyStatGrid counts={item} />
+                    <div className="text-[11px] text-[#9ca3b8]">
+                      {item.updatedBy} 更新于 {item.updatedAt}
+                    </div>
+                  </article>
+                ))}
                 {filteredScenes.length === 0 ? (
-                  <div className="col-span-full rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-[13px] text-slate-500">
+                  <div className="col-span-full rounded-[10px] border border-dashed border-[#dfe2eb] px-4 py-8 text-center text-[13px] text-[#9ca3b8]">
                     没有匹配的本体场景
                   </div>
                 ) : null}
               </div>
             )}
           </section>
-
-          {/* 3. 能做什么 + 补充说明（选填） */}
-          <section ref={describeRef} className="space-y-3">
-            <SectionTitle index={3} title="本体能力" done={Boolean(scene)}>
-              {scene ? <span className="text-[12px] text-slate-500">已选：{scene.name}</span> : null}
-            </SectionTitle>
-            {!scene ? (
-              <div className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-[13px] text-slate-400">
-                绑定一个本体场景后显示
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <OntologyAbilitySummary scene={scene} />
-                {noteOpen ? (
-                  <div className="space-y-1.5">
-                    <div className="text-[13px] font-medium text-slate-700">
-                      补充说明<span className="ml-1 font-normal text-slate-400">（选填）</span>
-                    </div>
-                    <Textarea
-                      value={description}
-                      maxLength={300}
-                      onChange={(event) => setDescription(event.target.value)}
-                      rows={3}
-                      aria-label="补充说明"
-                      className="text-[13px] leading-6"
-                      placeholder="如：只用于查询回款；报价金额以合同为准"
-                    />
-                    <div className="text-right text-[12px] leading-5 text-slate-400">{description.length} / 300</div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setNoteOpen(true)}
-                    className="inline-flex items-center gap-1 text-[13px] text-[#2773ff] hover:underline"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    添加补充说明（选填）
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
         </div>
 
-        <DialogFooter className="shrink-0 flex-row justify-end gap-2 border-t border-slate-200 px-6 py-3.5">
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="shrink-0 flex-row justify-end gap-2 border-t border-[#ebeef5] px-6 py-3.5">
+          <Button variant="outline" size="sm" className="h-8 rounded-[6px] border-[#dfe2eb] px-4" onClick={() => onOpenChange(false)}>
             取消
           </Button>
-          <Button size="sm" onClick={handleConfirm} disabled={!canConfirm}>
-            {initial ? "保存" : "完成绑定"}
+          <Button
+            size="sm"
+            className="h-8 rounded-[6px] bg-[#184ff2] px-5 text-white hover:bg-[#1442cc]"
+            onClick={handleConfirm}
+            disabled={!canConfirm}
+          >
+            确定
           </Button>
         </DialogFooter>
       </DialogContent>

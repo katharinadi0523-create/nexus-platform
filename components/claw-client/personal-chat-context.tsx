@@ -11,6 +11,16 @@ export type PersonalChatAttachment = {
   file?: File;
 };
 
+export type SidebarFileRequest = {
+  id?: string;
+  name: string;
+  path?: string;
+  content?: string;
+  format?: string;
+  size?: string;
+  file?: File;
+};
+
 export type PersonalChatContextValue = {
   attachments: PersonalChatAttachment[];
   addAttachments: (items: PersonalChatAttachment[]) => void;
@@ -18,6 +28,10 @@ export type PersonalChatContextValue = {
   clearAttachments: () => void;
   incomingDraft: string;
   consumeIncomingDraft: () => string;
+  openFileInSidebar?: (file: SidebarFileRequest) => void;
+  openSubAgentInSidebar?: (agentIdOrName: string) => void;
+  openWorkspaceInSidebar?: () => void;
+  openArtifactsInSidebar?: () => void;
 };
 
 export const PersonalChatContext = createContext<PersonalChatContextValue | null>(null);

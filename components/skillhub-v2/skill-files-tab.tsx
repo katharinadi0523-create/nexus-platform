@@ -19,6 +19,8 @@ import {
   Download,
   FilePlus,
   FolderPlus,
+  Highlighter,
+  MessageSquarePlus,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
@@ -143,6 +145,12 @@ interface SkillFilesTabProps {
   embedTabs?: boolean;
   onTabsChange?: (tabs: string[], activePath: string | null) => void;
   onTreeVisibleChange?: (visible: boolean) => void;
+  /** 资料库形态（Clawflow 使用端） */
+  libraryMode?: boolean;
+  /** 外层顶栏传入的搜索词 */
+  externalQuery?: string;
+  /** 多选文件直接开始聊天 */
+  onStartChatWithFiles?: (items: Array<{ path: string; name: string }>) => void;
 }
 
 type Composer = {
@@ -194,9 +202,13 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
       embedTabs = false,
       onTabsChange,
       onTreeVisibleChange,
+      libraryMode = false,
+      externalQuery,
+      onStartChatWithFiles,
     },
     ref
   ) {
+    const [annotationActive, setAnnotationActive] = useState(true);
     const preferredPath = (source: SkillFile[]) =>
       protectSkillMarkdown ? getPreferredSkillFilePath(source) : firstEditableFilePath(source);
     const [selectedPath, setSelectedPath] = useState(() =>
@@ -1083,11 +1095,11 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
       composer.mode !== "rename" &&
       composer.dir === currentDir &&
       (workspaceLayout || !treeVisible);
+    const effectiveQuery = (externalQuery ?? fileQuery).trim().toLowerCase();
     const visibleEntries = useMemo(() => {
-      const query = fileQuery.trim().toLowerCase();
-      if (!query) return directoryEntries;
-      return directoryEntries.filter((entry) => entry.name.toLowerCase().includes(query));
-    }, [directoryEntries, fileQuery]);
+      if (!effectiveQuery) return directoryEntries;
+      return directoryEntries.filter((entry) => entry.name.toLowerCase().includes(effectiveQuery));
+    }, [directoryEntries, effectiveQuery]);
     const allPicked =
       visibleEntries.length > 0 &&
       visibleEntries.every((entry) =>
@@ -1169,8 +1181,8 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
         isSkillFileTextEditable(selectedFile.path),
     );
     const selectedIsHtml = Boolean(selectedFile && isWorkspaceHtmlFile(selectedFile.path));
-    const previewSelectionEnabled = previewQuoteBaseEnabled && !selectedIsHtml;
-    const previewHtmlContextEnabled = previewQuoteBaseEnabled && selectedIsHtml;
+    const previewSelectionEnabled = previewQuoteBaseEnabled && !selectedIsHtml && (!libraryMode || annotationActive);
+    const previewHtmlContextEnabled = previewQuoteBaseEnabled && selectedIsHtml && (!libraryMode || annotationActive);
 
     const handlePreviewQuoteExcerpt = useCallback(
       (excerpt: string) => {
@@ -1321,7 +1333,7 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
 
           <div className="flex min-w-0 flex-1 flex-col">
             {fullscreen && previewOpen && selectedFile ? null : workspaceLayout && previewOpen && selectedFile ? null : (
-            <div className={cn("workspace-files-bar", quoteOnly && "is-stacked")}>
+            <div className={cn("workspace-files-bar", quoteOnly && "is-stacked", libraryMode && "is-library")}>
               {fullscreen || quoteOnly || embedTabs ? null : (
               <div className="workspace-files-bar__nav">
               <button
@@ -1356,7 +1368,7 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
               </div>
               </div>
               )}
-              {previewOpen && selectedFile ? null : fullscreen ? null : (
+              {previewOpen && selectedFile ? null : fullscreen || libraryMode ? null : (
                 <label className="workspace-search">
                   <Search />
                   <input
@@ -1380,6 +1392,71 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
                 </button>
               ) : null}
               {canEdit && !quoteOnly && !fullscreen && !inTrashView && !(previewOpen && selectedFile) ? (
+                libraryMode ? (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      className="h-8 w-8 rounded-[4px] border-[#dfe2eb] text-[#4a5169] hover:bg-[#f5f7fc]"
+                      title="新建文件夹"
+                      aria-label="新建文件夹"
+                      onClick={() => startCreate("create-folder", currentDir)}
+                    >
+                      <FolderPlus className="h-4 w-4" />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          className="h-8 gap-1.5 rounded-[4px] bg-[#184ff2] px-3.5 text-[13px] font-medium text-white hover:bg-[#1442cc]"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          上传文件
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+                          <FilePlus className="h-4 w-4" />
+                          上传文件
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => folderInputRef.current?.click()}>
+                          <FolderPlus className="h-4 w-4" />
+                          上传目录
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => startCreate("create-file", currentDir)}>
+                          <FilePlus className="h-4 w-4" />
+                          新建空白文件
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        const list = event.target.files;
+                        event.target.value = "";
+                        if (list?.length) void ingestUploads(list, false);
+                      }}
+                    />
+                    <input
+                      ref={(node) => {
+                        folderInputRef.current = node;
+                        if (node) node.setAttribute("webkitdirectory", "");
+                      }}
+                      type="file"
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        const list = event.target.files;
+                        event.target.value = "";
+                        if (list?.length) void ingestUploads(list, true);
+                      }}
+                    />
+                  </div>
+                ) : (
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
                     type="button"
@@ -1462,6 +1539,7 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
                     <FolderPlus className="h-4 w-4" />
                   </Button>
                 </div>
+                )
               ) : null}
             </div>
             )}
@@ -1495,8 +1573,8 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
                 }}
               >
                 <table className="min-w-full table-fixed border-separate border-spacing-0">
-                  <thead className="sticky top-0 z-10 bg-[#f8f9fb]">
-                    <tr className="text-left text-[13px] text-slate-600">
+                  <thead className={cn("sticky top-0 z-10", libraryMode ? "bg-white" : "bg-[#f8f9fb]")}>
+                    <tr className={cn("text-left", libraryMode ? "text-[12px] text-[#646c85]" : "text-[13px] text-slate-600")}>
                       {canEdit ? (
                         <th className={cn("w-10 border-b border-[#e2e8f0] py-2.5", quoteOnly ? "px-2" : "px-3")}>
                           <button
@@ -1716,12 +1794,34 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
               </section>
               {picked.length > 0 && !fullscreen && !inTrashView ? (
                 <div
-                  className={cn("workspace-batch", quoteOnly && "is-side")}
+                  className={cn("workspace-batch", quoteOnly && "is-side", libraryMode && "is-library")}
                   role="toolbar"
                   aria-label="批量操作"
                 >
                   <span>{quoteOnly ? picked.length : `已选择 ${picked.length} 个`}</span>
-                  {onQuoteFile ? (
+                  {libraryMode && onStartChatWithFiles ? (
+                    <button
+                      type="button"
+                      className="workspace-batch__chat"
+                      disabled={!canBatchQuote}
+                      title={
+                        canBatchQuote
+                          ? "将已选文件加入新聊天"
+                          : pickedHasFolder && quoteableCount
+                            ? "同时选中文件和文件夹时不支持开始聊天"
+                            : "请选择文件后开始聊天"
+                      }
+                      onClick={() => {
+                        const filesOnly = picked.filter((item) => !item.isFolder);
+                        if (!filesOnly.length) return;
+                        onStartChatWithFiles(filesOnly.map((item) => ({ path: item.path, name: entryName(item.path) })));
+                        setPicked([]);
+                      }}
+                    >
+                      <MessageSquarePlus />
+                      开始聊天
+                    </button>
+                  ) : onQuoteFile ? (
                     <button
                       type="button"
                       className="workspace-batch__chat"
@@ -1747,7 +1847,7 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
                     onClick={handleBatchDownload}
                   >
                     <Download />
-                    {quoteOnly ? null : "下载"}
+                    {quoteOnly || libraryMode ? null : "下载"}
                   </button>
                   <button
                     type="button"
@@ -1757,7 +1857,7 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
                     onClick={() => setDeleteTargets(picked)}
                   >
                     <Trash2 />
-                    {quoteOnly ? null : "删除"}
+                    {quoteOnly || libraryMode ? null : "删除"}
                   </button>
                   <button
                     type="button"
@@ -1893,8 +1993,22 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
                       </button>
                     </div>
                   ) : (
-                  <div className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-1.5 py-0">
-                    {workspaceLayout && openTabs.length > 0 ? (
+                  <div className={cn("flex items-center gap-1.5 border-b border-[#ebeef5] px-4 py-2", libraryMode ? "bg-white" : "bg-slate-50 px-1.5 py-0")}>
+                    {libraryMode ? (
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <button
+                          type="button"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] text-[#4a5169] hover:bg-[#f5f7fc]"
+                          aria-label={treeVisible ? "折叠目录树" : "展开目录树"}
+                          onClick={() => setTreeVisible((current) => !current)}
+                        >
+                          {treeVisible ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+                        </button>
+                        <span className="truncate text-[13px] font-medium text-[#0f131f]">
+                          {entryName(selectedFile.path)}
+                        </span>
+                      </div>
+                    ) : workspaceLayout && openTabs.length > 0 ? (
                       <div className="workspace-preview-tabs" role="tablist" aria-label="已打开的文件">
                         {openTabs.map((path) => {
                           const active = path === selectedFile.path;
@@ -1977,7 +2091,24 @@ export const SkillFilesTab = forwardRef<SkillFilesTabHandle, SkillFilesTabProps>
                         仅支持查看
                       </Button>
                     ) : null}
-                    <div className="flex shrink-0 items-center gap-0.5 py-1 pr-1">
+                    <div className="flex shrink-0 items-center gap-1.5 py-1 pr-1">
+                    {libraryMode && !editing ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setAnnotationActive((prev) => !prev)}
+                        className={cn(
+                          "h-7 gap-1 rounded-[4px] px-2.5 text-xs",
+                          annotationActive
+                            ? "border-[#184ff2] bg-[#edf5ff] text-[#184ff2] hover:bg-[#e1ecff]"
+                            : "border-[#dfe2eb] text-[#4a5169]",
+                        )}
+                        title="划选文档正文并添加到新聊天引用"
+                      >
+                        <Highlighter className="h-3.5 w-3.5" />
+                        标注
+                      </Button>
+                    ) : null}
                     {quoteOnly ? (
                       <>
                       <button
