@@ -11,6 +11,7 @@ function ClawClientPageInner() {
       tab={searchParams.get("tab")}
       sessionId={searchParams.get("sessionId")}
       messageId={searchParams.get("message")}
+      groupId={searchParams.get("groupId")}
     />
   );
 }

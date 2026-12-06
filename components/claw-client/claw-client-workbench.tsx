@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   PanelLeft,
   Pin,
+  Plus,
   Search,
   Settings,
   UserRound,
@@ -32,6 +33,10 @@ import { ClawClientWorkspacePage } from "@/components/claw-client/workspace-page
 import { useMyClaw } from "@/components/my-claw/provider";
 import { ClawClientKnowledgePage } from "@/components/claw-client/knowledge-page";
 import { ClarifyStatusCapsule } from "@/components/claw-client/clarify/clarify-status-capsule";
+import { GroupChatProvider, useGroupChats } from "@/components/claw-client/group-chat/group-chat-store";
+import { GroupCreatePage } from "@/components/claw-client/group-chat/group-create-page";
+import { GroupChatPage } from "@/components/claw-client/group-chat/group-chat-page";
+import { GroupAvatar } from "@/components/claw-client/group-chat/group-chat-ui";
 import { useClarifyRuntime } from "@/components/claw-client/clarify/clarify-runtime";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,6 +74,8 @@ type ClientTab =
   | "account"
   | "channels"
   | "files"
+  | "group"
+  | "group-new"
   | "settings";
 
 const MAIN_NAV: Array<{
@@ -98,6 +105,7 @@ function normalizeTab(tab: string | null): ClientTab {
   }
   if (tab === "files" || tab === "library") return "workspace";
   if (tab === "knowledge") return "knowledge";
+  if (tab === "group" || tab === "group-new") return tab;
   return MAIN_NAV.some((item) => item.key === tab) ||
     ACCOUNT_NAV.some((item) => item.key === tab)
     ? (tab as ClientTab)
@@ -108,6 +116,7 @@ function hrefFor(tab: ClientTab, sessionId?: string | null) {
   const params = new URLSearchParams();
   if (tab !== "chat") params.set("tab", tab);
   if (tab === "chat" && sessionId) params.set("sessionId", sessionId);
+  if (tab === "group" && sessionId) params.set("groupId", sessionId);
   const query = params.toString();
   return `/claw-client${query ? `?${query}` : ""}`;
 }
@@ -174,6 +183,56 @@ function SessionStatusIndicator({
     return <Pin className="h-3.5 w-3.5 shrink-0 rotate-45 text-[#646c85]" aria-hidden="true" />;
   }
   return null;
+}
+
+function GroupList({ activeGroupId, creating }: { activeGroupId?: string | null; creating: boolean }) {
+  const { groups } = useGroupChats();
+  const ordered = useMemo(() => [...groups].sort((a, b) => b.updatedAt - a.updatedAt), [groups]);
+  return (
+    <div className="shrink-0 px-3 pb-1">
+      <div className="flex items-center justify-between px-2 pb-1.5 pt-2">
+        <span className="text-[12px] font-normal text-[#646c85]">群聊</span>
+        <Link
+          href={hrefFor("group-new")}
+          className={cn(
+            "flex h-6 w-6 items-center justify-center rounded-[6px] text-[#646c85] transition-colors hover:bg-[rgba(15,19,31,0.05)] hover:text-[#0f131f]",
+            creating && "bg-[rgba(15,19,31,0.06)] text-[#0f131f]",
+          )}
+          aria-label="创建群聊"
+          title="创建群聊"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+        </Link>
+      </div>
+      <div className="max-h-[188px] space-y-0.5 overflow-y-auto">
+        {ordered.length ? (
+          ordered.map((group) => {
+            const selected = group.id === activeGroupId;
+            return (
+              <Link
+                key={group.id}
+                href={hrefFor("group", group.id)}
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-[8px] px-2 text-[13px] transition-colors",
+                  selected
+                    ? "bg-[rgba(15,19,31,0.06)] font-medium text-[#0f131f]"
+                    : "text-[#292f42] hover:bg-[rgba(15,19,31,0.04)] hover:text-[#0f131f]",
+                )}
+                title={group.name}
+              >
+                <GroupAvatar name={group.name} color={group.avatarColor} size={18} />
+                <span className="min-w-0 flex-1 truncate">{group.name}</span>
+              </Link>
+            );
+          })
+        ) : (
+          <Link href={hrefFor("group-new")} className="block px-2 py-1.5 text-[12px] text-[#9ca3b8] hover:text-[#184ff2]">
+            还没有群聊，点 + 创建
+          </Link>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function BasicSessionList({
@@ -332,11 +391,13 @@ function ChannelsPage() {
 function ClientSidebar({
   tab,
   sessionId,
+  groupId,
   onOpenSettings,
   onLogout,
 }: {
   tab: ClientTab;
   sessionId?: string | null;
+  groupId?: string | null;
   onOpenSettings: (section: SettingsSection) => void;
   onLogout: () => void;
 }) {
@@ -477,7 +538,10 @@ function ClientSidebar({
       </nav>
 
       {!collapsed ? (
-        <BasicSessionList activeSessionId={tab === "chat" ? sessionId : null} searchQuery={searchQuery} />
+        <>
+          <GroupList activeGroupId={tab === "group" ? groupId : null} creating={tab === "group-new"} />
+          <BasicSessionList activeSessionId={tab === "chat" ? sessionId : null} searchQuery={searchQuery} />
+        </>
       ) : (
         <div className="flex-1" />
       )}
@@ -556,7 +620,15 @@ function ClientSidebar({
   );
 }
 
-export function ClawClientWorkbench({ tab: rawTab, sessionId, messageId }: { tab: string | null; sessionId?: string | null; messageId?: string | null }) {
+export function ClawClientWorkbench(props: { tab: string | null; sessionId?: string | null; messageId?: string | null; groupId?: string | null }) {
+  return (
+    <GroupChatProvider>
+      <ClawClientWorkbenchInner {...props} />
+    </GroupChatProvider>
+  );
+}
+
+function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId }: { tab: string | null; sessionId?: string | null; messageId?: string | null; groupId?: string | null }) {
   const router = useRouter();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsEntry, setSettingsEntry] = useState<{
@@ -599,6 +671,8 @@ export function ClawClientWorkbench({ tab: rawTab, sessionId, messageId }: { tab
   else if (tab === "knowledge") content = <ClawClientKnowledgePage />;
   else if (tab === "channels") content = <ChannelsPage />;
   else if (tab === "settings") content = <ClawClientSettingsPage />;
+  else if (tab === "group-new") content = <GroupCreatePage />;
+  else if (tab === "group") content = <GroupChatPage key={groupId ?? "none"} groupId={groupId ?? null} />;
   else content = <AccountPage />;
 
   return (
@@ -606,6 +680,7 @@ export function ClawClientWorkbench({ tab: rawTab, sessionId, messageId }: { tab
       <ClientSidebar
         tab={tab}
         sessionId={sessionId}
+        groupId={groupId}
         onOpenSettings={(section) => {
           setSettingsEntry((current) => ({ id: current.id + 1, section, modelView: "list", modelType: "chat" }));
           setSettingsOpen(true);
