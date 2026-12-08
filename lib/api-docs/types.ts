@@ -85,6 +85,28 @@ export interface ApiEndpointDoc {
   sseMockFrames?: SseMockFrame[];
 }
 
+export interface GuideFlowStep {
+  step: string;
+  title: string;
+  description: string;
+  action?: {
+    label: string;
+    href?: string;
+    external?: boolean;
+    docId?: string;
+  };
+}
+
+export interface GuideEndpointSummary {
+  formula: string;
+  copyValue: string;
+  items: Array<{
+    label: string;
+    value: string;
+    note: string;
+  }>;
+}
+
 export interface GuideSection {
   id: string;
   title: string;
@@ -98,6 +120,8 @@ export interface GuideSection {
     title: string;
     detail: string;
   }>;
+  flowSteps?: GuideFlowStep[];
+  endpointSummary?: GuideEndpointSummary;
   table?: {
     headers: string[];
     rows: string[][];

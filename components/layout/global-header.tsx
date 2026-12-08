@@ -93,34 +93,46 @@ export function GlobalHeader() {
         </div>
 
         {/* Right Side Utilities */}
-        <div className="flex h-full shrink-0 items-center gap-4">
+        <div className="flex h-full shrink-0 items-center gap-3">
+          <a
+            href="/api-docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-[4px] border border-[#d4e2fc] bg-[#edf5ff] px-2.5 text-[13px] font-medium whitespace-nowrap text-[#184ff2] transition-colors hover:bg-[#dcebff]"
+          >
+            <BookOpenText className="size-3.5 shrink-0" />
+            <span>API 文档</span>
+          </a>
+
           <Popover>
             <PopoverTrigger asChild>
               <button
                 type="button"
                 className="flex items-center justify-center text-[#292f42] transition-colors hover:text-[#0f131f]"
-                title="帮助与文档"
+                title="帮助与支持"
               >
                 <HelpCircle className="size-5" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-72 p-3 text-sm text-[#292f42]" side="bottom" align="end">
-              <div className="space-y-2.5">
-                <div className="font-semibold text-[#0f131f]">帮助与开发文档</div>
+            <PopoverContent className="w-64 p-3 text-sm text-[#292f42]" side="bottom" align="end">
+              <div className="space-y-2">
+                <div className="font-semibold text-[#0f131f]">帮助与支持</div>
                 <p className="text-xs leading-5 text-[#646c85]">
-                  查看第一批 Claw 对外开放 OpenAPI 文档、SSE 事件协议与在线调试工具。
+                  可通过顶部「API 文档」进入接口参考与在线调试，或在「API Key 管理」中创建调用凭证。
                 </p>
-                <a
-                  href="/api-docs"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-[4px] bg-[#edf5ff] px-3 py-1.5 text-xs font-medium text-[#184ff2] transition-colors hover:bg-[#dcebff]"
-                >
-                  <BookOpenText className="size-3.5" />
-                  打开 API 文档
-                </a>
-                <div className="border-t border-[#ebeef5] pt-2 text-[11px] leading-4 text-[#646c85]">
-                  INTERNAL PROTOTYPE - DEMO ONLY。部分功能仅作界面预览，实际能力以正式发布为准。
+                <div className="flex flex-col gap-1 border-t border-[#ebeef5] pt-2 text-xs">
+                  <Link
+                    href="/api-key"
+                    className="rounded-[4px] px-2 py-1 text-[#292f42] transition-colors hover:bg-[#f5f7fc] hover:text-[#184ff2]"
+                  >
+                    前往 API Key 管理
+                  </Link>
+                  <Link
+                    href="/claw-hub-next"
+                    className="rounded-[4px] px-2 py-1 text-[#292f42] transition-colors hover:bg-[#f5f7fc] hover:text-[#184ff2]"
+                  >
+                    前往 Claw 管理
+                  </Link>
                 </div>
               </div>
             </PopoverContent>
@@ -152,10 +164,10 @@ export function GlobalHeader() {
                   className="block rounded-[4px] border border-[#ebeef5] bg-[#fafbfd] p-2.5 transition-colors hover:border-[#c3c7d4]"
                 >
                   <div className="text-xs font-medium text-[#0f131f]">
-                    Claw 对外 OpenAPI v1 文档已上线
+                    Claw API 文档与在线调试已上线
                   </div>
                   <div className="mt-1 text-[11px] leading-4 text-[#646c85]">
-                    涵盖 Agent 发现、流式对话与 Run 管理、会话历史、文件产物共 17 个接口及 OpenAI 兼容层。
+                    涵盖智能体发现、对话与运行、会话历史与文件产物接口，并支持 OpenAI Responses 协议兼容。
                   </div>
                 </a>
               </div>

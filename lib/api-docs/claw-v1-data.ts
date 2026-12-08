@@ -1,7 +1,7 @@
 import type { ApiDocItem, ApiEndpointDoc, ApiGuideDoc, ApiNavGroup, ApiParamField, ApiProtocolBundle } from "./types";
 
 const BASE_PREFIX = "/appforge/openapi/agentickit/v1";
-const BASE_HOST = "https://api.nexus-af.rowandi.top";
+const BASE_HOST = "http://agentfoundry.api.example";
 
 const COMMON_JSON_HEADERS: ApiParamField[] = [
   {
@@ -141,46 +141,110 @@ const guides: ApiGuideDoc[] = [
     groupId: "guide",
     groupTitle: "接入指南",
     title: "快速开始",
-    summary: "面向业务系统与第三方开发者，通过一个项目 API Key 在 5 分钟内完成已发布 Claw Agent 的发现、文件上传、流式对话与产物下载。",
-    badge: "第一期 · v1",
+    summary: "面向业务系统与第三方开发者，通过 API Key 快速完成已发布 Claw 智能体的发现、附件上传、流式对话与产物下载。",
+    badge: "Claw API v1",
     sections: [
       {
         id: "overview",
-        title: "设计原则与接口风格",
+        title: "概述",
         paragraphs: [
-          "AgenticKit 对外 OpenAPI（一期运行面）围绕「智能体、会话、运行、文件」四个核心概念构建，面向外部业务系统提供稳定、安全、易集成的调用契约。",
-          "接口采用统一 POST /v1/<Action> RPC 风格（UploadAgentFile 支持 multipart/form-data），JSON 字段统一使用小驼峰（camelCase），枚举值使用大驼峰（PascalCase），时间统一遵循 UTC RFC3339 格式。",
+          "什么是 Claw API：Claw API 以标准 HTTP 与 Server-Sent Events（SSE）方式对外暴露已发布 Claw 智能体的运行时能力，涵盖智能体发现、同步/流式对话、异步执行、追问澄清、会话历史管理以及文件产物读写。调用方按接口契约发起请求，适合系统集成、工作台嵌入、自动化脚本与跨语言接入。",
+          "接口统一采用 POST /v1/{Action} 风格（附件上传接口支持 multipart/form-data），请求与响应均采用 JSON 格式与 UTC RFC3339 时间规范。",
         ],
-        callout: {
-          tone: "info",
-          title: "一期能力边界",
-          content:
-            "一期开放运行面（Invocation Plane）：只读发现已发布 Agent、流式/同步/异步对话与澄清恢复、会话与消息历史管理、附件上传与产物下载。不包含草稿/预览调试、Workflow、Writing Agent 及控制台管理 CRUD。",
-        },
         bullets: [
           {
-            title: "网关统一地址",
-            detail: "POST {BaseURL}{nsPrefix}/appforge/openapi/agentickit/v1/<Action>（默认命名空间 ceai 无前缀，ceaiN 带 /ceaiN 前缀）。",
+            title: "适用对象",
+            detail: "需要接入智能体对话与工具执行能力的业务系统、工作台插件、中间件与自动化脚本集成开发者。",
           },
           {
-            title: "零内部字段暴露",
-            detail: "调用方只需携带 API Key，无需拼接 projectID、tenantID、agentConfigType 或内部 s3:// 路径。",
+            title: "稳定契约与异步编排",
+            detail: "提供明确的请求/响应字段校验、24 小时幂等去重以及长耗时任务的断线续传支持。",
           },
           {
-            title: "全链路幂等与续传",
-            detail: "ChatAgent 与 CreateAgentRun 支持 requestID 24 小时幂等；StreamAgentRun 支持基于 Last-Event-ID 的断线续传。",
+            title: "与 OpenAI 兼容层的关系",
+            detail: "原生 API 与 OpenAI Responses 兼容层共用同一套智能体运行时与 API Key 鉴权体系。业务深度集成优先选择 Claw 原生 API；已有 OpenAI SDK 代码零改造迁移优先切换顶部「OpenAI 兼容 (Responses)」。",
           },
         ],
       },
       {
-        id: "four-steps",
-        title: "4 步跑通典型集成流程",
-        paragraphs: [
-          "以下示例演示了完整的端到端集成路径：先获取 API Key，再查询已发布 Agent，上传财报 PDF 附件后以 SSE 流式发起对话，并在完成后下载 Agent 生成的分析报告。",
+        id: "call-flow",
+        title: "开发者调用 · 调用流程",
+        paragraphs: ["先完成智能体发布与密钥凭证配置，再按目录选择接口并发起调用。"],
+        flowSteps: [
+          {
+            step: "1",
+            title: "发布 Claw 智能体",
+            description: "在应用开发工作台创建并发布 Claw 智能体，确认其处于已发布状态并记录 agentID。",
+            action: { label: "前往 Claw 管理", href: "/claw-hub-next", external: true },
+          },
+          {
+            step: "2",
+            title: "配置 API Key",
+            description: "在控制台创建项目 API Key 凭证，由业务后端服务端安全保管并授权访问对应工作空间。",
+            action: { label: "前往 API Key 管理", href: "/api-key", external: true },
+          },
+          {
+            step: "3",
+            title: "选择接口与调试",
+            description: "在左侧「Claw」目录选择对话、运行、会话或文件接口，查看参数结构并直接在右侧在线调试。",
+            action: { label: "查看对话接口 (ChatAgent)", docId: "ChatAgent" },
+          },
+          {
+            step: "4",
+            title: "携带凭证调用",
+            description: "按下方服务网关地址拼接接口路径，在 Authorization: Bearer 请求头中携带 API Key，并按需传入 X-End-User-ID 区分终端用户。",
+            action: { label: "查看公共请求头", docId: "common-headers" },
+          },
         ],
+      },
+      {
+        id: "auth-guide",
+        title: "鉴权说明",
+        bullets: [
+          {
+            title: "授权方式与鉴权头",
+            detail: "授权方式：API Key。请在请求头携带 Authorization: Bearer {API_KEY}，凭证由服务端安全保存。",
+          },
+          {
+            title: "工作空间与权限范围",
+            detail: "每个 API Key 绑定所属工作空间，仅可查询和调用该空间下已发布的 Claw 智能体。",
+          },
+          {
+            title: "多终端用户隔离",
+            detail: "业务系统服务多个终端用户时，传入 endUserID（或 X-End-User-ID）即可隔离各用户的会话、记忆与工作空间。",
+          },
+        ],
+      },
+      {
+        id: "service-endpoint",
+        title: "调用地址",
+        endpointSummary: {
+          formula: "POST http://agentfoundry.api.example/appforge/openapi/agentickit/v1/{Action}",
+          copyValue: "http://agentfoundry.api.example/appforge/openapi/agentickit/v1/",
+          items: [
+            {
+              label: "服务调用地址",
+              value: "http://agentfoundry.api.example/appforge/openapi/agentickit/v1/{Action}",
+              note: "替换 {Action} 为具体接口名称；如部署在独立命名空间，在路径前拼接 /{namespace}",
+            },
+          ],
+        },
+      },
+      {
+        id: "scenario-guide",
+        title: "场景实战指南：接入「财报风险分析助手」",
+        paragraphs: [
+          "以常见企业应用集成场景为例：用户在你的业务系统中上传一份季度财报 PDF，系统后台调用 Claw API 让已发布的「财报风险分析助手」完成解析与分析，途中如遇分析口径追问则响应澄清，最终获取生成好的 PDF 风险报告并提供给用户下载。",
+        ],
+        callout: {
+          tone: "tip",
+          title: "生产接入建议",
+          content:
+            "同一业务对话轮次请复用响应返回的 sessionID；发起对话请求建议传入唯一 requestID（支持 24 小时幂等去重）；若网络抖动导致 SSE 断流，可用最后收到的事件 id 调用 StreamAgentRun 从断点继续接收。",
+        },
         codeBlocks: [
           {
-            label: "Step 1 · 查询已发布 Agent 列表",
+            label: "Step 1 · 查询已发布智能体，获取 agentID (ListAgents)",
             language: "bash",
             code: `curl -X POST "${BASE_HOST}${BASE_PREFIX}/ListAgents" \\
   -H "Authorization: Bearer $CLAW_API_KEY" \\
@@ -188,7 +252,7 @@ const guides: ApiGuideDoc[] = [
   -d '{ "pageNo": 1, "pageSize": 20 }'`,
           },
           {
-            label: "Step 2 · 上传附件获取 fileID",
+            label: "Step 2 · 上传财报 PDF，获取 fileID (UploadAgentFile)",
             language: "bash",
             code: `curl -X POST "${BASE_HOST}${BASE_PREFIX}/UploadAgentFile" \\
   -H "Authorization: Bearer $CLAW_API_KEY" \\
@@ -197,7 +261,7 @@ const guides: ApiGuideDoc[] = [
   -F "file=@./2026-Q3-report.pdf"`,
           },
           {
-            label: "Step 3 · 发起流式对话（SSE）",
+            label: "Step 3 · 发起流式分析对话，接收进度与产物事件 (ChatAgent · stream=true)",
             language: "bash",
             code: `curl -N -X POST "${BASE_HOST}${BASE_PREFIX}/ChatAgent" \\
   -H "Authorization: Bearer $CLAW_API_KEY" \\
@@ -207,13 +271,32 @@ const guides: ApiGuideDoc[] = [
     "endUserID": "ext_user_1001",
     "requestID": "req_20261208_0001",
     "stream": true,
-    "input": { "type": "UserText", "text": "请分析这份财报的核心风险点" },
+    "input": { "type": "UserText", "text": "请分析这份财报的核心风险点并生成 PDF 报告" },
     "attachments": [{ "type": "file", "fileID": "file_01def" }],
     "options": { "includeToolEvents": true }
   }'`,
           },
           {
-            label: "Step 4 · 获取生成产物下载链接",
+            label: "Step 4 · 响应智能体追问，恢复执行 (ChatAgent · ClarificationAnswer)",
+            language: "bash",
+            code: `# 若上一步返回 ClarificationRequired 事件，收集用户选择后携带原 sessionID 与 runID 继续执行
+curl -N -X POST "${BASE_HOST}${BASE_PREFIX}/ChatAgent" \\
+  -H "Authorization: Bearer $CLAW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "agentID": "agent_01abc",
+    "sessionID": "session_01xyz",
+    "endUserID": "ext_user_1001",
+    "stream": true,
+    "input": {
+      "type": "ClarificationAnswer",
+      "runID": "agent_run_01uvw",
+      "answers": { "focus_metric": ["现金流健康度", "应收账款周转"] }
+    }
+  }'`,
+          },
+          {
+            label: "Step 5 · 换取生成报告下载链接 (GetAgentFileDownloadURL)",
             language: "bash",
             code: `curl -X POST "${BASE_HOST}${BASE_PREFIX}/GetAgentFileDownloadURL" \\
   -H "Authorization: Bearer $CLAW_API_KEY" \\
@@ -235,46 +318,134 @@ const guides: ApiGuideDoc[] = [
     groupId: "guide",
     groupTitle: "接入指南",
     title: "公共请求头",
-    summary: "说明 APISIX AuthAPIKey 鉴权链路、公共请求头规范，以及多终端用户共享同一个项目 API Key 时的上下文隔离机制。",
+    summary: "说明所有接口通用的 HTTP 鉴权请求头规范，以及多个终端用户复用同一个项目 API Key 时的隔离方式。",
     sections: [
       {
         id: "headers",
         title: "公共请求头规范",
         paragraphs: [
-          "所有请求均通过平台 APISIX 网关统一校验 API Key 合法性。网关验签后自动向后端注入项目（Workspace）、组织（Org）与租户（Tenant）上下文，调用方无需也无法在请求体中覆盖。",
+          "所有接口均通过平台网关统一完成 API Key 校验与所属工作空间绑定。请求时请按照下表携带标准 HTTP 请求头。",
         ],
         table: {
           headers: ["Header", "必填", "说明"],
           rows: [
-            ["Authorization", "是", "Bearer <API_KEY>，请在控制台「API Key管理」创建并妥善保管。"],
+            ["Authorization", "是", "Bearer <API_KEY>，请在控制台「API Key 管理」创建并妥善保管。"],
             ["Content-Type", "是", "application/json（UploadAgentFile 接口为 multipart/form-data）。"],
-            ["X-Request-ID", "否", "请求链路 ID，用于日志追踪与排查；服务端在响应头回传。"],
+            ["X-Request-ID", "否", "请求链路 ID，用于日志追踪与排查；服务端将在响应头原样回传。"],
             ["X-End-User-ID", "否", "外部终端用户标识（≤128 字符），请求体中的 endUserID 优先级更高。"],
           ],
         },
       },
       {
         id: "end-user-isolation",
-        title: "终端用户隔离方案（endUserID）",
+        title: "终端用户隔离说明（endUserID）",
         paragraphs: [
-          "当业务系统使用同一个项目级 API Key 服务多个终端用户时，强烈建议传入 endUserID（或请求头 X-End-User-ID）。平台采用两阶段上下文隔离，确保不同终端用户的会话列表、消息历史、长期记忆与沙箱工作空间互相不可见。",
+          "当业务系统使用同一个项目 API Key 服务多个外部用户时，强烈建议传入 endUserID（或请求头 X-End-User-ID）。平台会自动按终端用户隔离对话资源，确保不同用户之间数据互相不可见。",
         ],
         bullets: [
           {
-            title: "阶段一：资源准入校验",
-            detail: "基于网关透传的真实 projectID + callerUserID 校验目标 agentID 是否存在、是否归属当前项目，且处于已发布（Published）状态。",
+            title: "资源访问授权",
+            detail: "校验当前 API Key 所属工作空间是否有权调用目标 agentID，且智能体必须处于已发布（Published）状态。",
           },
           {
-            title: "阶段二：运行态隔离上下文",
-            detail: "未传 endUserID 时沿用 API Key 主体身份；传入 endUserID 时映射为 32 字符合成标识 eu_<sha256(projectID + ':' + endUserID)[:29]>，在物理存储与长期记忆维度实现硬隔离。",
+            title: "用户级上下文隔离",
+            detail: "未传 endUserID 时共享 API Key 默认上下文；传入 endUserID 后，会话列表、消息历史、长期记忆与沙箱工作空间均严格按用户独立隔离。",
           },
         ],
         callout: {
           tone: "warning",
           title: "安全边界提醒",
           content:
-            "同一 sessionID、runID 与 fileID 必须由同一 projectID 与同一 endUserID 创建并访问，跨项目或跨终端用户访问将返回 403 Forbidden 或 404 NotFound。",
+            "同一 sessionID、runID 与 fileID 必须由同一项目凭证及同一 endUserID 创建并访问，跨权限或跨终端用户访问将返回 403 Forbidden 或 404 NotFound。",
         },
+      },
+    ],
+  },
+  {
+    kind: "guide",
+    id: "response-format",
+    protocol: "claw-v1",
+    groupId: "guide",
+    groupTitle: "接入指南",
+    title: "统一响应格式",
+    summary: "说明平台非流式 JSON 成功响应、Server-Sent Events（SSE）流式事件帧格式，以及异常响应结构。",
+    sections: [
+      {
+        id: "json-response",
+        title: "非流式成功响应（JSON）",
+        paragraphs: [
+          "非流式接口请求成功时固定返回 HTTP 200 OK，Content-Type 为 application/json；字段采用小驼峰（camelCase）命名，枚举值采用大驼峰（PascalCase），时间统一遵循 UTC RFC3339 格式。",
+        ],
+        codeBlocks: [
+          {
+            label: "200 OK 成功响应示例（以 GetAgent 为例）",
+            language: "json",
+            code: `{
+  "agentID": "agent_01abc",
+  "name": "财报风险分析助手",
+  "description": "支持上传 PDF 财报并输出结构化分析报告",
+  "agentType": "Single",
+  "publishedAt": "2026-12-01T08:00:00Z",
+  "updatedAt": "2026-12-01T08:00:00Z"
+}`,
+          },
+        ],
+      },
+      {
+        id: "sse-response",
+        title: "流式成功响应（SSE）",
+        paragraphs: [
+          "当 ChatAgent（stream=true）或 StreamAgentRun 开启流式推送时，响应返回 HTTP 200 OK，Content-Type 为 text/event-stream; charset=utf-8，Cache-Control 为 no-cache。每条事件帧采用标准 id / event / data 三段式格式。",
+        ],
+        codeBlocks: [
+          {
+            label: "SSE 事件帧示例",
+            language: "text",
+            code: `id: session_01xyz:1733625000123-0
+event: MessageDelta
+data: {"event":"MessageDelta","sessionID":"session_01xyz","runID":"agent_run_01uvw","messageID":"agent_msg_01mno","sequence":14,"createdAt":"2026-12-08T02:30:05.120Z","payload":{"delta":"根据财报数据，","contentFormat":"Markdown"}}`,
+          },
+        ],
+        table: {
+          headers: ["事件名称 (event)", "下发条件", "Payload 关键字段", "说明"],
+          rows: [
+            ["RunStarted", "始终", "sessionID, runID, status: \"Running\"", "开流首包，表示本次任务已进入运行态"],
+            ["ThinkingDelta", "includeThinking=true", "delta", "推理/思考过程的增量文本片段"],
+            ["MessageDelta", "始终", "delta, contentFormat", "最终回复正文的增量片段（Markdown）"],
+            ["MessageCompleted", "始终", "content, contentFormat", "当前回复段落结束时的完整正文收口"],
+            ["ToolCall", "includeToolEvents=true", "toolCallID, toolName, toolGroup, status, summary", "工具或沙箱调用状态与结果摘要"],
+            ["SubAgent", "includeToolEvents=true", "subAgents（名称、状态、摘要）", "多智能体场景下的子智能体委派进度"],
+            ["ArtifactGenerated", "始终", "fileID, name, mimeType, size", "智能体生成产物文件通知，凭 fileID 下载"],
+            ["ClarificationRequired", "始终", "runID, questions", "智能体发起追问，需通过 ClarificationAnswer 恢复"],
+            ["RunCompleted", "始终", "status, usage", "运行终态或挂起收口（Completed / WaitingClarification / Stopped / Failed）"],
+            ["Error", "异常时", "code, message", "流内业务或执行异常通知"],
+          ],
+          searchable: true,
+        },
+        callout: {
+          tone: "info",
+          title: "断线续传与向前兼容",
+          content:
+            "客户端解析 SSE 时建议忽略未知事件或新增字段。若连接意外中断，可使用最后收到的 id 作为 lastEventID 调用 StreamAgentRun 续传后续事件；若流式游标已过期，可改用 GetAgentRun 或 ListAgentMessages 获取完整结果。",
+        },
+      },
+      {
+        id: "error-response",
+        title: "异常响应结构",
+        paragraphs: [
+          "当请求校验失败、鉴权不通过或业务处理异常时，接口返回对应的 HTTP 4xx / 5xx 状态码与标准错误 JSON，具体错误码枚举请参考「错误码」文档。",
+        ],
+        codeBlocks: [
+          {
+            label: "异常响应 JSON 示例",
+            language: "json",
+            code: `{
+  "code": "AgentNotPublished",
+  "message": "Agent is not published",
+  "requestID": "req_01j..."
+}`,
+          },
+        ],
       },
     ],
   },
@@ -309,7 +480,7 @@ const guides: ApiGuideDoc[] = [
           headers: ["HTTP 状态码", "业务错误码 (code)", "触发场景"],
           rows: [
             ["400", "InvalidParameter", "参数缺失、格式非法、附件超限（>20）、非法澄清参数"],
-            ["401", "Unauthorized", "API Key 缺失、无效或已过期（APISIX 网关层返回）"],
+            ["401", "Unauthorized", "API Key 缺失、无效或已过期"],
             ["403", "Forbidden", "API Key 无权访问目标 agentID / sessionID / fileID"],
             ["404", "AgentNotFound", "Agent 不存在或不属于当前项目"],
             ["404", "AgentNotPublished", "Agent 尚未发布（无 Published 配置）"],
@@ -317,7 +488,7 @@ const guides: ApiGuideDoc[] = [
             ["404", "RunNotFound", "Run 不存在或无权访问"],
             ["404", "FileNotFound", "文件/生成物不存在或已删除"],
             ["409", "SessionBusy", "当前 Session 已有运行中的 Run，需等待完成或先调用 StopAgentRun"],
-            ["409", "AgentFilesystemUnavailable", "Agent 绑定存储卷不可用"],
+            ["409", "AgentFilesystemUnavailable", "Agent 绑定存储空间暂不可用"],
             ["409", "IdempotencyConflict", "相同 requestID 但请求参数摘要不一致"],
             ["410", "StreamCursorExpired", "StreamAgentRun 传入的 lastEventID 已过期，需改用 GetAgentRun 或 ListAgentMessages"],
             ["429", "RateLimitExceeded", "触发网关或模型限流"],
@@ -529,13 +700,13 @@ const endpoints: ApiEndpointDoc[] = [
     notes: [
       {
         tone: "info",
-        title: "同步等待超时降级（stream=false）",
+        title: "同步超时自动转异步（stream=false）",
         content:
-          "若 stream=false 超过 options.timeoutSeconds（默认 120s，范围 5~300s）仍未收口，服务端不会中断后台 Run，而是正常返回 200 OK 且 status=\"Running\"、sessionID 与 runID，调用方可通过 GetAgentRun 轮询或 StreamAgentRun 续读。",
+          "若 stream=false 超过 options.timeoutSeconds（默认 120s，范围 5~300s）仍未收口，服务端不会中断后台运行，而是正常返回 200 OK 且 status=\"Running\"、sessionID 与 runID，调用方可通过 GetAgentRun 轮询或 StreamAgentRun 续读。",
       },
       {
         tone: "tip",
-        title: "澄清挂起恢复（WaitingClarification）",
+        title: "智能体追问与继续执行（WaitingClarification）",
         content:
           "若 Agent 在运行中需要补充信息，状态将返回 WaitingClarification 并附带问题列表。收集用户回答后，以 input.type=\"ClarificationAnswer\" 并携带原 runID 再次调用 ChatAgent 或 CreateAgentRun 即可继续执行。",
       },
@@ -552,7 +723,7 @@ const endpoints: ApiEndpointDoc[] = [
         example: "session_01xyz",
       },
       { name: "endUserID", type: "string", required: "optional", description: "外部终端用户 ID，用于隔离会话、记忆与工作空间。", constraints: "≤ 128 字符", example: "ext_user_1001" },
-      { name: "requestID", type: "string", required: "optional", description: "幂等请求 ID（Redis TTL 24h）。", constraints: "≤ 128 字符", example: "req_20261208_0001" },
+      { name: "requestID", type: "string", required: "optional", description: "幂等请求 ID（24 小时内有效）。", constraints: "≤ 128 字符", example: "req_20261208_0001" },
       { name: "stream", type: "boolean", required: "optional", description: "是否通过 text/event-stream 流式返回事件。", defaultValue: "false", example: "true" },
       {
         name: "input",
@@ -1458,7 +1629,7 @@ data: {"event":"RunCompleted","sessionID":"session_01xyz","runID":"agent_run_01u
     method: "POST",
     path: "/v1/UpdateAgentSession",
     fullPath: `${BASE_PREFIX}/UpdateAgentSession`,
-    summary: "更新会话元数据（一期支持重命名）。",
+    summary: "更新会话元数据（当前支持重命名）。",
     description: "修改指定会话的名称等元数据信息，并返回更新后的会话对象。",
     headers: COMMON_JSON_HEADERS,
     requestBody: [
@@ -1636,7 +1807,7 @@ data: {"event":"RunCompleted","sessionID":"session_01xyz","runID":"agent_run_01u
     fullPath: `${BASE_PREFIX}/UploadAgentFile`,
     summary: "通过 multipart/form-data 上传本地文件，返回不透明 fileID 供对话接口引用。",
     description:
-      "使用 multipart/form-data 上传附件到目标 Agent 存储卷。服务端自动完成路径清洗、防同名覆盖与流式转存，返回不透明 fileID（不暴露内部 filesystemID 或 s3:// 路径），供 ChatAgent / CreateAgentRun 的 attachments 引用。",
+      "使用 multipart/form-data 上传附件到目标 Agent 附件空间。服务端自动完成文件名校验、防同名覆盖与安全转存，返回不透明 fileID（不暴露任何底层存储路径），供 ChatAgent / CreateAgentRun 的 attachments 引用。",
     isMultipart: true,
     notes: [
       {
@@ -1956,7 +2127,7 @@ export const CLAW_V1_BUNDLE: ApiProtocolBundle = {
   id: "claw-v1",
   label: "Claw 原生 API (v1)",
   shortLabel: "Claw v1",
-  version: "v1.0 · 第一期",
+  version: "v1.0",
   baseUrlPlaceholder: BASE_HOST,
   pathPrefix: BASE_PREFIX,
   groups,

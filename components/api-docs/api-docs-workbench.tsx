@@ -8,10 +8,12 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpenText,
+  Bot,
   Check,
   ChevronDown,
   ChevronRight,
   Copy,
+  Database,
   ExternalLink,
   FileText,
   Info,
@@ -74,6 +76,11 @@ export function ApiDocsWorkbench() {
   });
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [baseUrl, setBaseUrl] = useState(bundle.baseUrlPlaceholder);
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({
+    claw: true,
+    kb: false,
+  });
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [language, setLanguage] = useState<CodeLanguage>("curl");
   const [codePanelMode, setCodePanelMode] = useState<"examples" | "try-it">("examples");
@@ -179,6 +186,22 @@ export function ApiDocsWorkbench() {
       .filter((group) => group.items.length > 0);
   }, [bundle, searchQuery]);
 
+  const guideGroup = filteredGroups.find((g) => g.id === "guide") ?? null;
+  const clawGroups = filteredGroups.filter((g) => g.id !== "guide");
+  const clawEndpointCount = useMemo(
+    () =>
+      bundle.groups
+        .filter((g) => g.id !== "guide")
+        .reduce((acc, g) => acc + g.items.length, 0),
+    [bundle.groups]
+  );
+  const trimmedSearch = searchQuery.trim().toLowerCase();
+  const showKbModule =
+    !trimmedSearch || "知识库 knowledge kb 待补充".includes(trimmedSearch);
+  const isClawModuleExpanded =
+    trimmedSearch.length > 0 || (expandedModules.claw ?? true);
+  const isKbModuleExpanded = Boolean(expandedModules.kb);
+
   // Section anchors for current doc (used in sticky top bar + Scroll-Spy)
   const docSections = useMemo(() => {
     if (activeDoc.kind === "guide") {
@@ -271,8 +294,9 @@ export function ApiDocsWorkbench() {
 
   const handleCopyEndpointUrl = async (endpoint: ApiEndpointDoc) => {
     try {
+      const normalizedBase = baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder;
       await navigator.clipboard.writeText(
-        `${bundle.baseUrlPlaceholder}${endpoint.fullPath}`
+        `${normalizedBase}${endpoint.fullPath}`
       );
       setCopiedEndpoint(true);
       toast.success("已复制接口地址");
@@ -286,11 +310,11 @@ export function ApiDocsWorkbench() {
     <div className="flex h-screen flex-col overflow-hidden bg-white">
       {/* 独立文档站顶部导航 */}
       <header className="flex h-[56px] shrink-0 items-center justify-between gap-4 border-b border-[#dfe2eb] bg-white px-5">
-        <div className="flex h-full min-w-0 items-center gap-6">
+        <div className="flex h-full min-w-0 items-center gap-5">
           <Link
             href="/claw-hub-next"
             className="flex shrink-0 items-center gap-2"
-            title="返回 AI 平台"
+            title="返回 Agent Foundry 应用开发平台"
           >
             <img
               src="/icons/cecloud-ue-logo.svg"
@@ -298,8 +322,8 @@ export function ApiDocsWorkbench() {
               className="h-[18px] w-[123px] shrink-0"
             />
             <span className="text-[16px] leading-[22px] font-normal text-[#0f131f]">|</span>
-            <span className="text-[16px] leading-[24px] font-semibold whitespace-nowrap text-[#0f131f]">
-              AI平台
+            <span className="text-[15px] leading-[22px] font-semibold whitespace-nowrap text-[#0f131f]">
+              Agent Foundry 应用开发平台
             </span>
             <span className="rounded-[4px] bg-[#edf5ff] px-2 py-0.5 text-[12px] font-semibold text-[#184ff2]">
               API 文档
@@ -340,8 +364,8 @@ export function ApiDocsWorkbench() {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
-          <div className="relative hidden w-[260px] md:block lg:w-[320px]">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <div className="relative hidden w-[220px] lg:block xl:w-[260px]">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#646c85]" />
             <input
               ref={searchInputRef}
@@ -389,7 +413,7 @@ export function ApiDocsWorkbench() {
       {/* 主体三栏全屏舒展区域 */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* 左侧独立分层导航 */}
-      <aside className="flex h-full w-[268px] shrink-0 flex-col border-r border-[#dfe2eb] bg-[#fafbfd]">
+      <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-[#dfe2eb] bg-[#fafbfd]">
         {/* 移动端搜索兜底 */}
         <div className="border-b border-[#ebeef5] p-3 md:hidden">
           <div className="relative">
@@ -406,103 +430,239 @@ export function ApiDocsWorkbench() {
 
         {/* 中间独立滚动分组树 */}
         <div className="flex-1 overflow-y-auto px-2.5 py-3">
-          {filteredGroups.length === 0 ? (
+          {!guideGroup && clawGroups.length === 0 && !showKbModule ? (
             <div className="px-3 py-10 text-center text-[12px] text-[#646c85]">
               未找到匹配的接口或文档
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredGroups.map((group) => {
-                const isExpanded =
-                  searchQuery.trim().length > 0 ||
-                  (expandedGroups[group.id] ?? true);
+              {[guideGroup]
+                .filter((g): g is NonNullable<typeof g> => Boolean(g))
+                .map((group) => {
+                  const isExpanded =
+                    trimmedSearch.length > 0 ||
+                    (expandedGroups[group.id] ?? true);
 
-                return (
-                  <div key={group.id}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedGroups((prev) => ({
-                          ...prev,
-                          [group.id]: !(prev[group.id] ?? true),
-                        }))
-                      }
-                      className="flex w-full items-center justify-between rounded-[4px] px-2 py-1 text-left text-[12px] font-semibold text-[#646c85] transition-colors hover:bg-[#f0f3fa] hover:text-[#0f131f]"
-                    >
-                      <span className="flex items-center gap-1">
-                        {isExpanded ? (
-                          <ChevronDown className="size-3.5 text-[#86909c]" />
-                        ) : (
-                          <ChevronRight className="size-3.5 text-[#86909c]" />
-                        )}
-                        <span>{group.title}</span>
-                      </span>
-                      {group.badge ? (
-                        <span className="rounded bg-[#eef1f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#646c85]">
-                          {group.badge}
+                  return (
+                    <div key={group.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedGroups((prev) => ({
+                            ...prev,
+                            [group.id]: !(prev[group.id] ?? true),
+                          }))
+                        }
+                        className="flex w-full items-center justify-between rounded-[4px] px-2 py-1 text-left text-[12px] font-semibold text-[#646c85] transition-colors hover:bg-[#f0f3fa] hover:text-[#0f131f]"
+                      >
+                        <span className="flex items-center gap-1">
+                          {isExpanded ? (
+                            <ChevronDown className="size-3.5 text-[#86909c]" />
+                          ) : (
+                            <ChevronRight className="size-3.5 text-[#86909c]" />
+                          )}
+                          <span>{group.title}</span>
                         </span>
-                      ) : null}
-                    </button>
+                      </button>
 
-                    {isExpanded ? (
-                      <div className="mt-1 space-y-0.5 pl-1">
-                        {group.items.map((item) => {
-                          const isActive = activeDoc.id === item.id;
-                          return (
-                            <button
-                              key={item.id}
-                              ref={isActive ? activeNavRef : undefined}
-                              type="button"
-                              onClick={() => selectDoc(protocol, item.id)}
-                              className={cn(
-                                "relative flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-[13px] leading-[18px] transition-colors",
-                                isActive
-                                  ? "bg-[#edf5ff] font-medium text-[#184ff2]"
-                                  : "font-normal text-[#292f42] hover:bg-[#f0f3fa] hover:text-[#0f131f]"
-                              )}
-                            >
-                              {isActive ? (
-                                <span className="absolute top-1.5 bottom-1.5 left-0 w-[2.5px] rounded-full bg-[#184ff2]" />
-                              ) : null}
-
-                              {item.kind === "guide" ? (
+                      {isExpanded ? (
+                        <div className="mt-1 space-y-0.5 pl-1">
+                          {group.items.map((item) => {
+                            const isActive = activeDoc.id === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                ref={isActive ? activeNavRef : undefined}
+                                type="button"
+                                onClick={() => selectDoc(protocol, item.id)}
+                                className={cn(
+                                  "relative flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-[13px] leading-[18px] transition-colors",
+                                  isActive
+                                    ? "bg-[#edf5ff] font-medium text-[#184ff2]"
+                                    : "font-normal text-[#292f42] hover:bg-[#f0f3fa] hover:text-[#0f131f]"
+                                )}
+                              >
+                                {isActive ? (
+                                  <span className="absolute top-1.5 bottom-1.5 left-0 w-[2.5px] rounded-full bg-[#184ff2]" />
+                                ) : null}
                                 <FileText
                                   className={cn(
                                     "size-3.5 shrink-0",
                                     isActive ? "text-[#184ff2]" : "text-[#86909c]"
                                   )}
                                 />
-                              ) : item.method ? (
-                                <MethodBadge method={item.method} />
-                              ) : null}
+                                <span className="min-w-0 flex-1 truncate">
+                                  {item.title}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
 
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate">
-                                  {item.shortLabel ?? item.title}
-                                </div>
-                                {item.shortLabel && item.shortLabel !== item.title ? (
-                                  <div className="truncate text-[11px] text-[#646c85]">
-                                    {item.title}
+              {(clawGroups.length > 0 || showKbModule) ? (
+                <div
+                  className={cn(
+                    "space-y-2",
+                    guideGroup ? "border-t border-[#ebeef5] pt-3" : ""
+                  )}
+                >
+                  {clawGroups.length > 0 ? (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedModules((prev) => ({
+                            ...prev,
+                            claw: !(prev.claw ?? true),
+                          }))
+                        }
+                        className="flex w-full items-center justify-between rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[#f0f3fa]"
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-[#0f131f]">
+                          {isClawModuleExpanded ? (
+                            <ChevronDown className="size-3.5 shrink-0 text-[#646c85]" />
+                          ) : (
+                            <ChevronRight className="size-3.5 shrink-0 text-[#646c85]" />
+                          )}
+                          <Bot className="size-3.5 shrink-0 text-[#184ff2]" />
+                          <span className="truncate">Claw</span>
+                        </span>
+                        <span className="rounded bg-[#eef1f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#646c85]">
+                          {clawEndpointCount}
+                        </span>
+                      </button>
+
+                      {isClawModuleExpanded ? (
+                        <div className="ml-2.5 mt-1.5 space-y-2.5 border-l border-[#e5e8f0] pl-2.5">
+                          {clawGroups.map((group) => {
+                            const isExpanded =
+                              trimmedSearch.length > 0 ||
+                              (expandedGroups[group.id] ?? true);
+
+                            return (
+                              <div key={group.id}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedGroups((prev) => ({
+                                      ...prev,
+                                      [group.id]: !(prev[group.id] ?? true),
+                                    }))
+                                  }
+                                  className="flex w-full items-center justify-between rounded-[4px] px-1.5 py-1 text-left text-[12px] font-semibold text-[#646c85] transition-colors hover:bg-[#f0f3fa] hover:text-[#0f131f]"
+                                >
+                                  <span className="flex items-center gap-1">
+                                    {isExpanded ? (
+                                      <ChevronDown className="size-3.5 text-[#86909c]" />
+                                    ) : (
+                                      <ChevronRight className="size-3.5 text-[#86909c]" />
+                                    )}
+                                    <span>{group.title}</span>
+                                  </span>
+                                  {group.badge ? (
+                                    <span className="rounded bg-[#eef1f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#646c85]">
+                                      {group.badge}
+                                    </span>
+                                  ) : null}
+                                </button>
+
+                                {isExpanded ? (
+                                  <div className="mt-1 space-y-0.5 pl-1">
+                                    {group.items.map((item) => {
+                                      const isActive = activeDoc.id === item.id;
+                                      return (
+                                        <button
+                                          key={item.id}
+                                          ref={isActive ? activeNavRef : undefined}
+                                          type="button"
+                                          onClick={() => selectDoc(protocol, item.id)}
+                                          className={cn(
+                                            "relative flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-[13px] leading-[18px] transition-colors",
+                                            isActive
+                                              ? "bg-[#edf5ff] font-medium text-[#184ff2]"
+                                              : "font-normal text-[#292f42] hover:bg-[#f0f3fa] hover:text-[#0f131f]"
+                                          )}
+                                        >
+                                          {isActive ? (
+                                            <span className="absolute top-1.5 bottom-1.5 left-0 w-[2.5px] rounded-full bg-[#184ff2]" />
+                                          ) : null}
+
+                                          {item.method ? (
+                                            <MethodBadge method={item.method} />
+                                          ) : null}
+
+                                          <div className="min-w-0 flex-1">
+                                            <div className="truncate">
+                                              {item.shortLabel ?? item.title}
+                                            </div>
+                                            {item.shortLabel &&
+                                            item.shortLabel !== item.title ? (
+                                              <div className="truncate text-[11px] text-[#646c85]">
+                                                {item.title}
+                                              </div>
+                                            ) : null}
+                                          </div>
+
+                                          {item.isStreaming ? (
+                                            <span
+                                              title="支持 SSE 流式输出"
+                                              className="shrink-0 rounded bg-[#eefaf3] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#009a29]"
+                                            >
+                                              SSE
+                                            </span>
+                                          ) : null}
+                                        </button>
+                                      );
+                                    })}
                                   </div>
                                 ) : null}
                               </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
 
-                              {item.isStreaming ? (
-                                <span
-                                  title="支持 SSE 流式输出"
-                                  className="shrink-0 rounded bg-[#eefaf3] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#009a29]"
-                                >
-                                  SSE
-                                </span>
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
+                  {showKbModule ? (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedModules((prev) => ({
+                            ...prev,
+                            kb: !prev.kb,
+                          }))
+                        }
+                        className="flex w-full items-center justify-between rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[#f0f3fa]"
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-[#4e5969]">
+                          {isKbModuleExpanded ? (
+                            <ChevronDown className="size-3.5 shrink-0 text-[#86909c]" />
+                          ) : (
+                            <ChevronRight className="size-3.5 shrink-0 text-[#86909c]" />
+                          )}
+                          <Database className="size-3.5 shrink-0 text-[#86909c]" />
+                          <span className="truncate">知识库</span>
+                        </span>
+                        <span className="shrink-0 rounded bg-[#f2f3f5] px-1.5 py-0.5 text-[10px] font-medium text-[#86909c]">
+                          待补充
+                        </span>
+                      </button>
+
+                      {isKbModuleExpanded ? (
+                        <div className="ml-2.5 mt-1.5 border-l border-[#e5e8f0] pl-3 py-1.5 text-[12px] leading-5 text-[#86909c]">
+                          接口文档整理中，待补充（将涵盖知识库管理、文档上传解析与检索命中接口）。
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           )}
         </div>
@@ -534,6 +694,12 @@ export function ApiDocsWorkbench() {
               <BookOpenText className="size-3.5 shrink-0 text-[#184ff2]" />
               <span className="shrink-0">{bundle.shortLabel}</span>
               <span className="shrink-0">/</span>
+              {activeDoc.kind === "endpoint" ? (
+                <>
+                  <span className="hidden shrink-0 md:inline">Claw</span>
+                  <span className="hidden shrink-0 md:inline">/</span>
+                </>
+              ) : null}
               <span className="hidden shrink-0 sm:inline">{activeDoc.groupTitle}</span>
               <span className="hidden shrink-0 sm:inline">/</span>
               <span className="truncate font-medium text-[#0f131f]">
@@ -606,7 +772,10 @@ export function ApiDocsWorkbench() {
         {/* 正文内容区域 */}
         <div className="mx-auto max-w-[1440px] px-8 py-8">
           {activeDoc.kind === "guide" ? (
-            <ApiGuideRenderer guide={activeDoc} />
+            <ApiGuideRenderer
+              guide={activeDoc}
+              onSelectDoc={(docId) => selectDoc(protocol, docId)}
+            />
           ) : (
             <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_440px] 2xl:grid-cols-[minmax(0,1fr)_520px]">
               {/* 左栏：接口说明 + 请求头 + 递归参数树 + 响应树 + 错误码 */}
@@ -647,9 +816,12 @@ export function ApiDocsWorkbench() {
                   <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[#dfe2eb] bg-[#fafbfd] px-3 py-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                       <MethodBadge method={activeDoc.method} />
-                      <code className="min-w-0 truncate font-mono text-[12px] text-[#0f131f]" title={`${bundle.baseUrlPlaceholder}${activeDoc.fullPath}`}>
+                      <code
+                        className="min-w-0 truncate font-mono text-[12px] text-[#0f131f]"
+                        title={`${baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder}${activeDoc.fullPath}`}
+                      >
                         <span className="text-[#86909c]">
-                          {bundle.baseUrlPlaceholder}
+                          {baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder}
                         </span>
                         <span className="font-semibold">{activeDoc.fullPath}</span>
                       </code>
@@ -668,36 +840,6 @@ export function ApiDocsWorkbench() {
                     </button>
                   </div>
                 </header>
-
-                {activeDoc.notes?.length ? (
-                  <div className="space-y-3">
-                    {activeDoc.notes.map((note) => (
-                      <div
-                        key={note.title}
-                        className={cn(
-                          "flex items-start gap-3 rounded-[8px] border p-3.5 text-[13px] leading-[21px]",
-                          note.tone === "warning"
-                            ? "border-amber-200 bg-amber-50/70 text-amber-950"
-                            : note.tone === "tip"
-                              ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
-                              : "border-[#d4e2fc] bg-[#f4f8ff] text-[#1e3a8a]"
-                        )}
-                      >
-                        {note.tone === "warning" ? (
-                          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
-                        ) : note.tone === "tip" ? (
-                          <Lightbulb className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                        ) : (
-                          <Info className="mt-0.5 size-4 shrink-0 text-[#184ff2]" />
-                        )}
-                        <div>
-                          <div className="font-semibold">{note.title}</div>
-                          <div className="mt-0.5 opacity-90">{note.content}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
 
                 {/* Headers */}
                 <section
@@ -770,6 +912,36 @@ export function ApiDocsWorkbench() {
                   <ApiParamTree fields={activeDoc.responseFields} />
                 </section>
 
+                {activeDoc.notes?.length ? (
+                  <div className="space-y-3">
+                    {activeDoc.notes.map((note) => (
+                      <div
+                        key={note.title}
+                        className={cn(
+                          "flex items-start gap-3 rounded-[8px] border p-3.5 text-[13px] leading-[21px]",
+                          note.tone === "warning"
+                            ? "border-amber-200 bg-amber-50/70 text-amber-950"
+                            : note.tone === "tip"
+                              ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+                              : "border-[#d4e2fc] bg-[#f4f8ff] text-[#1e3a8a]"
+                        )}
+                      >
+                        {note.tone === "warning" ? (
+                          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                        ) : note.tone === "tip" ? (
+                          <Lightbulb className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                        ) : (
+                          <Info className="mt-0.5 size-4 shrink-0 text-[#184ff2]" />
+                        )}
+                        <div>
+                          <div className="font-semibold">{note.title}</div>
+                          <div className="mt-0.5 opacity-90">{note.content}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
                 {/* Error Codes */}
                 {activeDoc.errorCodes.length ? (
                   <section
@@ -821,7 +993,8 @@ export function ApiDocsWorkbench() {
                 endpoint={activeDoc}
                 language={language}
                 onLanguageChange={handleLanguageChange}
-                baseUrl={bundle.baseUrlPlaceholder}
+                baseUrl={baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder}
+                onBaseUrlChange={setBaseUrl}
                 mode={codePanelMode}
                 onModeChange={setCodePanelMode}
               />

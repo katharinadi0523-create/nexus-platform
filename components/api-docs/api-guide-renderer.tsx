@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Check, Copy, Info, Lightbulb, Search } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  Copy,
+  Globe,
+  Info,
+  Lightbulb,
+  Search,
+} from "lucide-react";
 import { toast } from "sonner";
-import type { ApiGuideDoc } from "@/lib/api-docs/types";
+import type { ApiGuideDoc, GuideEndpointSummary } from "@/lib/api-docs/types";
 import { cn } from "@/lib/utils";
 
 function GuideCodeBlock({
@@ -176,7 +185,66 @@ function GuideTable({
   );
 }
 
-export function ApiGuideRenderer({ guide }: { guide: ApiGuideDoc }) {
+function EndpointSummaryCard({ summary }: { summary: GuideEndpointSummary }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(summary.copyValue);
+      setCopied(true);
+      toast.success("已复制服务前缀");
+      window.setTimeout(() => setCopied(false), 1200);
+    } catch {
+      toast.error("复制失败");
+    }
+  };
+
+  return (
+    <div className="overflow-hidden rounded-[8px] border border-[#dfe5f0] bg-white">
+      <div className="flex items-center justify-between border-b border-[#e8edf5] bg-[#f5f7fc] px-3.5 py-2 text-[12px]">
+        <span className="inline-flex items-center gap-1.5 font-medium text-[#292f42]">
+          <Globe className="size-3.5 text-[#184ff2]" />
+          <span>服务调用地址规则</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="inline-flex items-center gap-1 rounded-[4px] border border-[#d9e0ec] bg-white px-2 py-0.5 text-[11px] text-[#475569] transition-colors hover:border-[#184ff2] hover:text-[#184ff2]"
+        >
+          {copied ? <Check className="size-3 text-[#0a7a4b]" /> : <Copy className="size-3" />}
+          <span>{copied ? "已复制" : "复制默认前缀"}</span>
+        </button>
+      </div>
+      <div className="border-b border-[#ebeef5] bg-[#fbfcfe] px-4 py-2.5 font-mono text-[12px] font-medium text-[#0f131f]">
+        {summary.formula}
+      </div>
+      <div className="divide-y divide-[#ebeef5]">
+        {summary.items.map((item) => (
+          <div
+            key={item.label}
+            className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold text-[#0f131f]">{item.label}</div>
+              <div className="mt-0.5 text-[12px] text-[#646c85]">{item.note}</div>
+            </div>
+            <code className="shrink-0 rounded-[4px] border border-[#e5e8f0] bg-[#fafbfd] px-2.5 py-1 font-mono text-[11.5px] text-[#184ff2]">
+              {item.value}
+            </code>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ApiGuideRenderer({
+  guide,
+  onSelectDoc,
+}: {
+  guide: ApiGuideDoc;
+  onSelectDoc?: (docId: string) => void;
+}) {
   return (
     <article className="mx-auto max-w-[920px] space-y-8 pb-10">
       <header className="space-y-3 border-b border-[#ebeef5] pb-6">
@@ -255,6 +323,60 @@ export function ApiGuideRenderer({ guide }: { guide: ApiGuideDoc }) {
                   </div>
                 ))}
               </div>
+            ) : null}
+
+            {section.flowSteps ? (
+              <div className="grid gap-3.5 md:grid-cols-2">
+                {section.flowSteps.map((item) => (
+                  <div
+                    key={item.step}
+                    className="flex flex-col justify-between rounded-[8px] border border-[#dfe5f0] bg-[#fafbfd] p-4 transition-colors hover:border-[#c3d3f7]"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[#edf5ff] font-mono text-[12px] font-semibold text-[#184ff2]">
+                          {item.step}
+                        </span>
+                        <h3 className="text-[14px] font-semibold text-[#0f131f]">
+                          {item.title}
+                        </h3>
+                      </div>
+                      <p className="mt-2 text-[12.5px] leading-[20px] text-[#4e5969]">
+                        {item.description}
+                      </p>
+                    </div>
+
+                    {item.action ? (
+                      <div className="mt-3 pt-2 border-t border-[#ebeef5]">
+                        {item.action.href ? (
+                          <a
+                            href={item.action.href}
+                            target={item.action.external ? "_blank" : undefined}
+                            rel={item.action.external ? "noopener noreferrer" : undefined}
+                            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#184ff2] hover:underline"
+                          >
+                            <span>{item.action.label}</span>
+                            <ArrowRight className="size-3.5" />
+                          </a>
+                        ) : item.action.docId ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectDoc?.(item.action!.docId!)}
+                            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#184ff2] hover:underline"
+                          >
+                            <span>{item.action.label}</span>
+                            <ArrowRight className="size-3.5" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {section.endpointSummary ? (
+              <EndpointSummaryCard summary={section.endpointSummary} />
             ) : null}
 
             {section.table ? <GuideTable {...section.table} /> : null}

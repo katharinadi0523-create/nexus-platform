@@ -45,6 +45,19 @@ export function serializeDocToMarkdown(doc: ApiDocItem): string {
         }
         parts.push("");
       }
+      if (section.flowSteps) {
+        for (const item of section.flowSteps) {
+          parts.push(`${item.step}. **${item.title}**：${item.description}`);
+        }
+        parts.push("");
+      }
+      if (section.endpointSummary) {
+        parts.push(`\`${section.endpointSummary.formula}\``, "");
+        for (const item of section.endpointSummary.items) {
+          parts.push(`- **${item.label}**：\`${item.value}\`（${item.note}）`);
+        }
+        parts.push("");
+      }
       if (section.table) {
         parts.push(`| ${section.table.headers.join(" | ")} |`);
         parts.push(`| ${section.table.headers.map(() => "---").join(" | ")} |`);

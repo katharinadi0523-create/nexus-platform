@@ -109,6 +109,7 @@ interface ApiCodePanelProps {
   language: CodeLanguage;
   onLanguageChange: (lang: CodeLanguage) => void;
   baseUrl: string;
+  onBaseUrlChange?: (nextBaseUrl: string) => void;
   mode: "examples" | "try-it";
   onModeChange: (mode: "examples" | "try-it") => void;
 }
@@ -118,6 +119,7 @@ export function ApiCodePanel({
   language,
   onLanguageChange,
   baseUrl,
+  onBaseUrlChange,
   mode,
   onModeChange,
 }: ApiCodePanelProps) {
@@ -170,7 +172,7 @@ export function ApiCodePanel({
     const raw = currentScenario
       ? currentScenario.code[language]
       : endpoint.codeExamples[language];
-    return raw.replaceAll("https://api.nexus-af.rowandi.top", baseUrl);
+    return raw.replaceAll("http://agentfoundry.api.example", baseUrl);
   }, [baseUrl, currentScenario, endpoint.codeExamples, language]);
 
   const responseList = useMemo(() => {
@@ -473,6 +475,21 @@ export function ApiCodePanel({
           </div>
 
           <div className="space-y-3 p-4">
+            {onBaseUrlChange ? (
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-medium text-[#292f42]">
+                  服务网关地址（Base URL）
+                </label>
+                <input
+                  type="text"
+                  value={baseUrl}
+                  onChange={(e) => onBaseUrlChange(e.target.value)}
+                  placeholder="http://agentfoundry.api.example"
+                  className="h-8 w-full rounded-[4px] border border-[#c3c7d4] bg-white px-2.5 font-mono text-[12px] text-[#0f131f] outline-none focus:border-[#184ff2]"
+                />
+              </div>
+            ) : null}
+
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-[12px] font-medium text-[#292f42]">

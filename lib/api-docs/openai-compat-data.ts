@@ -1,6 +1,6 @@
 import type { ApiDocItem, ApiEndpointDoc, ApiGuideDoc, ApiNavGroup, ApiParamField, ApiProtocolBundle, HttpMethod } from "./types";
 
-const BASE_HOST = "https://api.nexus-af.rowandi.top";
+const BASE_HOST = "http://agentfoundry.api.example";
 const OPENAI_PREFIX = "/appforge/openapi/agentickit/openai/v1";
 
 const OPENAI_HEADERS: ApiParamField[] = [
@@ -89,18 +89,103 @@ const guides: ApiGuideDoc[] = [
     groupId: "guide",
     groupTitle: "接入指南",
     title: "快速开始",
-    summary: "通过标准 RESTful 路径与 snake_case 协议，使用 OpenAI 官方 Python / TypeScript / Go SDK 或 LangChain 直接调用已发布 Claw Agent。",
-    badge: "OpenAI Responses API",
+    summary: "通过标准 RESTful 路径与 snake_case 协议，使用 OpenAI 官方 Python / TypeScript / Go SDK 或 LangChain 直接调用已发布 Claw 智能体。",
+    badge: "OpenAI Responses 兼容",
     sections: [
       {
-        id: "sdk-example",
-        title: "OpenAI 官方 Python SDK 示例",
+        id: "overview",
+        title: "概述",
         paragraphs: [
-          "只需将 OpenAI SDK 的 base_url 指向平台 OpenAI 兼容网关前缀，并将 api_key 替换为项目 API Key，即可零代码改造调用已发布 Claw Agent。",
+          "什么是 OpenAI Responses 兼容接口：平台提供兼容 OpenAI Responses API 的标准 HTTP 接口层。只需将现有 OpenAI SDK 的 base_url 指向平台网关地址，并传入项目 API Key，即可零代码改造调用已发布的 Claw 智能体。",
+        ],
+        bullets: [
+          {
+            title: "适用对象",
+            detail: "已基于 OpenAI SDK、LangChain 或 LlamaIndex 开发应用，希望快速切换或复用平台智能体能力的研发团队。",
+          },
+          {
+            title: "有状态多轮会话",
+            detail: "通过 conversation 或 previous_response_id 在服务端自动维持上下文历史，无需每次请求重复回传全量对话。",
+          },
+          {
+            title: "与原生 API 的关系",
+            detail: "与 Claw 原生 API 共享同一套智能体运行时与 API Key 鉴权体系；追求原生控制粒度和丰富字段时优先选择 Claw 原生 API，快速对接现有生态时优先选择 OpenAI 兼容层。",
+          },
+        ],
+      },
+      {
+        id: "call-flow",
+        title: "调用流程",
+        paragraphs: ["完成凭证准备后，按以下步骤即可通过 OpenAI SDK 发起调用。"],
+        flowSteps: [
+          {
+            step: "1",
+            title: "发布 Claw 智能体",
+            description: "在应用开发工作台创建并发布 Claw 智能体，获取对应 ID 作为 OpenAI 请求中的 model 参数。",
+            action: { label: "前往 Claw 管理", href: "/claw-hub-next", external: true },
+          },
+          {
+            step: "2",
+            title: "配置 API Key",
+            description: "在控制台创建项目 API Key，作为 OpenAI SDK 初始化时的 api_key 参数。",
+            action: { label: "前往 API Key 管理", href: "/api-key", external: true },
+          },
+          {
+            step: "3",
+            title: "选择接口与调试",
+            description: "按 OpenAI Responses 规范查看对话、会话与文件接口，并直接在右侧在线调试。",
+            action: { label: "查看对话接口 (Responses)", docId: "openai-create-response" },
+          },
+          {
+            step: "4",
+            title: "携带凭证调用",
+            description: "将网关地址设置为 base_url，并在 Authorization 请求头携带 Bearer API Key（支持通过 user 隔离终端用户）。",
+            action: { label: "查看公共请求头", docId: "openai-common-headers" },
+          },
+        ],
+      },
+      {
+        id: "auth-guide",
+        title: "鉴权说明",
+        bullets: [
+          {
+            title: "授权方式与鉴权头",
+            detail: "使用 API Key 鉴权：Authorization: Bearer {API_KEY}。使用官方 SDK 时，api_key 参数会自动注入到该请求头。",
+          },
+          {
+            title: "空间与能力范围",
+            detail: "每个 API Key 绑定所属工作空间，仅可访问该空间内已发布的 Claw 智能体。",
+          },
+          {
+            title: "多用户上下文隔离",
+            detail: "传入请求体 user 字段或 X-End-User-ID 请求头，即可隔离不同终端用户的会话历史、文件与长期记忆。",
+          },
+        ],
+      },
+      {
+        id: "service-endpoint",
+        title: "调用地址",
+        endpointSummary: {
+          formula: "base_url = http://agentfoundry.api.example/appforge/openapi/agentickit/openai/v1",
+          copyValue: "http://agentfoundry.api.example/appforge/openapi/agentickit/openai/v1",
+          items: [
+            {
+              label: "OpenAI SDK base_url",
+              value: "http://agentfoundry.api.example/appforge/openapi/agentickit/openai/v1",
+              note: "直接配置为 OpenAI SDK 的 base_url；如部署在独立命名空间，在路径前拼接 /{namespace}",
+            },
+          ],
+        },
+      },
+      {
+        id: "sdk-example",
+        title: "场景实战指南：用 OpenAI SDK 接入「财报风险分析助手」",
+        paragraphs: [
+          "下面以企业业务接入「财报风险分析助手」为例，展示如何直接使用 OpenAI 官方 Python SDK 完成会话创建、附件上传、流式分析与产物文件下载：",
         ],
         codeBlocks: [
           {
-            label: "Python（openai >= 1.x）",
+            label: "Python（openai >= 1.x · 完整场景）",
             language: "python",
             code: `from openai import OpenAI
 
@@ -109,52 +194,75 @@ client = OpenAI(
     api_key="<YOUR_PROJECT_API_KEY>",
 )
 
-# 1. 创建有状态会话（可选，也可省略让服务端自动创建）
+# 1. 上传待分析财报 PDF，换取 file_id
+uploaded = client.files.create(
+    file=open("./2026-Q3-report.pdf", "rb"),
+    purpose="user_data",
+)
+
+# 2. 创建有状态会话（也可省略 conversation 参数由服务端自动创建）
 conv = client.conversations.create()
 
-# 2. 流式调用已发布 Agent（支持多轮有状态上下文）
+# 3. 流式调用已发布 Claw 智能体，监听文本增量与产物生成事件
+artifact_file_id = None
 with client.responses.stream(
     model="agent_01abc",
     conversation=conv.id,
     user="ext_user_1001",
-    input="请帮我分析这份财报的核心风险点",
+    input=[
+        {
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": "请分析这份财报的核心风险点并生成 PDF 报告"},
+                {"type": "input_file", "file_id": uploaded.id},
+            ],
+        }
+    ],
 ) as stream:
     for event in stream:
         if event.type == "response.output_text.delta":
-            print(event.delta, end="", flush=True)`,
+            print(event.delta, end="", flush=True)
+        elif event.type == "response.output_text.annotation.added":
+            # 捕获智能体生成的产物 file_id
+            artifact_file_id = getattr(event.annotation, "file_id", None)
+
+# 4. 下载智能体生成的分析报告
+if artifact_file_id:
+    content = client.files.content(artifact_file_id)
+    content.write_to_file("./risk-report.pdf")`,
           },
         ],
       },
       {
         id: "concept-mapping",
-        title: "核心概念 1:1 映射表",
+        title: "核心概念映射表",
         table: {
-          headers: ["OpenAI Responses API 概念", "AgenticKit 内部实体", "说明"],
+          headers: ["OpenAI Responses API 概念", "Claw 对应概念", "说明"],
           rows: [
-            ["model", "agentID", "直接传已发布 agent_xxx"],
-            ["conversation / previous_response_id", "sessionID / 上一轮 runID", "原生服务端有状态会话，免传全量历史"],
-            ["response.id", "runID", "单次执行 Run，支持 background: true 异步执行"],
-            ["user（或 X-End-User-ID）", "endUserID", "映射为 32 位 eu_<hash> 实现 Session / Memory / Workspace 隔离"],
-            ["file_id", "fileID", "屏蔽内部 filesystemID / workspaceURI / s3://"],
-            ["sequence_number + starting_after", "Redis Stream 游标", "原生支持断线续传"],
+            ["model", "agentID", "直接传入已发布 Claw 智能体 ID（如 agent_01abc）"],
+            ["conversation / previous_response_id", "sessionID / 上一轮 runID", "服务端自动维持有状态会话，免传全量历史"],
+            ["response.id", "runID", "单次运行任务 ID，支持 background: true 异步执行"],
+            ["user（或 X-End-User-ID）", "endUserID", "隔离不同终端用户的会话、记忆与工作空间"],
+            ["file_id", "fileID", "统一的不透明文件与产物凭证"],
+            ["sequence_number + starting_after", "流式事件游标", "原生支持断线续传"],
           ],
         },
       },
       {
         id: "capability-mapping",
-        title: "AgenticKit 特有能力映射规则",
+        title: "智能体能力映射说明",
         bullets: [
           {
             title: "服务端工具闭环",
-            detail: "MCP / OpenAPI → mcp_call；Sandbox 代码执行 → code_interpreter_call；知识库/数据库/本体/术语库检索 → file_search_call。全部在服务端闭环完成，不触发客户端 function calling 报错。",
+            detail: "MCP / OpenAPI → mcp_call；沙箱代码执行 → code_interpreter_call；知识库/数据库/本体/术语库检索 → file_search_call。均在服务端自动闭环执行。",
           },
           {
-            title: "澄清挂起（Clarification）",
-            detail: "status 返回 \"incomplete\"，incomplete_details.reason 为 \"clarification_required\"；调用方在同一 conversation 发送下一条 input 时自动路由为澄清回答恢复执行。",
+            title: "追问澄清（Clarification）",
+            detail: "status 返回 \"incomplete\"，incomplete_details.reason 为 \"clarification_required\"；在同一 conversation 发送下一条 input 即可自动恢复执行。",
           },
           {
-            title: "生成物（ArtifactGenerated）",
-            detail: "写入 output_text.annotations（含 file_id 与 filename），通过 GET /v1/files/{file_id}/content 下载。",
+            title: "产物输出（Artifact）",
+            detail: "生成的报告与文件将写入 output_text.annotations（含 file_id 与 filename），通过 GET /v1/files/{file_id}/content 下载。",
           },
         ],
       },
@@ -173,12 +281,12 @@ with client.responses.stream(
         id: "headers",
         title: "公共请求头规范",
         paragraphs: [
-          "OpenAI 兼容接口同样经由平台 APISIX 网关统一校验 API Key 合法性。当使用 OpenAI 官方 SDK 时，传入的 api_key 会自动作为 Bearer Token 写入 Authorization 请求头。",
+          "OpenAI 兼容接口通过平台网关统一校验 API Key 合法性。当使用 OpenAI 官方 SDK 时，传入的 api_key 会自动作为 Bearer Token 写入 Authorization 请求头。",
         ],
         table: {
           headers: ["Header", "必填", "说明"],
           rows: [
-            ["Authorization", "是", "Bearer <API_KEY>，由控制台「API Key管理」签发。"],
+            ["Authorization", "是", "Bearer <API_KEY>，由控制台「API Key 管理」签发。"],
             ["Content-Type", "是", "JSON 请求体固定为 application/json（文件上传接口为 multipart/form-data）。"],
             ["X-End-User-ID", "否", "外部终端用户标识（≤128 字符）；若请求体同时传入 user 字段，则以请求体中的 user 优先。"],
           ],
@@ -189,6 +297,89 @@ with client.responses.stream(
           content:
             "当同一项目 API Key 服务多个外部用户时，请传递请求体 user 字段或 X-End-User-ID 请求头，以确保不同用户的会话、文件与记忆互相隔离。",
         },
+      },
+    ],
+  },
+  {
+    kind: "guide",
+    id: "openai-response-format",
+    protocol: "openai-compat",
+    groupId: "guide",
+    groupTitle: "接入指南",
+    title: "统一响应格式",
+    summary: "说明 OpenAI Responses 兼容层的非流式 JSON 响应结构、语义化 SSE 流式事件列表及错误体规范。",
+    sections: [
+      {
+        id: "json-response",
+        title: "非流式成功响应（JSON）",
+        paragraphs: [
+          "同步接口与对话非流式调用（stream=false）返回标准 OpenAI JSON 对象（snake_case 字段风格），HTTP 状态码为 200 OK。",
+        ],
+        codeBlocks: [
+          {
+            label: "200 OK Responses 对象示例",
+            language: "json",
+            code: `{
+  "id": "agent_run_01uvw",
+  "object": "response",
+  "status": "completed",
+  "model": "agent_01abc",
+  "conversation": { "id": "session_01xyz" },
+  "output": [
+    {
+      "id": "msg_01mno",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [{ "type": "output_text", "text": "已完成财报核心风险分析..." }]
+    }
+  ],
+  "usage": { "input_tokens": 120, "output_tokens": 350, "total_tokens": 470 }
+}`,
+          },
+        ],
+      },
+      {
+        id: "sse-response",
+        title: "流式成功响应（Responses SSE）",
+        paragraphs: [
+          "当 stream=true 或调用 GET /v1/responses/{response_id}?stream=true 时，服务端返回 Content-Type: text/event-stream; charset=utf-8，推送兼容 OpenAI Responses 规范的语义化 SSE 事件。",
+        ],
+        table: {
+          headers: ["SSE 事件 (event)", "触发时机", "说明"],
+          rows: [
+            ["response.created", "建流首包", "返回 response.id 与 conversation.id"],
+            ["response.in_progress", "进入执行态", "标记后台运行已开始"],
+            ["response.output_item.added", "新增输出段", "开启思考、工具调用或文本回复片段"],
+            ["response.output_text.delta", "正文增量推送", "按增量文本片段实时返回"],
+            ["response.output_text.annotation.added", "产物生成", "写入生成文件的 file_id 与文件名注释"],
+            ["response.output_text.done", "文本段完成", "当前文本内容收口"],
+            ["response.completed", "运行完成", "携带完整 response 与 usage 后关闭连接"],
+            ["response.incomplete", "追问 / 超时", "incomplete_details.reason 为 clarification_required 时等待澄清"],
+            ["response.failed / error", "执行异常", "返回标准 error 对象并关闭连接"],
+          ],
+          searchable: true,
+        },
+      },
+      {
+        id: "error-response",
+        title: "异常响应结构",
+        paragraphs: [
+          "错误场景返回标准 OpenAI { error: { message, type, code } } JSON 结构。",
+        ],
+        codeBlocks: [
+          {
+            label: "OpenAI 兼容错误体示例",
+            language: "json",
+            code: `{
+  "error": {
+    "message": "Agent is not published",
+    "type": "invalid_request_error",
+    "code": "AgentNotPublished"
+  }
+}`,
+          },
+        ],
       },
     ],
   },
@@ -267,7 +458,7 @@ const endpoints: ApiEndpointDoc[] = [
         children: [
           { name: "id", type: "string", required: "required", description: "对应 agentID（如 agent_01abc）。" },
           { name: "object", type: "string", required: "required", description: "固定为 model。" },
-          { name: "owned_by", type: "string", required: "required", description: "固定为 agentic-kit。" },
+          { name: "owned_by", type: "string", required: "required", description: "固定为 cecloud-claw。" },
         ],
       },
     ],
@@ -281,7 +472,7 @@ const endpoints: ApiEndpointDoc[] = [
         body: JSON.stringify(
           {
             object: "list",
-            data: [{ id: "agent_01abc", object: "model", created: 1796112000, owned_by: "agentic-kit" }],
+            data: [{ id: "agent_01abc", object: "model", created: 1796112000, owned_by: "cecloud-claw" }],
           },
           null,
           2
@@ -307,7 +498,7 @@ const endpoints: ApiEndpointDoc[] = [
     responseFields: [
       { name: "id", type: "string", required: "required", description: "agentID。" },
       { name: "object", type: "string", required: "required", description: "model。" },
-      { name: "owned_by", type: "string", required: "required", description: "agentic-kit。" },
+      { name: "owned_by", type: "string", required: "required", description: "cecloud-claw。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "AgentNotFound", scenario: "Agent 不存在或未发布" }],
     codeExamples: makeRestCode("GET", "/v1/models/agent_01abc"),
@@ -316,7 +507,7 @@ const endpoints: ApiEndpointDoc[] = [
         status: 200,
         label: "200 OK",
         contentType: "application/json",
-        body: JSON.stringify({ id: "agent_01abc", object: "model", created: 1796112000, owned_by: "agentic-kit" }, null, 2),
+        body: JSON.stringify({ id: "agent_01abc", object: "model", created: 1796112000, owned_by: "cecloud-claw" }, null, 2),
       },
     ],
   },
