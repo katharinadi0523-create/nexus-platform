@@ -57,14 +57,16 @@ function UserMenu() {
     }
   }
 
+  const initial = (user?.displayName || user?.username || "A").trim().charAt(0).toUpperCase() || "A";
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="flex items-center justify-center h-8 w-8 rounded-full bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#4e5969] text-[15px] font-medium text-white transition-colors hover:bg-[#3f4957]"
           title={user?.displayName ?? "用户"}
         >
-          <User className="h-4 w-4" />
+          {initial}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">

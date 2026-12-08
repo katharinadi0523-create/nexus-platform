@@ -12,7 +12,10 @@ import {
 } from "react";
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
+  ArrowUpDown,
   BadgeCheck,
   BellRing,
   Bot,
@@ -22,6 +25,7 @@ import {
   ChartColumnIncreasing,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock3,
   Download,
@@ -43,6 +47,7 @@ import {
   Save,
   Server,
   Search,
+  Share2,
   SlidersHorizontal,
   ShieldCheck,
   ScrollText,
@@ -98,6 +103,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SkillImportPage } from "@/components/skills/skill-import-page";
+import { SkillCreateModal } from "@/components/skills/skill-create-modal";
+import { SkillsPagination } from "@/components/skills/skills-pagination";
 import {
   SkillHubV2Workbench,
   type SkillHubV2Seed,
@@ -270,9 +277,9 @@ const CATEGORY_OPTIONS = [
 
 const MY_SKILL_STATUS_FILTER_OPTIONS: Array<{ value: SkillStatus; label: string }> = [
   { value: "published", label: "已上架" },
-  { value: "draft", label: "未发布" },
-  { value: "reviewing", label: "审核中" },
-  { value: "reviewFailed", label: "审核失败" },
+  { value: "draft", label: "未上架" },
+  { value: "reviewing", label: "审批中" },
+  { value: "reviewFailed", label: "审批失败" },
 ];
 
 const CEC_CLAW_INSTANCE = "华东专属 CEC-Claw";
@@ -350,7 +357,7 @@ const SOURCE_FILTERS = [
   { value: "all", label: "全部" },
   { value: "platform", label: "平台精选" },
   { value: "org", label: "我的组织" },
-  { value: "favorite", label: "我收藏的" },
+  { value: "favorite", label: "我的收藏" },
 ] satisfies Array<{ value: MarketplaceSourceFilter; label: string }>;
 
 const USER_CATEGORY_FILTERS = [
@@ -364,13 +371,13 @@ const USER_CATEGORY_FILTERS = [
   { value: "security", label: "安全合规" },
 ] satisfies Array<{ value: AudienceCategoryFilter; label: string }>;
 
-const INITIAL_SKILL_UPDATED_AT = "07-24 10:16";
+const INITIAL_SKILL_UPDATED_AT = "2026-03-25 09:15:00";
 
 function formatNow() {
   const now = new Date();
   const pad = (value: number) => value.toString().padStart(2, "0");
 
-  return `${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
 function slugify(value: string) {
@@ -1485,7 +1492,7 @@ const SKILLS_PLAZA_CARD_CLASS =
   "rounded border border-[#e2e8f0] bg-[#ffffff] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-16px_rgba(39,115,255,0.14)]";
 
 function getMarketplaceSourceText(skill: SkillTemplate) {
-  return skill.sourceType === "platform" ? "AgentFoundry 精选" : skill.author;
+  return skill.sourceType === "platform" ? "Agent Foundry官方" : `${skill.publishedBy || skill.author}@某组织`;
 }
 
 function getMySkillSourceText(skill: Pick<MySkill, "source">) {
@@ -1576,24 +1583,28 @@ function getSkillStatusMeta(status: SkillStatus) {
         label: "已上架",
         icon: BadgeCheck,
         className: "text-emerald-700",
+        dotClass: "bg-[#0cbf92]",
       };
     case "reviewing":
       return {
-        label: "审核中",
+        label: "审批中",
         icon: Clock3,
         className: "text-sky-700",
+        dotClass: "bg-[#184ff2]",
       };
     case "reviewFailed":
       return {
-        label: "审核失败",
+        label: "审批失败",
         icon: X,
         className: "text-rose-700",
+        dotClass: "bg-[#e52e2d]",
       };
     default:
       return {
-        label: "未发布",
+        label: "未上架",
         icon: FilePenLine,
         className: "text-amber-700",
+        dotClass: "bg-[#9ca3b8]",
       };
   }
 }
@@ -1719,6 +1730,13 @@ export function SkillsPage({
   const [mySkillStatusFilters, setMySkillStatusFilters] = useState<SkillStatus[]>([]);
   const [draftMySkillStatusFilters, setDraftMySkillStatusFilters] = useState<SkillStatus[]>([]);
   const [mySkillStatusFilterOpen, setMySkillStatusFilterOpen] = useState(false);
+  const [mySkillCreatorFilters, setMySkillCreatorFilters] = useState<string[]>([]);
+  const [draftMySkillCreatorFilters, setDraftMySkillCreatorFilters] = useState<string[]>([]);
+  const [mySkillCreatorFilterOpen, setMySkillCreatorFilterOpen] = useState(false);
+  const [mySkillUpdatedSort, setMySkillUpdatedSort] = useState<"none" | "asc" | "desc">("none");
+  const [mySkillPage, setMySkillPage] = useState(1);
+  const [mySkillPageSize, setMySkillPageSize] = useState(10);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [marketSourceFilter, setMarketSourceFilter] = useState<MarketplaceSourceFilter>("all");
   const [marketSortMode, setMarketSortMode] = useState<MarketplaceSortMode>(
     capabilityWorkspace ? "updatedAt" : "downloads"
@@ -2029,23 +2047,48 @@ export function SkillsPage({
         return left.name.localeCompare(right.name, "zh-CN");
       });
   }, [audienceCategoryFilter, deferredMarketSearch, marketSortMode, marketplaceSkills, marketSourceFilter]);
+  const mySkillCreatorOptions = useMemo(
+    () => Array.from(new Set(mySkills.map((skill) => skill.createdBy).filter(Boolean))),
+    [mySkills]
+  );
+
   const filteredMySkills = useMemo(() => {
     const query = deferredMySkillSearch.trim().toLowerCase();
-    const scopedSkills = mySkills.filter((skill) =>
-      mySkillStatusFilters.length === 0 ? true : mySkillStatusFilters.includes(skill.status)
-    );
+    const scopedSkills = mySkills.filter((skill) => {
+      const matchesStatus =
+        mySkillStatusFilters.length === 0 || mySkillStatusFilters.includes(skill.status);
+      const matchesCreator =
+        mySkillCreatorFilters.length === 0 || mySkillCreatorFilters.includes(skill.createdBy);
+      const matchesQuery =
+        !query ||
+        [skill.name, skill.displayName, skill.description, skill.category, skill.tags.join(" ")]
+          .join(" ")
+          .toLowerCase()
+          .includes(query);
+      return matchesStatus && matchesCreator && matchesQuery;
+    });
 
-    if (!query) {
+    if (mySkillUpdatedSort === "none") {
       return scopedSkills;
     }
 
-    return scopedSkills.filter((skill) =>
-      [skill.name, skill.displayName, skill.description, skill.category, skill.tags.join(" ")]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
-    );
-  }, [deferredMySkillSearch, mySkillStatusFilters, mySkills]);
+    return [...scopedSkills].sort((left, right) => {
+      const delta = left.updatedAt.localeCompare(right.updatedAt);
+      return mySkillUpdatedSort === "asc" ? delta : -delta;
+    });
+  }, [
+    deferredMySkillSearch,
+    mySkillCreatorFilters,
+    mySkillStatusFilters,
+    mySkillUpdatedSort,
+    mySkills,
+  ]);
+
+  const paginatedMySkills = useMemo(() => {
+    const safePage = Math.max(1, Math.min(mySkillPage, Math.max(1, Math.ceil(filteredMySkills.length / mySkillPageSize))));
+    const start = (safePage - 1) * mySkillPageSize;
+    return filteredMySkills.slice(start, start + mySkillPageSize);
+  }, [filteredMySkills, mySkillPage, mySkillPageSize]);
 
   const visibleFiles = useMemo<TreeFileEntry[]>(() => {
     const scopedSkills = isAllSkillsSelected ? mySkills : activeSkill ? [activeSkill] : [];
@@ -2734,6 +2777,52 @@ export function SkillsPage({
     setImportDialogOpen(true);
   };
 
+  const openCreateModal = () => {
+    resetImportDraft();
+    setCreateModalOpen(true);
+  };
+
+  const handleConfirmCreateModal = () => {
+    if (
+      localImportValidation.status !== "valid" ||
+      !localImportValidation.manifest ||
+      !localImportValidation.files
+    ) {
+      return;
+    }
+
+    const nextDisplayName =
+      localImportDisplayName.trim() || localImportValidation.manifest.name;
+    const nextDisplayDescription =
+      localImportDisplayDescription.trim() || localImportValidation.manifest.description;
+    const nextFiles = localImportValidation.files.map((file, index) =>
+      createFile(file.path || `file-${index + 1}.md`, file.content, "create-zip")
+    );
+
+    const createdSkill = createMySkill({
+      id: `${slugify(localImportValidation.manifest.name)}-${Date.now()}`,
+      name: nextDisplayName,
+      displayName: nextDisplayName,
+      description: nextDisplayDescription,
+      usageInstructions: localImportUsageInstructions.trim(),
+      originalName: localImportValidation.manifest.name,
+      originalDescription: localImportValidation.manifest.description,
+      category: localImportValidation.category ?? "通用",
+      tags: localImportValidation.tags ?? ["压缩包导入"],
+      declaredDependencies: localImportValidation.declaredDependencies ?? [],
+      source: "imported",
+      status: "draft",
+      version: "1.0",
+      files: nextFiles,
+    });
+
+    setMySkills((current) => [createdSkill, ...current]);
+    setMySkillPage(1);
+    setCreateModalOpen(false);
+    resetImportDraft();
+    toast.success(`已创建技能：${createdSkill.name}`);
+  };
+
   const openImportUpdate = (skillId: string) => {
     resetImportDraft();
     setImportUpdateTargetId(skillId);
@@ -3203,187 +3292,200 @@ source_url: "${parsedUrl.toString()}"
     const alreadyAdded = isTemplateAdded(skill);
 
     return (
-      <section className="relative overflow-hidden rounded-2xl border-0 bg-white shadow-none">
+      <section className="relative -m-6 min-h-[calc(100vh-56px)] bg-white">
+        <div className="flex h-[56px] items-center justify-between border-b border-[#ebeef5] px-6">
+          {showBackButton ? (
+            <button
+              type="button"
+              onClick={closeMarketplaceDetail}
+              className="inline-flex items-center gap-2 text-[16px] font-semibold text-[#0f131f] transition-colors hover:text-[#184ff2]"
+            >
+              <span className="inline-flex size-7 items-center justify-center rounded-[4px] border border-[#dfe2eb] bg-white text-[#292f42]">
+                <ChevronLeft className="size-4" />
+              </span>
+              <span>技能广场</span>
+            </button>
+          ) : (
+            <div />
+          )}
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-8 rounded-[4px] border-[#c3c7d4] bg-white px-3 text-[14px] font-normal text-[#292f42] shadow-none hover:bg-[#f5f7fc]"
+              onClick={() => handleToggleFavorite(skill.id)}
+            >
+              <Star
+                className={cn(
+                  "mr-1.5 size-4",
+                  skill.isFavorite ? "fill-[#ffb400] text-[#ffb400]" : "text-[#646c85]"
+                )}
+              />
+              {skill.isFavorite ? "已收藏" : "收藏"}
+            </Button>
+            <Button
+              type="button"
+              className="h-8 rounded-[4px] bg-[#184ff2] px-4 text-[14px] font-normal text-white shadow-none hover:bg-[#1340cc]"
+              onClick={() => {
+                void handleDownloadTemplate(skill);
+              }}
+            >
+              <Download className="mr-1.5 size-4" />
+              下载
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={alreadyAdded}
+              className={cn(
+                "h-8 rounded-[4px] px-3 text-[14px] font-normal shadow-none",
+                alreadyAdded
+                  ? "border-[#c7ebd9] bg-[#eefaf3] text-[#009a29]"
+                  : "border-[#c3c7d4] bg-white text-[#292f42] hover:bg-[#f5f7fc]"
+              )}
+              onClick={() => handleAddTemplateToMine(skill)}
+            >
+              {!alreadyAdded ? <Plus className="mr-1 size-4" /> : null}
+              {alreadyAdded ? "已添加" : "添加到我的技能"}
+            </Button>
+          </div>
+        </div>
 
-        <div className="relative space-y-6 px-5 py-6 md:px-8 md:py-8">
-          {showBackButton ? <Button
-            variant="ghost"
-            className="h-9 w-fit rounded-full px-3 text-[#5a6779] hover:bg-[#f8f9fb] hover:text-[#2773ff]"
-            onClick={closeMarketplaceDetail}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            返回 技能广场
-          </Button> : null}
-
-          <div className="space-y-6">
-            <div className="rounded-[24px] border border-[#dbe7f4]/80 bg-[#f8f9fb] p-6 shadow-[0_18px_48px_-36px_rgba(11,16,32,0.08)] md:p-7">
-              <div className="flex items-start gap-5">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] border-0 bg-[#dbe7f4]/55 text-[#2773ff]">
-                  <SkillIcon className="h-6 w-6" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-3">
-                  <div className="flex w-fit max-w-full min-w-0 flex-wrap items-center gap-2">
-                    <h1 className="skills-display min-w-0 max-w-full shrink break-words text-[2rem] font-bold leading-tight tracking-tight text-[#000000]">
-                      {skill.name}
-                    </h1>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold",
-                        audienceMeta.badgeClass
-                      )}
-                    >
-                      {skill.category || audienceMeta.label}
-                    </Badge>
-                  </div>
-                  <p className="max-w-4xl text-[15px] leading-7 text-[#5a6779]">
-                    {skill.detailDescription ?? skill.description}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-[#5a6779]">
-                    <span className="font-medium text-[#2f5fbf]">{getMarketplaceSourceText(skill)}</span>
-                    <span className="text-[#dbe7f4]">·</span>
-                    <span>
-                      {skill.sourceType === "platform"
-                        ? `更新于 ${skill.publishedAt}`
-                        : `发布于 ${skill.publishedAt}（${skill.publishedBy}）`}
-                    </span>
-                  </div>
-                </div>
+        <div className="mx-auto max-w-[820px] space-y-6 px-6 py-8">
+          <div className="flex items-start gap-5">
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-[12px] bg-[#00b8a9] text-white">
+              <SkillIcon className="size-8" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-[24px] font-semibold leading-[32px] text-[#0f131f]">
+                  {skill.name}
+                </h1>
+                <span className="rounded-[4px] bg-[#f2f3f5] px-2 py-0.5 text-[12px] text-[#4e5969]">
+                  {skill.category || audienceMeta.label}
+                </span>
               </div>
-
-              <div className="mt-6 grid grid-cols-3 overflow-hidden rounded-xl border border-[#dbe7f4] bg-white">
-                <div className="flex flex-col items-center gap-1 border-r border-[#dbe7f4] px-3 py-3 text-center text-sm text-[#5a6779]"><FileText className="mb-1 h-4 w-4 text-slate-600" /><span className="font-semibold text-[#000000]">{formatSkillVersion(skill.version)}</span><span className="text-xs">版本</span></div>
-                <div className="flex flex-col items-center gap-1 border-r border-[#dbe7f4] px-3 py-3 text-center text-sm text-[#5a6779]"><Download className="mb-1 h-4 w-4 text-slate-600" /><span className="font-semibold text-[#000000]">{skill.downloads.toLocaleString()}</span><span className="text-xs">次下载</span></div>
-                <div className="flex flex-col items-center gap-1 px-3 py-3 text-center text-sm text-[#5a6779]"><Star className="mb-1 h-4 w-4 text-slate-600" /><span className="font-semibold text-[#000000]">{(skill.favoriteCount ?? 0).toLocaleString()}</span><span className="text-xs">人收藏</span></div>
-              </div>
-              <div className="mt-4 flex flex-col gap-3 border-t border-[#dbe7f4]/80 pt-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  {dependencyCount ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-[#5a6779]">依赖声明</span>
-                      {skill.declaredDependencies?.map((dependency) => (
-                        <span
-                          key={`${skill.id}-${dependency.id}`}
-                          className="rounded-full border border-[#dbe7f4] bg-white px-2.5 py-1 text-xs font-medium text-[#2f5fbf]"
-                        >
-                          {dependency.name}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 rounded-full px-4"
-                    onClick={() => { void handleDownloadTemplate(skill); }}
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    下载
-                  </Button>
-                  <button
-                    type="button"
-                    className={cn(
-                      "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded p-0 text-[#94a3b8] transition-colors",
-                      "border-0 bg-transparent shadow-none hover:text-[#64748b]",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2773ff]/25 focus-visible:ring-offset-1"
-                    )}
-                    onClick={() => handleToggleFavorite(skill.id)}
-                    aria-label={skill.isFavorite ? "取消收藏" : "加入收藏"}
-                    title={skill.isFavorite ? "取消收藏" : "加入收藏"}
-                  >
-                    <Star
-                      className={cn(
-                        "h-5 w-5 stroke-[1.35]",
-                        skill.isFavorite
-                          ? "fill-[#fff8e6] text-[#d4a017]"
-                          : "fill-transparent text-current"
-                      )}
-                    />
-                  </button>
-                  <Button
-                    disabled={alreadyAdded}
-                    className={cn(
-                      "h-11 rounded-full border-0 px-5 shadow-none",
-                      alreadyAdded
-                        ? "cursor-default bg-emerald-50 text-emerald-700 hover:bg-emerald-50"
-                        : "bg-[#2773ff] text-white shadow-[0_14px_32px_-14px_rgba(39,115,255,0.55)] hover:bg-[#1f5fe0]"
-                    )}
-                    onClick={() => handleAddTemplateToMine(skill)}
-                  >
-                    {!alreadyAdded ? <Plus className="h-4 w-4" /> : null}
-                    {alreadyAdded ? "已添加" : "添加到我的技能"}
-                  </Button>
-                </div>
+              <p className="mt-2.5 text-[14px] leading-[22px] text-[#4e5969]">
+                {skill.detailDescription ?? skill.description}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-[#646c85]">
+                <span>{getMarketplaceSourceText(skill)}</span>
+                <span className="text-[#dfe2eb]">|</span>
+                <span>更新于 {skill.publishedAt}</span>
               </div>
             </div>
+          </div>
 
-            <div className="rounded-[24px] border border-[#dbe7f4]/70 bg-white p-6 shadow-[0_18px_48px_-40px_rgba(39,115,255,0.1)] md:p-7">
-              <div className="mb-6 rounded-[18px] border border-[#dbe7f4]/80 bg-[#f8f9fb] p-4 md:p-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="text-base font-semibold text-slate-900">SKILL.md</h2>
-                  <span className="text-xs text-slate-500">技能指令</span>
-                </div>
-                <div className="max-h-[420px] overflow-y-auto rounded-xl border border-[#dbe7f4]/80 bg-white px-4 py-3 text-sm leading-6 text-slate-700">
-                  {skillMdContent && getSkillMarkdownBody(skillMdContent) ? <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
-                    h1: ({ children }) => <h3 className="mb-3 mt-1 text-lg font-semibold text-slate-900">{children}</h3>,
-                    h2: ({ children }) => <h4 className="mb-2 mt-4 text-base font-semibold text-slate-900">{children}</h4>,
-                    h3: ({ children }) => <h5 className="mb-2 mt-3 font-semibold text-slate-900">{children}</h5>,
-                    p: ({ children }) => <p className="my-2 whitespace-pre-wrap">{children}</p>,
-                    ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>,
-                    ol: ({ children }) => <ol className="my-2 list-decimal space-y-1 pl-5">{children}</ol>,
-                    li: ({ children }) => <li className="pl-1">{children}</li>,
-                    code: ({ children }) => <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[12px]">{children}</code>,
-                    blockquote: ({ children }) => <blockquote className="my-2 border-l-2 border-blue-300 pl-3 text-slate-600">{children}</blockquote>,
-                    hr: () => <hr className="my-3 border-slate-200" />,
-                  }}>{getSkillMarkdownBody(skillMdContent)}</ReactMarkdown> : <p className="py-4 text-slate-400">该 Skill 暂未提供 SKILL.md 正文内容。</p>}
-                </div>
-              </div>
-              {skill.usageInstructions?.trim() ? <>
-                <div className="text-base font-semibold text-[#000000]">使用说明</div>
-                <div className="mt-4 rounded-[18px] border border-[#dbe7f4]/80 bg-[#f8f9fb] px-4 py-4 text-sm leading-7 text-[#5a6779]">
-                  {skill.usageInstructions.trim()}
-                </div>
-              </> : null}
+          <div className="grid grid-cols-3 divide-x divide-[#ebeef5] rounded-[8px] border border-[#ebeef5] bg-white py-3.5">
+            <div className="flex flex-col items-center gap-1 px-4 text-center">
+              <BadgeCheck className="size-4 text-[#646c85]" />
+              <span className="text-[13px] font-medium text-[#292f42]">
+                {formatSkillVersion(skill.version)}
+              </span>
+            </div>
+            <div className="flex flex-col items-center gap-1 px-4 text-center">
+              <Download className="size-4 text-[#646c85]" />
+              <span className="text-[13px] font-medium tabular-nums text-[#292f42]">
+                {skill.downloads.toLocaleString()}次下载
+              </span>
+            </div>
+            <div className="flex flex-col items-center gap-1 px-4 text-center">
+              <Star className="size-4 text-[#646c85]" />
+              <span className="text-[13px] font-medium tabular-nums text-[#292f42]">
+                {(skill.favoriteCount ?? 0).toLocaleString()}人收藏
+              </span>
+            </div>
+          </div>
 
-              <div className="mt-6 text-base font-semibold text-[#000000]">版本历史</div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[18px] border border-[#dbe7f4]/80 bg-[#f8f9fb] px-4 py-4 text-sm">
-                <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-[#2773ff]" /><span className="font-medium text-[#1e293b]">{formatSkillVersion(skill.version)} · 当前发布版本</span></div>
-                <span className="text-xs text-[#7a8797]">{skill.publishedAt}</span>
-              </div>
-              {skill.releaseNotes?.trim() ? <p className="mt-2 pl-4 text-sm leading-6 text-[#5a6779]">{skill.releaseNotes}</p> : null}
+          {dependencyCount ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[#ebeef5] bg-[#fafbfd] px-4 py-3">
+              <span className="text-[12px] font-medium text-[#646c85]">依赖声明：</span>
+              {skill.declaredDependencies?.map((dependency) => (
+                <span
+                  key={`${skill.id}-${dependency.id}`}
+                  className="rounded-[4px] border border-[#dfe2eb] bg-white px-2.5 py-0.5 text-[12px] text-[#292f42]"
+                >
+                  {dependency.name}
+                </span>
+              ))}
+            </div>
+          ) : null}
 
-              {shouldShowScenarioBlock ? (
-                <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                  {skill.scene?.trim() ? (
-                    <div className="rounded-[18px] border border-[#dbe7f4]/80 bg-[#f8f9fb] px-4 py-4">
-                      <div className="text-[11px] font-semibold tracking-[0.12em] text-[#5a6779] uppercase">
-                        适用场景
-                      </div>
-                      <div className="mt-2 text-sm font-medium text-[#000000]">{skill.scene}</div>
-                    </div>
-                  ) : null}
-                  {skill.inputExample?.trim() ? (
-                    <div className="rounded-[18px] border border-[#dbe7f4]/80 bg-[#f8f9fb] px-4 py-4">
-                      <div className="text-[11px] font-semibold tracking-[0.12em] text-[#5a6779] uppercase">
-                        输入示例
-                      </div>
-                      <div className="mt-2 text-sm leading-6 text-[#5a6779]">{skill.inputExample}</div>
-                    </div>
-                  ) : null}
-                  {skill.outputExample?.trim() ? (
-                    <div className="rounded-[18px] border border-[#dbe7f4]/80 bg-[#f8f9fb] px-4 py-4">
-                      <div className="text-[11px] font-semibold tracking-[0.12em] text-[#5a6779] uppercase">
-                        输出示例
-                      </div>
-                      <div className="mt-2 text-sm leading-6 text-[#5a6779]">{skill.outputExample}</div>
-                    </div>
-                  ) : null}
+          <div className="border-t border-[#ebeef5] pt-6 text-[14px] leading-[24px] text-[#292f42]">
+            {skillMdContent && getSkillMarkdownBody(skillMdContent) ? (
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  h1: ({ children }) => (
+                    <h2 className="mt-6 mb-3 text-[18px] font-semibold text-[#0f131f] first:mt-0">
+                      {children}
+                    </h2>
+                  ),
+                  h2: ({ children }) => (
+                    <h3 className="mt-5 mb-2.5 text-[16px] font-semibold text-[#0f131f]">
+                      {children}
+                    </h3>
+                  ),
+                  h3: ({ children }) => (
+                    <h4 className="mt-4 mb-2 text-[14px] font-semibold text-[#0f131f]">
+                      {children}
+                    </h4>
+                  ),
+                  p: ({ children }) => <p className="my-2.5 whitespace-pre-wrap text-[#292f42]">{children}</p>,
+                  ul: ({ children }) => <ul className="my-2.5 list-disc space-y-1.5 pl-5 text-[#292f42]">{children}</ul>,
+                  ol: ({ children }) => <ol className="my-2.5 list-decimal space-y-1.5 pl-5 text-[#292f42]">{children}</ol>,
+                  li: ({ children }) => <li className="pl-1">{children}</li>,
+                  code: ({ children }) => (
+                    <code className="rounded bg-[#f5f7fc] px-1.5 py-0.5 font-mono text-[12px] text-[#184ff2]">
+                      {children}
+                    </code>
+                  ),
+                  blockquote: ({ children }) => (
+                    <blockquote className="my-3 border-l-2 border-[#184ff2] pl-3 text-[#4e5969]">
+                      {children}
+                    </blockquote>
+                  ),
+                  hr: () => <hr className="my-4 border-[#ebeef5]" />,
+                }}
+              >
+                {getSkillMarkdownBody(skillMdContent)}
+              </ReactMarkdown>
+            ) : (
+              <p className="py-4 text-[#86909c]">该 Skill 暂未提供 SKILL.md 正文内容。</p>
+            )}
+          </div>
+
+          {skill.usageInstructions?.trim() ? (
+            <div className="rounded-[8px] border border-[#ebeef5] bg-[#fafbfd] p-4">
+              <div className="text-[14px] font-semibold text-[#0f131f]">使用说明</div>
+              <p className="mt-2 text-[13px] leading-[22px] text-[#4e5969]">
+                {skill.usageInstructions.trim()}
+              </p>
+            </div>
+          ) : null}
+
+          {shouldShowScenarioBlock ? (
+            <div className="grid gap-4 sm:grid-cols-3">
+              {skill.scene?.trim() ? (
+                <div className="rounded-[8px] border border-[#ebeef5] bg-[#fafbfd] p-4">
+                  <div className="text-[12px] font-semibold text-[#646c85]">适用场景</div>
+                  <div className="mt-1.5 text-[13px] text-[#0f131f]">{skill.scene}</div>
+                </div>
+              ) : null}
+              {skill.inputExample?.trim() ? (
+                <div className="rounded-[8px] border border-[#ebeef5] bg-[#fafbfd] p-4">
+                  <div className="text-[12px] font-semibold text-[#646c85]">输入示例</div>
+                  <div className="mt-1.5 text-[13px] leading-6 text-[#4e5969]">{skill.inputExample}</div>
+                </div>
+              ) : null}
+              {skill.outputExample?.trim() ? (
+                <div className="rounded-[8px] border border-[#ebeef5] bg-[#fafbfd] p-4">
+                  <div className="text-[12px] font-semibold text-[#646c85]">输出示例</div>
+                  <div className="mt-1.5 text-[13px] leading-6 text-[#4e5969]">{skill.outputExample}</div>
                 </div>
               ) : null}
             </div>
-          </div>
+          ) : null}
         </div>
       </section>
     );
@@ -3629,6 +3731,14 @@ source_url: "${parsedUrl.toString()}"
       </div>
       ) : null}
 
+      <input
+        ref={importInputRef}
+        type="file"
+        accept=".zip,application/zip"
+        className="hidden"
+        onChange={handleLocalImportFileSelection}
+      />
+
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
@@ -3636,7 +3746,7 @@ source_url: "${parsedUrl.toString()}"
           Boolean(skillHubV2Screen) || importDialogOpen
             ? "h-full min-h-0 gap-0 space-y-0"
             : isManagementModule
-              ? "space-y-4"
+              ? "space-y-0"
               : "space-y-5"
         )}
       >
@@ -3650,6 +3760,8 @@ source_url: "${parsedUrl.toString()}"
               embedded && "!min-h-0 !px-0 !pt-0"
             )}
           >
+            {capabilityWorkspace ? (
+              <>
             <div
               className={cn(
                 "skills-plaza-filter-top flex flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between",
@@ -3708,7 +3820,6 @@ source_url: "${parsedUrl.toString()}"
               </div>
             </div>
 
-            {capabilityWorkspace ? (
               <div className="mt-4 space-y-2">
                 <nav className="flex flex-wrap items-center gap-0.5" aria-label="技能来源筛选">
                   {SOURCE_FILTERS.filter((filter) => filter.value !== "platform").map((filter) => (
@@ -3725,7 +3836,7 @@ source_url: "${parsedUrl.toString()}"
                         )
                       )}
                     >
-                      {filter.value === "favorite" ? "我的收藏" : filter.label}
+                      {filter.label}
                     </button>
                   ))}
                 </nav>
@@ -3761,78 +3872,100 @@ source_url: "${parsedUrl.toString()}"
                   />
                 </div>
               </div>
+              </>
             ) : (
-            <div className="mt-4 space-y-2">
-              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-                <div className="w-11 shrink-0 text-[12px] leading-6 text-[#6e7b8d]">来源</div>
-                <div className="flex min-w-0 flex-1 flex-wrap gap-0.5">
-                  {SOURCE_FILTERS.map((filter) => (
-                    <button
-                      key={filter.value}
-                      type="button"
-                      onClick={() => setMarketSourceFilter(filter.value)}
-                      className={cn(
-                        "shrink-0",
-                        getMarketplaceSourceFilterClass(
-                          filter.value,
-                          marketSourceFilter === filter.value
-                        )
-                      )}
-                    >
-                      {filter.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <div className="space-y-4">
+                {!embedded ? (
+                  <h1 className="text-[28px] font-semibold leading-[36px] tracking-tight text-[#0f131f]">
+                    <span className="bg-gradient-to-r from-[#2d8cff] to-[#184ff2] bg-clip-text text-transparent">
+                      技能工具
+                    </span>
+                    <span>聚广场，赋能新体验</span>
+                  </h1>
+                ) : null}
 
-              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-                <div className="w-11 shrink-0 text-[12px] leading-6 text-[#6e7b8d]">类目</div>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
-                  {USER_CATEGORY_FILTERS.map((filter) => (
-                    <button
-                      key={filter.value}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative w-[240px]">
+                      <Input
+                        value={marketSearch}
+                        onChange={(event) => setMarketSearch(event.target.value)}
+                        placeholder="搜索技能名称"
+                        className="h-8 rounded-[4px] border border-[#c3c7d4] bg-white pr-8 pl-3 text-[14px] text-[#0f131f] placeholder:text-[#9ca3b8] shadow-none focus-visible:border-[#184ff2] focus-visible:ring-0"
+                      />
+                      <Search className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-[#646c85]" />
+                    </div>
+                    <Select
+                      ariaLabel="技能排序方式"
+                      value={marketSortMode}
+                      onValueChange={(value) => setMarketSortMode(value as MarketplaceSortMode)}
+                      options={[
+                        { value: "updatedAt", label: "最新发布" },
+                        { value: "downloads", label: "下载量" },
+                      ]}
+                      className="h-8 w-[112px] rounded-[4px] border-[#c3c7d4] bg-white px-3 text-[14px] text-[#292f42] shadow-none"
+                    />
+                  </div>
+                  {!embedded ? (
+                    <Button
                       type="button"
-                      onClick={() => setAudienceCategoryFilter(filter.value)}
-                      className={cn(
-                        "shrink-0",
-                        getAudienceFilterClass(filter.value, audienceCategoryFilter === filter.value)
-                      )}
+                      onClick={openCreateModal}
+                      className="h-8 rounded-[4px] bg-[#184ff2] px-4 text-[14px] font-normal text-white shadow-none hover:bg-[#1340cc]"
                     >
-                      {filter.label}
-                    </button>
-                  ))}
+                      <Plus className="mr-1 size-4" />
+                      创建技能
+                    </Button>
+                  ) : null}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:ml-auto sm:pl-3">
-                  <span className="text-[12px] leading-6 text-[#6e7b8d]">排序</span>
-                  <div className="inline-flex flex-wrap items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setMarketSortMode("downloads")}
-                      className={cn(
-                        "shrink-0",
-                        getSkillsPlazaCapsuleFilterClass(marketSortMode === "downloads")
-                      )}
-                    >
-                      下载量
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMarketSortMode("updatedAt")}
-                      className={cn(
-                        "shrink-0",
-                        getSkillsPlazaCapsuleFilterClass(marketSortMode === "updatedAt")
-                      )}
-                    >
-                      最新更新
-                    </button>
+
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {SOURCE_FILTERS.map((filter) => {
+                      const active = marketSourceFilter === filter.value;
+                      return (
+                        <button
+                          key={filter.value}
+                          type="button"
+                          onClick={() => setMarketSourceFilter(filter.value)}
+                          className={cn(
+                            "rounded-full px-3 py-1 text-[14px] leading-[22px] transition-colors",
+                            active
+                              ? "bg-[#edf5ff] font-medium text-[#184ff2]"
+                              : "bg-transparent font-normal text-[#4e5969] hover:bg-white/70 hover:text-[#0f131f]"
+                          )}
+                        >
+                          {filter.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {USER_CATEGORY_FILTERS.map((filter) => {
+                      const active = audienceCategoryFilter === filter.value;
+                      return (
+                        <button
+                          key={filter.value}
+                          type="button"
+                          onClick={() => setAudienceCategoryFilter(filter.value)}
+                          className={cn(
+                            "rounded-full px-3 py-1 text-[14px] leading-[22px] transition-colors",
+                            active
+                              ? "bg-[#edf5ff] font-medium text-[#184ff2]"
+                              : "bg-transparent font-normal text-[#4e5969] hover:bg-white/70 hover:text-[#0f131f]"
+                          )}
+                        >
+                          {filter.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
-            </div>
             )}
 
           {filteredMarketplaceSkills.length > 0 ? (
-            <div className="mt-6 grid auto-rows-fr grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-5 grid auto-rows-fr grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filteredMarketplaceSkills.map((skill, index) => {
                 const audienceMeta = AUDIENCE_VISUAL_META[skill.audienceCategory];
                 const SkillIcon = getMarketplaceSkillIcon(skill);
@@ -3841,6 +3974,7 @@ source_url: "${parsedUrl.toString()}"
                     mySkill.publishedTemplateId === skill.id ||
                     mySkill.id === `market-${skill.id}`
                 );
+                const depCount = skill.declaredDependencies?.length ?? 0;
 
                 return (
                   <article
@@ -3855,111 +3989,147 @@ source_url: "${parsedUrl.toString()}"
                       }
                     }}
                     className={cn(
-                      "skills-marketplace-card skills-stagger group relative flex h-full min-h-[212px] w-full cursor-pointer flex-col overflow-hidden p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2773ff]/30",
-                      SKILLS_PLAZA_CARD_CLASS
+                      "skills-marketplace-card skills-stagger group relative flex h-full min-h-[196px] w-full cursor-pointer flex-col rounded-[8px] border border-[#dfe2eb] bg-white p-5 text-left transition-all duration-150 hover:border-[#184ff2] hover:shadow-[0_4px_16px_rgba(24,79,242,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184ff2]/30"
                     )}
-                    style={{ animationDelay: `${index * 55}ms` }}
+                    style={{ animationDelay: `${index * 35}ms` }}
                   >
+                    {skill.sourceType === "platform" ? (
+                      <span className="absolute top-0 right-0 rounded-tr-[7px] rounded-bl-[8px] bg-[#184ff2] px-2.5 py-0.5 text-[11px] font-medium text-white">
+                        平台精选
+                      </span>
+                    ) : null}
+
                     <div className="relative flex h-full flex-col">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 flex-1 gap-3">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#2773ff] text-white shadow-none">
-                            <SkillIcon className="h-6 w-6" />
+                      <div className="flex items-start gap-3">
+                        <div className="flex size-[44px] shrink-0 items-center justify-center rounded-[8px] bg-[#00b8a9] text-white">
+                          <SkillIcon className="size-5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline gap-2 pr-14">
+                            <h3 className="truncate text-[16px] font-semibold leading-[24px] text-[#0f131f]">
+                              {skill.name}
+                            </h3>
+                            <span className="shrink-0 text-[12px] text-[#646c85]">
+                              {formatSkillVersion(skill.version)}
+                            </span>
                           </div>
-                          <div className="min-w-0 flex-1 pt-0.5">
-                            <div className="flex w-fit max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                              <h3 className="min-w-0 shrink truncate text-base font-semibold leading-normal text-[#1e293b]">
-                                {skill.name}
-                              </h3>
-                              <Badge
-                                variant="outline"
-                                className={cn(
-                                  "inline-flex h-6 shrink-0 items-center rounded-sm border px-1.5 text-[11px] font-semibold leading-none",
-                                  audienceMeta.badgeClass
-                                )}
-                              >
-                                {audienceMeta.label}
-                              </Badge>
-                            </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] leading-5 text-[#6e7b8d]">
-                              <span
-                                className={cn(
-                                  "font-medium",
-                                  skill.sourceType === "platform"
-                                    ? "text-[#2773ff]"
-                                    : "text-[#334155]"
-                                )}
-                              >
-                                {getMarketplaceSourceText(skill)}
-                              </span>
-                              <span className="text-[#e2e8f0]">·</span>
-                              <span>
-                                {skill.sourceType === "platform"
-                                  ? `更新于 ${skill.publishedAt}`
-                                  : `发布于 ${skill.publishedAt}（${skill.publishedBy}）`}
-                              </span>
-                            </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] leading-[18px] text-[#646c85]">
+                            {skill.sourceType === "platform" ? (
+                              <span>{getMarketplaceSourceText(skill)}</span>
+                            ) : (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span
+                                      className="cursor-help hover:text-[#184ff2]"
+                                      onClick={(event) => event.stopPropagation()}
+                                    >
+                                      {getMarketplaceSourceText(skill)}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="top" className="text-xs">
+                                    <div>创建人：{skill.publishedBy || skill.author}</div>
+                                    <div>所属组织：{skill.author || "中国电子云/研发中心"}</div>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            <span className="text-[#dfe2eb]">|</span>
+                            <span>{skill.publishedAt} 更新</span>
                           </div>
                         </div>
-
-                        <button
-                          type="button"
-                          className={cn(
-                            "inline-flex shrink-0 items-center justify-center rounded p-0.5 text-[#94a3b8] transition-colors",
-                            "border-0 bg-transparent shadow-none hover:text-[#64748b]",
-                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2773ff]/25 focus-visible:ring-offset-1"
-                          )}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            handleToggleFavorite(skill.id);
-                          }}
-                          aria-label={skill.isFavorite ? "取消收藏" : "收藏"}
-                          title={skill.isFavorite ? "取消收藏" : "收藏"}
-                        >
-                          <Star
-                            className={cn(
-                              "h-[18px] w-[18px] stroke-[1.35]",
-                              skill.isFavorite
-                                ? "fill-[#fff8e6] text-[#d4a017]"
-                                : "fill-transparent text-current"
-                            )}
-                          />
-                        </button>
                       </div>
 
-                      <p className="mt-3 line-clamp-3 min-h-[44px] text-sm leading-[22px] text-[#6e7b8d]">
+                      <p className="mt-3 line-clamp-2 min-h-[44px] text-[13px] leading-[22px] text-[#4e5969]">
                         {skill.description}
                       </p>
 
-                      <div className="mt-auto border-t border-[#e2e8f0] pt-3">
-                        <div className="flex items-center gap-2 text-[12px] text-[#6e7b8d]">
-                          <div className="inline-flex shrink-0 items-center gap-1 rounded border border-transparent bg-[#f1f5f9] px-2 py-1 text-[12px] text-[#475569]">
-                            <span className="font-semibold tabular-nums text-[#1e293b]">
-                              {skill.downloads.toLocaleString()}
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <span className="rounded-[2px] bg-[#f2f3f5] px-2 py-0.5 text-[12px] text-[#4e5969]">
+                          {audienceMeta.label}
+                        </span>
+                        {skill.tags.slice(0, 1).map((tag) => (
+                          <span
+                            key={`${skill.id}-${tag}`}
+                            className="rounded-[2px] bg-[#f2f3f5] px-2 py-0.5 text-[12px] text-[#4e5969]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mt-auto flex items-center justify-between pt-3.5 text-[12px] text-[#646c85]">
+                        <div className="flex items-center gap-4">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              handleToggleFavorite(skill.id);
+                            }}
+                            aria-label={skill.isFavorite ? "取消收藏" : "收藏"}
+                            className="inline-flex items-center gap-1 transition-colors hover:text-[#0f131f]"
+                          >
+                            <Star
+                              className={cn(
+                                "size-3.5",
+                                skill.isFavorite
+                                  ? "fill-[#ffb400] text-[#ffb400]"
+                                  : "text-[#646c85]"
+                              )}
+                            />
+                            <span className="tabular-nums">
+                              {(skill.favoriteCount ?? 234).toLocaleString()}
                             </span>
-                            <span className="ml-1">下载</span>
-                          </div>
-                          <div className="ml-auto flex items-center gap-1.5">
+                          </button>
+
+                          <span className="inline-flex items-center gap-1">
+                            <Download className="size-3.5 text-[#646c85]" />
+                            <span className="tabular-nums">{skill.downloads.toLocaleString()}</span>
+                          </span>
+
+                          {depCount > 0 ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Wrench className="size-3.5 text-[#646c85]" />
+                              <span>{depCount}个组件</span>
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {capabilityWorkspace ? (
                             <button
                               type="button"
                               disabled={inMine}
                               className={cn(
-                                "inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-medium transition",
+                                "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition",
                                 inMine
-                                  ? "cursor-default bg-transparent text-emerald-600"
-                                  : "bg-[#2773ff] text-white hover:bg-[#1f63e6]"
+                                  ? "cursor-default bg-[#eefaf3] text-[#009a29]"
+                                  : "bg-[#184ff2] text-white hover:bg-[#1340cc]"
                               )}
                               onClick={(event) => {
                                 event.stopPropagation();
                                 handleAddTemplateToMine(skill);
                               }}
-                              aria-label={inMine ? `已添加「${skill.name}」` : `添加「${skill.name}」`}
-                              title={inMine ? "已添加" : "添加到我的技能"}
                             >
-                              {!inMine ? <Plus className="h-3.5 w-3.5" /> : null}
+                              {!inMine ? <Plus className="size-3" /> : null}
                               {inMine ? "已添加" : "添加"}
                             </button>
-                          </div>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              if (typeof navigator !== "undefined" && navigator.clipboard) {
+                                void navigator.clipboard.writeText(window.location.href);
+                              }
+                              toast.success(`已复制「${skill.name}」分享链接`);
+                            }}
+                            aria-label="分享技能"
+                            title="复制分享链接"
+                            className="inline-flex size-6 items-center justify-center rounded text-[#646c85] transition-colors hover:bg-[#f5f7fc] hover:text-[#184ff2]"
+                          >
+                            <Share2 className="size-3.5" />
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -3968,8 +4138,8 @@ source_url: "${parsedUrl.toString()}"
               })}
             </div>
           ) : (
-            <div className="mt-6 rounded border border-dashed border-[#e2e8f0] bg-white px-6 py-16 text-center text-sm leading-6 text-[#6e7b8d] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-              当前筛选条件下没有匹配的 技能模板，试试切换来源、能力类目或搜索关键词。
+            <div className="mt-6 rounded-[8px] border border-dashed border-[#dfe2eb] bg-white px-6 py-16 text-center text-sm leading-6 text-[#646c85]">
+              当前筛选条件下没有匹配的技能模板，试试切换来源、类型或搜索关键词。
             </div>
           )}
           </div>
@@ -3986,16 +4156,9 @@ source_url: "${parsedUrl.toString()}"
             className={
               Boolean(skillHubV2Screen) || importDialogOpen
                 ? "mt-0 h-full min-h-0 space-y-0 overflow-hidden"
-                : "space-y-4"
+                : "mt-0 space-y-0"
             }
           >
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".zip,application/zip"
-            className="hidden"
-            onChange={handleLocalImportFileSelection}
-          />
 
           {useUnifiedSkillsManagementView ? (
             <>
@@ -4088,133 +4251,138 @@ source_url: "${parsedUrl.toString()}"
                 }}
               />
             ) : selectedMySkillDetail ? renderMySkillDetailPage(selectedMySkillDetail) : (
-            <div>
-                {/* list-page: 主标题 */}
-                <div className="mb-5 flex flex-shrink-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <h2 className="text-[20px] font-medium leading-8 tracking-normal text-[#0f172a]">
-                      技能管理
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      在现有技能资产上完成创建、优化、版本治理与运行时装配。
-                    </p>
+            <div className="min-h-[calc(100vh-56px)] bg-white">
+                {/* PageHeader: 80px 高度，底部分割线 */}
+                <div className="flex h-[80px] items-center justify-between border-b border-[#dfe2eb] bg-white px-6">
+                  <h1 className="text-[20px] font-semibold leading-[30px] text-[#0f131f]">
+                    技能管理
+                  </h1>
+                  <div className="inline-flex items-center rounded-[4px] border border-[#dfe2eb] bg-[#f5f7fc] p-0.5 text-[13px]">
+                    <button
+                      type="button"
+                      onClick={() => setManagementSubTab("skills")}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-[3px] px-3 transition-colors",
+                        managementSubTab === "skills"
+                          ? "bg-white font-semibold text-[#184ff2] shadow-[0_1px_2px_rgba(15,19,31,0.06)]"
+                          : "text-[#646c85] hover:text-[#0f131f]"
+                      )}
+                    >
+                      <span>技能列表</span>
+                      <span className="text-[11px] opacity-80">{mySkills.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManagementSubTab("work-orders")}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-[3px] px-3 transition-colors",
+                        managementSubTab === "work-orders"
+                          ? "bg-white font-semibold text-[#184ff2] shadow-[0_1px_2px_rgba(15,19,31,0.06)]"
+                          : "text-[#646c85] hover:text-[#0f131f]"
+                      )}
+                    >
+                      <span>工单</span>
+                      <span className="rounded bg-[#edf5ff] px-1.5 py-0.5 text-[11px] font-medium text-[#184ff2]">
+                        {INITIAL_WORK_ORDERS.filter((item) => item.status !== "completed").length}
+                      </span>
+                    </button>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                </div>
+
+                <div className="p-6">
+                {managementSubTab === "skills" ? (
+                  <>
+                {/* 操作区: 左侧 220px 搜索框 + 32px 刷新按钮；右侧 + 创建技能 */}
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="relative w-[220px]">
+                      <Input
+                        value={mySkillSearch}
+                        onChange={(event) => {
+                          setMySkillSearch(event.target.value);
+                          setMySkillPage(1);
+                        }}
+                        placeholder="搜索技能名称"
+                        className="h-8 rounded-[4px] border border-[#c3c7d4] bg-white pr-8 pl-3 text-[14px] text-[#0f131f] placeholder:text-[#9ca3b8] shadow-none focus-visible:border-[#184ff2] focus-visible:ring-0"
+                      />
+                      <Search className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-[#646c85]" />
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="刷新列表"
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-[#c3c7d4] bg-white text-[#292f42] transition-colors hover:bg-[#f5f7fc]"
+                      onClick={() => toast.success("刷新成功")}
+                    >
+                      <RefreshCw className="size-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={openCreateModal}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-l-[4px] bg-[#184ff2] pr-3 pl-4 text-[14px] font-normal text-white transition-colors hover:bg-[#1340cc]"
+                    >
+                      <Plus className="size-4" />
+                      <span>创建技能</span>
+                    </button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
                           type="button"
-                          className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[4px] border border-transparent bg-[#2773ff] px-4 text-[12px] font-semibold leading-[1.5715] text-white shadow-none transition-all duration-100 ease-linear hover:bg-[#1f66f0] active:bg-[#1956d9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2773ff]/35 focus-visible:ring-offset-0"
+                          aria-label="更多创建方式"
+                          className="inline-flex h-8 w-7 cursor-pointer items-center justify-center rounded-r-[4px] border-l border-white/25 bg-[#184ff2] text-white transition-colors hover:bg-[#1340cc]"
                         >
-                          <Plus className="h-4 w-4" />
-                          新建技能
-                          <ChevronDown className="h-3.5 w-3.5" />
+                          <ChevronDown className="size-3.5" />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-64 rounded-lg p-1.5">
+                      <DropdownMenuContent align="end" className="w-60 rounded-[6px] p-1.5">
                         <DropdownMenuItem
-                          className="items-start gap-3 rounded-md p-3"
+                          className="items-start gap-2.5 rounded-[4px] p-2.5"
+                          onSelect={openCreateModal}
+                        >
+                          <Upload className="mt-0.5 size-4 text-[#184ff2]" />
+                          <div>
+                            <div className="text-[13px] font-medium text-[#0f131f]">上传技能包（.zip）</div>
+                            <div className="text-[11px] text-[#646c85]">快速解析 SKILL.md 并创建技能</div>
+                          </div>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="items-start gap-2.5 rounded-[4px] p-2.5"
                           onSelect={openImportDialog}
                         >
-                          <span className="rounded-md bg-slate-100 p-2 text-slate-600">
-                            <Upload className="h-4 w-4" />
-                          </span>
-                          <span>
-                            <span className="block font-medium text-slate-900">导入技能</span>
-                            <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-                              上传 zip 压缩包并配置技能信息
-                            </span>
-                          </span>
+                          <SlidersHorizontal className="mt-0.5 size-4 text-[#646c85]" />
+                          <div>
+                            <div className="text-[13px] font-medium text-[#0f131f]">高级导入配置</div>
+                            <div className="text-[11px] text-[#646c85]">配置依赖声明、可见范围与标签</div>
+                          </div>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          className="items-start gap-3 rounded-md p-3"
+                          className="items-start gap-2.5 rounded-[4px] p-2.5"
                           onSelect={openSkillHubV2Create}
                         >
-                          <span className="rounded-md bg-blue-50 p-2 text-blue-600">
-                            <Sparkles className="h-4 w-4" />
-                          </span>
-                          <span>
-                            <span className="block font-medium text-slate-900">AI 创建</span>
-                            <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-                              通过 Claw 对话生成首个技能版本
-                            </span>
-                          </span>
+                          <Sparkles className="mt-0.5 size-4 text-[#184ff2]" />
+                          <div>
+                            <div className="text-[13px] font-medium text-[#0f131f]">AI 创建</div>
+                            <div className="text-[11px] text-[#646c85]">通过 Claw 对话生成首个技能版本</div>
+                          </div>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
                 </div>
 
-                <div className="mb-4 flex items-center gap-6 border-b border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setManagementSubTab("skills")}
-                    className={cn(
-                      "-mb-px inline-flex h-10 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-colors",
-                      managementSubTab === "skills"
-                        ? "border-[#2773ff] text-[#2773ff]"
-                        : "border-transparent text-slate-500 hover:text-slate-800"
-                    )}
-                  >
-                    技能
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500">
-                      {mySkills.length}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setManagementSubTab("work-orders")}
-                    className={cn(
-                      "-mb-px inline-flex h-10 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-colors",
-                      managementSubTab === "work-orders"
-                        ? "border-[#2773ff] text-[#2773ff]"
-                        : "border-transparent text-slate-500 hover:text-slate-800"
-                    )}
-                  >
-                    工单
-                    <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-700">
-                      {INITIAL_WORK_ORDERS.filter((item) => item.status !== "completed").length}
-                    </span>
-                  </button>
-                </div>
-
-                {managementSubTab === "skills" ? (
-                  <>
-                {/* list-page: 工具条（搜索 + 刷新） */}
-                <div className="mb-4 flex flex-shrink-0 items-center gap-2">
-                  <div className="relative w-full min-w-0 sm:max-w-[280px]">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input
-                      value={mySkillSearch}
-                      onChange={(event) => setMySkillSearch(event.target.value)}
-                      placeholder="搜索技能名称"
-                      className="h-8 rounded-[4px] border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 shadow-none focus-visible:border-[#2773ff]/40 focus-visible:ring-[#dbe7f4]"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="刷新列表"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-                    onClick={() => toast.success("刷新成功")}
-                  >
-                    <RefreshCw className="h-4 w-4" />
-                  </button>
-                </div>
-
                 <div className="overflow-x-auto">
-                  <Table className="min-w-[1120px] table-fixed">
-                    <TableHeader className="bg-slate-50">
-                      <TableRow className="border-slate-200 hover:bg-slate-50">
-                        <TableHead className="h-9 w-[220px] px-4 text-left text-xs font-semibold text-slate-600">
-                          名称
+                  <Table className="min-w-[1040px] table-fixed">
+                    <TableHeader className="bg-white">
+                      <TableRow className="border-b border-[#dfe2eb] hover:bg-white">
+                        <TableHead className="h-[40px] w-[200px] px-4 text-left text-[14px] font-medium text-[#0f131f]">
+                          技能名称
                         </TableHead>
-                        <TableHead className="h-9 w-[100px] px-3 text-left text-xs font-semibold text-slate-600">
-                          创建人
-                        </TableHead>
-                        <TableHead className="h-9 w-[120px] px-3 text-left text-xs font-semibold text-slate-600">
-                          <div className="inline-flex items-center gap-1">
-                            <span>发布状态</span>
+                        <TableHead className="h-[40px] w-[115px] px-4 text-left text-[14px] font-medium text-[#0f131f]">
+                          <div className="inline-flex items-center gap-1.5">
+                            <span>上架状态</span>
                             <Popover
                               open={mySkillStatusFilterOpen}
                               onOpenChange={(open) => {
@@ -4225,18 +4393,18 @@ source_url: "${parsedUrl.toString()}"
                               <PopoverTrigger asChild>
                                 <button
                                   type="button"
-                                  aria-label="筛选发布状态"
+                                  aria-label="筛选上架状态"
                                   className={cn(
-                                    "inline-flex h-5 w-5 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-600",
-                                    mySkillStatusFilters.length > 0 && "text-[#2773ff]"
+                                    "inline-flex size-5 items-center justify-center rounded text-[#646c85] transition-colors hover:bg-[#f5f7fc] hover:text-[#0f131f]",
+                                    mySkillStatusFilters.length > 0 && "text-[#184ff2]"
                                   )}
                                 >
-                                  <ListFilter className="h-3.5 w-3.5" />
+                                  <ListFilter className="size-3.5" />
                                 </button>
                               </PopoverTrigger>
                               <PopoverContent
                                 align="start"
-                                className="w-[200px] rounded-[6px] border-slate-200 p-0 shadow-md"
+                                className="w-[196px] rounded-[6px] border-[#dfe2eb] p-0 shadow-md"
                               >
                                 <div className="space-y-2 p-3">
                                   {MY_SKILL_STATUS_FILTER_OPTIONS.map((option) => {
@@ -4244,7 +4412,7 @@ source_url: "${parsedUrl.toString()}"
                                     return (
                                       <label
                                         key={option.value}
-                                        className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
+                                        className="flex cursor-pointer items-center gap-2 text-[13px] text-[#292f42]"
                                       >
                                         <Checkbox
                                           checked={checked}
@@ -4263,19 +4431,20 @@ source_url: "${parsedUrl.toString()}"
                                     );
                                   })}
                                 </div>
-                                <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-3 py-2">
+                                <div className="flex items-center justify-end gap-2 border-t border-[#ebeef5] px-3 py-2">
                                   <button
                                     type="button"
-                                    className="h-7 rounded px-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700"
+                                    className="h-7 rounded px-2 text-xs font-medium text-[#646c85] hover:bg-[#f5f7fc]"
                                     onClick={() => setDraftMySkillStatusFilters([])}
                                   >
                                     重置
                                   </button>
                                   <button
                                     type="button"
-                                    className="h-7 rounded-[4px] bg-[#2773ff] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1f66f0]"
+                                    className="h-7 rounded-[4px] bg-[#184ff2] px-3 text-xs font-medium text-white hover:bg-[#1340cc]"
                                     onClick={() => {
                                       setMySkillStatusFilters(draftMySkillStatusFilters);
+                                      setMySkillPage(1);
                                       setMySkillStatusFilterOpen(false);
                                     }}
                                   >
@@ -4286,158 +4455,226 @@ source_url: "${parsedUrl.toString()}"
                             </Popover>
                           </div>
                         </TableHead>
-                        <TableHead className="h-9 w-[200px] px-3 text-left text-xs font-semibold text-slate-600">
+                        <TableHead className="h-[40px] px-4 text-left text-[14px] font-medium text-[#0f131f]">
                           描述
                         </TableHead>
-                        <TableHead className="h-9 w-[120px] px-3 text-left text-xs font-semibold text-slate-600">
-                          更新时间
+                        <TableHead className="h-[40px] w-[115px] px-4 text-left text-[14px] font-medium text-[#0f131f]">
+                          <div className="inline-flex items-center gap-1.5">
+                            <span>创建人</span>
+                            <Popover
+                              open={mySkillCreatorFilterOpen}
+                              onOpenChange={(open) => {
+                                setMySkillCreatorFilterOpen(open);
+                                if (open) setDraftMySkillCreatorFilters(mySkillCreatorFilters);
+                              }}
+                            >
+                              <PopoverTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label="筛选创建人"
+                                  className={cn(
+                                    "inline-flex size-5 items-center justify-center rounded text-[#646c85] transition-colors hover:bg-[#f5f7fc] hover:text-[#0f131f]",
+                                    mySkillCreatorFilters.length > 0 && "text-[#184ff2]"
+                                  )}
+                                >
+                                  <ListFilter className="size-3.5" />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent
+                                align="start"
+                                className="w-[196px] rounded-[6px] border-[#dfe2eb] p-0 shadow-md"
+                              >
+                                <div className="max-h-56 space-y-2 overflow-y-auto p-3">
+                                  {mySkillCreatorOptions.map((creator) => {
+                                    const checked = draftMySkillCreatorFilters.includes(creator);
+                                    return (
+                                      <label
+                                        key={creator}
+                                        className="flex cursor-pointer items-center gap-2 text-[13px] text-[#292f42]"
+                                      >
+                                        <Checkbox
+                                          checked={checked}
+                                          onCheckedChange={(next) => {
+                                            setDraftMySkillCreatorFilters((current) =>
+                                              next === true
+                                                ? current.includes(creator)
+                                                  ? current
+                                                  : [...current, creator]
+                                                : current.filter((item) => item !== creator)
+                                            );
+                                          }}
+                                        />
+                                        <span className="truncate">{creator}</span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                                <div className="flex items-center justify-end gap-2 border-t border-[#ebeef5] px-3 py-2">
+                                  <button
+                                    type="button"
+                                    className="h-7 rounded px-2 text-xs font-medium text-[#646c85] hover:bg-[#f5f7fc]"
+                                    onClick={() => setDraftMySkillCreatorFilters([])}
+                                  >
+                                    重置
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="h-7 rounded-[4px] bg-[#184ff2] px-3 text-xs font-medium text-white hover:bg-[#1340cc]"
+                                    onClick={() => {
+                                      setMySkillCreatorFilters(draftMySkillCreatorFilters);
+                                      setMySkillPage(1);
+                                      setMySkillCreatorFilterOpen(false);
+                                    }}
+                                  >
+                                    确定
+                                  </button>
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          </div>
                         </TableHead>
-                        <TableHead className="h-9 w-[260px] border-l border-slate-200 bg-slate-50 px-3 text-left text-xs font-semibold text-slate-600">
+                        <TableHead className="h-[40px] w-[176px] px-4 text-left text-[14px] font-medium text-[#0f131f]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMySkillUpdatedSort((prev) =>
+                                prev === "none" ? "desc" : prev === "desc" ? "asc" : "none"
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 text-left transition-colors hover:text-[#184ff2]"
+                          >
+                            <span>更新时间</span>
+                            {mySkillUpdatedSort === "asc" ? (
+                              <ArrowUp className="size-3.5 text-[#184ff2]" />
+                            ) : mySkillUpdatedSort === "desc" ? (
+                              <ArrowDown className="size-3.5 text-[#184ff2]" />
+                            ) : (
+                              <ArrowUpDown className="size-3.5 text-[#86909c]" />
+                            )}
+                          </button>
+                        </TableHead>
+                        <TableHead className="h-[40px] w-[156px] px-4 text-left text-[14px] font-medium text-[#0f131f]">
                           操作
                         </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredMySkills.length === 0 ? (
+                      {paginatedMySkills.length === 0 ? (
                         <TableRow className="border-0 hover:bg-transparent">
                           <TableCell colSpan={6} className="px-6 py-16 text-center">
                             <div className="mx-auto max-w-md space-y-3">
-                              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-400">
+                              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded border border-[#dfe2eb] bg-[#f5f7fc] text-[#646c85]">
                                 <Search className="h-5 w-5" />
                               </div>
-                              <div className="text-base font-semibold text-slate-900">暂无匹配结果</div>
-                              <p className="text-sm leading-6 text-slate-500">
-                                没有匹配的技能，试试换个关键词，或者导入一个本地技能。
+                              <div className="text-base font-semibold text-[#0f131f]">暂无匹配结果</div>
+                              <p className="text-sm leading-6 text-[#646c85]">
+                                没有匹配的技能，试试换个关键词，或者点击右上角创建技能。
                               </p>
                             </div>
                           </TableCell>
                         </TableRow>
                       ) : (
-                        filteredMySkills.map((skill, rowIndex) => {
-                          const audienceCategory = mapEditorCategoryToAudienceCategory(skill.category);
-                          const SkillIcon = getMarketplaceSkillIcon({
-                            name: `${skill.name} ${skill.displayName}`,
-                            audienceCategory,
-                          });
+                        paginatedMySkills.map((skill) => {
                           const statusMeta = getSkillStatusMeta(skill.status);
-                          const StatusIcon = statusMeta.icon;
-                          const statusVersionLabel = skill.version
-                            ? skill.publishedVersion && skill.publishedVersion !== skill.version
-                              ? `当前 ${formatSkillVersion(skill.version)} · 发布 ${formatSkillVersion(skill.publishedVersion)}`
-                              : skill.status === "draft" && hasPublishedHistory(skill)
-                                ? `历史 ${formatSkillVersion(skill.version)}`
-                                : formatSkillVersion(skill.version)
-                            : null;
+                          const isReviewing = skill.status === "reviewing";
+                          const isPublished = skill.status === "published";
 
                           return (
                             <TableRow
                               key={skill.id}
-                              className={cn(
-                                "border-slate-200 transition-colors duration-100 hover:bg-slate-50",
-                                rowIndex % 2 === 1 && "bg-slate-50/60"
-                              )}
+                              className="h-[64px] border-b border-[#dfe2eb] bg-white transition-colors hover:bg-[#f9fafc]"
                             >
-                              <TableCell className="px-4 py-3 align-top text-sm leading-[1.5715] text-slate-800">
-                                <div className="flex items-start gap-3">
-                                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[#dbe7f4] bg-[#eef4ff] text-[#2773ff]">
-                                    <SkillIcon className="h-4 w-4" />
+                              <TableCell className="h-[64px] px-4 py-3 align-middle">
+                                <div className="flex items-center gap-2">
+                                  <div className="flex size-[40px] shrink-0 items-center justify-center rounded-[6px] bg-[#fff5ed]">
+                                    <img
+                                      src="/icons/skill-thumb-ue.svg"
+                                      alt=""
+                                      className="size-5 shrink-0"
+                                    />
                                   </div>
-                                  <div className="min-w-0 space-y-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => openMySkillDetail(skill.id)}
-                                      className="skills-display block text-left text-sm font-semibold text-slate-900 transition-colors hover:text-[#2773ff]"
-                                    >
-                                      {skill.name}
-                                    </button>
-                                    <div className="text-xs text-slate-500">
-                                      {skill.displayName !== skill.name ? skill.displayName : skill.id}
-                                    </div>
-                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => openMySkillDetail(skill.id)}
+                                    className="min-w-0 truncate text-left text-[14px] font-semibold leading-[22px] text-[#292f42] transition-colors hover:text-[#184ff2]"
+                                    title={skill.name}
+                                  >
+                                    {skill.name}
+                                  </button>
                                 </div>
                               </TableCell>
 
-                              <TableCell className="px-4 py-3 align-top text-sm leading-[1.5715] text-slate-800">
-                                <div className="space-y-0.5">
-                                  <div className="font-medium text-slate-800">{skill.createdBy}</div>
-                                  <div className="text-xs text-slate-500">
-                                    {skill.source === "template"
-                                      ? "模板导入"
-                                      : skill.source === "imported"
-                                        ? "本地导入"
-                                        : "空白创建"}
-                                  </div>
-                                </div>
-                              </TableCell>
-
-                              <TableCell className="px-4 py-3 align-top whitespace-nowrap text-sm">
-                                <div className="inline-flex items-center gap-2">
+                              <TableCell className="h-[64px] px-4 py-3 align-middle whitespace-nowrap">
+                                <div className="inline-flex items-center gap-2 text-[14px] leading-[22px] text-[#292f42]">
                                   <span
                                     className={cn(
-                                      SKILL_STATUS_ARCO_TAG_FRAME,
-                                      getSkillStatusArcoTagClass(skill.status)
+                                      "size-[8px] shrink-0 rounded-full",
+                                      statusMeta.dotClass
+                                    )}
+                                  />
+                                  <span>{statusMeta.label}</span>
+                                </div>
+                              </TableCell>
+
+                              <TableCell className="h-[64px] px-4 py-3 align-middle text-[14px] leading-[22px] text-[#292f42]">
+                                <p className="line-clamp-2" title={skill.description}>
+                                  {skill.description}
+                                </p>
+                              </TableCell>
+
+                              <TableCell className="h-[64px] px-4 py-3 align-middle whitespace-nowrap text-[14px] leading-[22px] text-[#292f42]">
+                                <span className="truncate">{skill.createdBy}</span>
+                              </TableCell>
+
+                              <TableCell className="h-[64px] px-4 py-3 align-middle whitespace-nowrap text-[14px] leading-[22px] tabular-nums text-[#292f42]">
+                                {skill.updatedAt}
+                              </TableCell>
+
+                              <TableCell className="h-[64px] px-4 py-3 align-middle whitespace-nowrap">
+                                <div className="flex items-center gap-4 text-[14px] leading-[22px]">
+                                  <button
+                                    type="button"
+                                    disabled={isReviewing}
+                                    onClick={() => openImportUpdate(skill.id)}
+                                    className={cn(
+                                      "transition-colors",
+                                      isReviewing
+                                        ? "cursor-not-allowed text-[#9ca3b8]"
+                                        : "cursor-pointer text-[#184ff2] hover:underline"
                                     )}
                                   >
-                                    <StatusIcon className="h-3 w-3 shrink-0" />
-                                    {statusMeta.label}
-                                  </span>
-                                  {statusVersionLabel ? (
-                                    <span className="whitespace-nowrap text-xs font-medium text-slate-500">
-                                      {statusVersionLabel}
-                                    </span>
-                                  ) : null}
-                                </div>
-                              </TableCell>
-
-                              <TableCell className="px-4 py-3 align-top text-sm leading-[1.5715] text-slate-600">
-                                <p className="line-clamp-2 max-w-[520px]">{skill.description}</p>
-                              </TableCell>
-
-                              <TableCell className="px-4 py-3 align-top text-sm leading-[1.5715] text-slate-800">
-                                <div className="space-y-0.5">
-                                  <div className="font-medium text-slate-800">{skill.updatedAt}</div>
-                                  <div className="text-xs text-slate-500">更新人：{skill.updatedBy}</div>
-                                </div>
-                              </TableCell>
-
-                              <TableCell className="w-[260px] border-l border-slate-200 bg-white px-3 py-3 align-top">
-                                <div className="flex items-center gap-1 whitespace-nowrap">
-                                  <button
-                                   type="button"
-                                   className="h-7 px-2 text-xs font-medium text-[#2773ff] hover:underline"
-                                   onClick={() => openMySkillDetail(skill.id)}
-                                   title="查看详情、版本管理和依赖"
-                                  >
-                                   详情
+                                    更新
                                   </button>
-                                  <Button
+                                  <button
                                     type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2 text-xs"
-                                    onClick={() => handleExportMySkill(skill.id)}
+                                    disabled={isReviewing}
+                                    onClick={() =>
+                                      isPublished
+                                        ? handleOfflineMySkill(skill.id)
+                                        : openReleaseDialog(skill.id)
+                                    }
+                                    className={cn(
+                                      "transition-colors",
+                                      isReviewing
+                                        ? "cursor-not-allowed text-[#9ca3b8]"
+                                        : "cursor-pointer text-[#184ff2] hover:underline"
+                                    )}
                                   >
-                                    导出
-                                  </Button>
-                                  <Button
+                                    {isPublished ? "下架" : "上架"}
+                                  </button>
+                                  <button
                                     type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2 text-xs"
-                                    disabled={skill.status !== "published"}
-                                    onClick={() => handleOfflineMySkill(skill.id)}
-                                  >
-                                    下架
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                    disabled={isReviewing || isPublished}
                                     onClick={() => handleDeleteMySkill(skill.id)}
+                                    className={cn(
+                                      "transition-colors",
+                                      isReviewing || isPublished
+                                        ? "cursor-not-allowed text-[#9ca3b8]"
+                                        : "cursor-pointer text-[#184ff2] hover:underline"
+                                    )}
                                   >
                                     删除
-                                  </Button>
+                                  </button>
                                 </div>
                               </TableCell>
                             </TableRow>
@@ -4447,6 +4684,14 @@ source_url: "${parsedUrl.toString()}"
                     </TableBody>
                   </Table>
                 </div>
+
+                <SkillsPagination
+                  total={filteredMySkills.length}
+                  page={mySkillPage}
+                  pageSize={mySkillPageSize}
+                  onPageChange={setMySkillPage}
+                  onPageSizeChange={setMySkillPageSize}
+                />
                   </>
                 ) : (
                   <WorkOrderList
@@ -4454,6 +4699,7 @@ source_url: "${parsedUrl.toString()}"
                     onOpenWorkOrder={openSkillHubV2WorkOrder}
                   />
                 )}
+                </div>
             </div>
 	            )}
 
@@ -5187,6 +5433,35 @@ source_url: "${parsedUrl.toString()}"
           </TabsContent>
         ) : null}
       </Tabs>
+
+      <SkillCreateModal
+        open={createModalOpen}
+        onOpenChange={(open) => {
+          setCreateModalOpen(open);
+          if (!open) {
+            resetImportDraft();
+          }
+        }}
+        fileName={localImportFile?.name ?? localImportValidation.fileName}
+        validationStatus={localImportValidation.status}
+        validationError={localImportValidation.errors[0]}
+        parsedName={localImportValidation.manifest?.name}
+        parsedDescription={localImportValidation.manifest?.description}
+        onPickFile={() => importInputRef.current?.click()}
+        onDropFile={processLocalImportFile}
+        onClearFile={() => {
+          setLocalImportFile(null);
+          setLocalImportValidation({
+            status: "idle",
+            errors: [],
+            fileName: "",
+          });
+          setLocalImportDisplayName("");
+          setLocalImportDisplayDescription("");
+          setLocalImportUsageInstructions("");
+        }}
+        onConfirm={handleConfirmCreateModal}
+      />
 
       <style jsx>{`
         .skills-page {

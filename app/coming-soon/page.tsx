@@ -16,7 +16,7 @@ export default function ComingSoonPage() {
   const platformName = platformNames[pathname] || "该平台";
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-60px)] space-y-6 pt-[60px]">
+    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-56px)] space-y-6 pt-[56px]">
       <div className="w-32 h-32 rounded-full bg-blue-100 flex items-center justify-center">
         <Construction className="w-16 h-16 text-blue-600" />
       </div>

@@ -33,10 +33,10 @@ export default function AIAssetsLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <GlobalHeader />
-      <div className="flex h-screen overflow-hidden bg-slate-50 pt-[60px]">
+      <div className="flex h-screen overflow-hidden bg-slate-50 pt-[56px]">
         {/* Sidebar Navigation */}
         <aside className="w-64 border-r border-gray-200 bg-white flex-shrink-0">
-          <div className="p-4 h-[calc(100vh-60px)] overflow-y-auto">
+          <div className="p-4 h-[calc(100vh-56px)] overflow-y-auto">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">AI资产库</h2>
             <nav className="space-y-1">
               {navItems.map((item) => {

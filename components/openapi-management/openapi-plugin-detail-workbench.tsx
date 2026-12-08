@@ -144,7 +144,7 @@ export function OpenApiPluginDetailWorkbench({ plugin }: { plugin: OpenApiPlugin
   }
 
   return (
-    <div className="-m-6 min-h-[calc(100vh-60px)] bg-white">
+    <div className="-m-6 min-h-[calc(100vh-56px)] bg-white">
       <div className="flex h-[72px] items-center justify-between border-b border-slate-200 bg-white px-6">
         <div className="flex min-w-0 items-center gap-4">
           <button

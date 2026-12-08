@@ -63,7 +63,7 @@ export function DreamingJobDetailWorkbench({ job }: { job: DreamingJob }) {
   }
 
   return (
-    <div className="-m-6 min-h-[calc(100vh-60px)] bg-white">
+    <div className="-m-6 min-h-[calc(100vh-56px)] bg-white">
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <Button

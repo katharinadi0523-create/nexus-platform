@@ -212,13 +212,13 @@ export default function ModelDevLayout({
   return (
     <>
       <GlobalHeader />
-      <div className="flex h-screen overflow-hidden bg-slate-50 pt-[60px]">
+      <div className="flex h-screen overflow-hidden bg-slate-50 pt-[56px]">
         {/* 左侧侧边栏: 固定宽度 220px, z-50 */}
-        <aside className="w-[220px] flex-none z-50 border-r bg-white h-[calc(100vh-60px)] hidden md:block">
+        <aside className="w-[220px] flex-none z-50 border-r bg-white h-[calc(100vh-56px)] hidden md:block">
         <Sidebar />
         </aside>
         {/* 右侧主体: 自动填满剩余空间 */}
-        <main className="flex-1 flex flex-col h-[calc(100vh-60px)] overflow-hidden relative">
+        <main className="flex-1 flex flex-col h-[calc(100vh-56px)] overflow-hidden relative">
           {/* 页面内容滚动区 */}
           <div className="flex-1 overflow-y-auto p-6">
             {children}

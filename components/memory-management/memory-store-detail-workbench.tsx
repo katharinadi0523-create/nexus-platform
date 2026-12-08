@@ -146,7 +146,7 @@ export function MemoryStoreDetailWorkbench({
     <div
       className={cn(
         "flex flex-col bg-white",
-        embedded ? "h-full" : "-m-6 min-h-[calc(100vh-60px)]"
+        embedded ? "h-full" : "-m-6 min-h-[calc(100vh-56px)]"
       )}
     >
       <header

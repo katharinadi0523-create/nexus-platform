@@ -11,6 +11,7 @@ import {
   Edit,
   Trash2,
   Ban,
+  BookOpenText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -318,7 +319,18 @@ export default function ApiKeyPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold">API Key管理</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">API Key管理</h1>
+          <a
+            href="/api-docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-[#dfe2eb] bg-white px-3 text-sm font-medium text-[#184ff2] transition-colors hover:border-[#184ff2]/40 hover:bg-[#edf5ff]"
+          >
+            <BookOpenText className="h-4 w-4" />
+            <span>查看 Claw API 文档</span>
+          </a>
+        </div>
         
         {/* Info Banner */}
         <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-700">
