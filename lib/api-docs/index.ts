@@ -1,11 +1,108 @@
-import { CLAW_V1_BUNDLE } from "./claw-v1-data";
-import { OPENAI_COMPAT_BUNDLE } from "./openai-compat-data";
-import type { ApiDocItem, ApiParamField, ApiProtocolBundle, ApiProtocolId } from "./types";
+import { CLAW_ENDPOINT_GROUPS, CLAW_ENDPOINTS } from "./claw-v1-data";
+import {
+  CLAW_EVENT_GUIDES,
+  CLAW_GUIDES,
+  CLAW_SCENARIOS,
+  CLAW_ERROR_GUIDES,
+  START_GUIDES,
+} from "./claw-guides";
+import { OPENAI_ENDPOINTS, OPENAI_GROUPS, OPENAI_GUIDES } from "./openai-compat-data";
+import type {
+  ApiDocItem,
+  ApiGuideDoc,
+  ApiNavGroup,
+  ApiParamField,
+  SiteTab,
+  SiteTabId,
+} from "./types";
 
-export const API_PROTOCOL_BUNDLES: Record<ApiProtocolId, ApiProtocolBundle> = {
-  "claw-v1": CLAW_V1_BUNDLE,
-  "openai-compat": OPENAI_COMPAT_BUNDLE,
+/** OpenAI 兼容接口是否一期上线；为 false 时导航与指南中都不出现 */
+export const SHOW_OPENAI_COMPAT = true;
+
+export const DOCS_VERSION = "v1";
+
+const guideGroup = (id: string, title: string, guides: ApiGuideDoc[]): ApiNavGroup => ({
+  id,
+  title,
+  items: guides.map((g) => ({ id: g.id, title: g.title, kind: "guide" as const })),
+});
+
+const openaiSdkGuide = OPENAI_GUIDES.filter((g) => g.groupId === "claw-guides");
+
+/** 统一左导：分界线以上是文档（公共在前、模块在后），以下是纯接口 */
+const DOCS_TAB: Omit<SiteTab, "orderedIds"> = {
+  id: "docs",
+  label: "文档",
+  sections: [
+    { id: "start", title: "开始使用", groups: [guideGroup("start", "", START_GUIDES)] },
+    {
+      id: "claw",
+      title: "Claw",
+      isModule: true,
+      groups: [
+        guideGroup("claw-guides", "", [...CLAW_GUIDES, ...(SHOW_OPENAI_COMPAT ? openaiSdkGuide : [])]),
+        guideGroup("claw-scenarios", "场景示例", CLAW_SCENARIOS),
+      ],
+    },
+    {
+      id: "claw-api",
+      title: "Claw",
+      isModule: true,
+      zone: "api",
+      groups: [
+        ...CLAW_ENDPOINT_GROUPS,
+        guideGroup("claw-ref", "事件与错误码", [...CLAW_EVENT_GUIDES, ...CLAW_ERROR_GUIDES]),
+      ],
+    },
+    ...(SHOW_OPENAI_COMPAT
+      ? [{ id: "claw-openai", title: "Claw · OpenAI 兼容接口", isModule: true, zone: "api" as const, groups: OPENAI_GROUPS }]
+      : []),
+  ],
 };
+
+function withOrder(tab: Omit<SiteTab, "orderedIds">): SiteTab {
+  return {
+    ...tab,
+    orderedIds: tab.sections.flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.id))),
+  };
+}
+
+export const SITE_TABS: Record<SiteTabId, SiteTab> = {
+  docs: withOrder(DOCS_TAB),
+};
+
+/** 顶导只在有多个栏目时显示 */
+export const SHOW_TOP_NAV = Object.keys(SITE_TABS).length > 1;
+
+export const ALL_DOC_ITEMS: Record<string, ApiDocItem> = {};
+for (const item of [
+  ...START_GUIDES,
+  ...CLAW_GUIDES,
+  ...CLAW_SCENARIOS,
+  ...CLAW_ERROR_GUIDES,
+  ...CLAW_EVENT_GUIDES,
+  ...CLAW_ENDPOINTS,
+  ...OPENAI_GUIDES,
+  ...OPENAI_ENDPOINTS,
+]) {
+  ALL_DOC_ITEMS[item.id] = item;
+}
+
+export const DEFAULT_DOC_ID = "quickstart";
+
+/** 找到某篇文档所在的顶导、大区与分组（用于面包屑与默认展开） */
+export function locateDoc(docId: string) {
+  for (const tab of Object.values(SITE_TABS)) {
+    for (const section of tab.sections) {
+      for (const group of section.groups) {
+        if (group.items.some((i) => i.id === docId)) {
+          return { tab, section, group };
+        }
+      }
+    }
+  }
+  return null;
+}
 
 function renderParamsMarkdown(fields: ApiParamField[], prefix = ""): string[] {
   const lines: string[] = [];
@@ -70,6 +167,15 @@ export function serializeDocToMarkdown(doc: ApiDocItem): string {
         for (const block of section.codeBlocks) {
           parts.push(`**${block.label}**`, "", `\`\`\`${block.language}`, block.code, "```", "");
         }
+      }
+      if (section.afterCode) {
+        parts.push(...section.afterCode, "");
+      }
+    }
+    if (doc.nextSteps?.length) {
+      parts.push("## 下一步", "");
+      for (const step of doc.nextSteps) {
+        parts.push(`- ${step.title}：${step.description}`);
       }
     }
     return parts.join("\n").trim();

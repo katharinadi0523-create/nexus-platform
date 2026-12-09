@@ -1,6 +1,7 @@
-import type { ApiDocItem, ApiEndpointDoc, ApiGuideDoc, ApiNavGroup, ApiParamField, ApiProtocolBundle, HttpMethod } from "./types";
+import type { ApiEndpointDoc, ApiGuideDoc, ApiNavGroup, ApiParamField, HttpMethod } from "./types";
+import { EXAMPLE_HOST } from "./example-values";
 
-const BASE_HOST = "http://agentfoundry.api.example";
+const BASE_HOST = EXAMPLE_HOST;
 const OPENAI_PREFIX = "/appforge/openapi/agentickit/openai/v1";
 
 const OPENAI_HEADERS: ApiParamField[] = [
@@ -40,19 +41,18 @@ function makeRestCode(
   const curl = bodyObj
     ? `curl --request ${method} \\
   --url "${url}" \\
-  --header "Authorization: Bearer $CLAW_API_KEY" \\
+  --header "Authorization: Bearer YOUR_API_KEY" \\
   --header "Content-Type: application/json" \\
   --data '${jsonBody}'`
     : `curl --request ${method} \\
   --url "${url}" \\
-  --header "Authorization: Bearer $CLAW_API_KEY"`;
+  --header "Authorization: Bearer YOUR_API_KEY"`;
 
-  const wrapPython = (snippet: string) => `import os
-from openai import OpenAI
+  const wrapPython = (snippet: string) => `from openai import OpenAI
 
 client = OpenAI(
     base_url="${BASE_HOST}${OPENAI_PREFIX}",
-    api_key=os.environ["CLAW_API_KEY"],
+    api_key="YOUR_API_KEY",
 )
 
 ${snippet}`;
@@ -61,7 +61,7 @@ ${snippet}`;
 
 const client = new OpenAI({
   baseURL: "${BASE_HOST}${OPENAI_PREFIX}",
-  apiKey: process.env.CLAW_API_KEY,
+  apiKey: "YOUR_API_KEY",
 });
 
 ${snippet}`;
@@ -78,80 +78,16 @@ const guides: ApiGuideDoc[] = [
     kind: "guide",
     id: "openai-quickstart",
     protocol: "openai-compat",
-    groupId: "guide",
-    groupTitle: "接入指南",
-    title: "快速开始",
-    summary: "通过标准 RESTful 路径与 snake_case 协议，使用 OpenAI 官方 Python / TypeScript / Go SDK 或 LangChain 直接调用已发布 Claw 智能体。",
-    badge: "OpenAI Responses 兼容",
+    groupId: "claw-guides",
+    groupTitle: "Claw",
+    title: "用 OpenAI SDK 接入",
+    summary: "已经在用 OpenAI SDK 的项目，只改 base_url 和 api_key，就能调用已发布的 Claw。",
     sections: [
       {
         id: "overview",
-        title: "概述",
+        title: "什么时候用",
         paragraphs: [
-          "什么是 OpenAI Responses 兼容接口：平台提供兼容 OpenAI Responses API 的标准 HTTP 接口层。只需将现有 OpenAI SDK 的 base_url 指向平台网关地址，并传入项目 API Key，即可零代码改造调用已发布的 Claw 智能体。",
-        ],
-        bullets: [
-          {
-            title: "适用对象",
-            detail: "已基于 OpenAI SDK、LangChain 或 LlamaIndex 开发应用，希望快速切换或复用平台智能体能力的研发团队。",
-          },
-          {
-            title: "有状态多轮会话",
-            detail: "通过 conversation 或 previous_response_id 在服务端自动维持上下文历史，无需每次请求重复回传全量对话。",
-          },
-          {
-            title: "与原生 API 的关系",
-            detail: "与 Claw 原生 API 共享同一套智能体运行时与 API Key 鉴权体系；追求原生控制粒度和丰富字段时优先选择 Claw 原生 API，快速对接现有生态时优先选择 OpenAI 兼容层。",
-          },
-        ],
-      },
-      {
-        id: "call-flow",
-        title: "调用流程",
-        paragraphs: ["完成凭证准备后，按以下步骤即可通过 OpenAI SDK 发起调用。"],
-        flowSteps: [
-          {
-            step: "1",
-            title: "发布 Claw 智能体",
-            description: "在应用开发工作台创建并发布 Claw 智能体，获取对应 ID 作为 OpenAI 请求中的 model 参数。",
-            action: { label: "前往 Claw 管理", href: "/claw-hub-next", external: true },
-          },
-          {
-            step: "2",
-            title: "配置 API Key",
-            description: "在控制台创建项目 API Key，作为 OpenAI SDK 初始化时的 api_key 参数。",
-            action: { label: "前往 API Key 管理", href: "/api-key", external: true },
-          },
-          {
-            step: "3",
-            title: "选择接口与调试",
-            description: "按 OpenAI Responses 规范查看对话、会话与文件接口，并直接在右侧在线调试。",
-            action: { label: "查看对话接口 (Responses)", docId: "openai-create-response" },
-          },
-          {
-            step: "4",
-            title: "携带凭证调用",
-            description: "将网关地址设置为 base_url，并在 Authorization 请求头携带 Bearer API Key（支持通过 user 隔离终端用户）。",
-            action: { label: "查看公共请求头", docId: "openai-common-headers" },
-          },
-        ],
-      },
-      {
-        id: "auth-guide",
-        title: "鉴权说明",
-        bullets: [
-          {
-            title: "授权方式与鉴权头",
-            detail: "使用 API Key 鉴权：Authorization: Bearer {API_KEY}。使用官方 SDK 时，api_key 参数会自动注入到该请求头。",
-          },
-          {
-            title: "空间与能力范围",
-            detail: "每个 API Key 绑定所属工作空间，仅可访问该空间内已发布的 Claw 智能体。",
-          },
-          {
-            title: "多用户上下文隔离",
-            detail: "传入请求体 user 字段或 X-End-User-ID 请求头，即可隔离不同终端用户的会话历史、文件与长期记忆。",
-          },
+          "平台提供兼容 OpenAI Responses API 的接口。已有代码基于 OpenAI SDK 时，用它迁移成本最低；新项目、或需要追问恢复、产物管理等完整能力时，建议直接使用 Claw API。两者共用同一套智能体和 API Key。",
         ],
       },
       {
@@ -164,31 +100,31 @@ const guides: ApiGuideDoc[] = [
             {
               label: "OpenAI SDK base_url",
               value: "http://agentfoundry.api.example/appforge/openapi/agentickit/openai/v1",
-              note: "直接配置为 OpenAI SDK 的 base_url；如部署在独立命名空间，在路径前拼接 /{namespace}",
+              note: "配置为 OpenAI SDK 的 base_url；示例域名为占位，以「API Key 管理」页展示的服务地址为准",
             },
           ],
         },
       },
       {
         id: "sdk-example",
-        title: "场景实战指南：用 OpenAI SDK 接入「财报风险分析助手」",
+        title: "完整示例：上传合同、流式审查、下载审查意见",
         paragraphs: [
-          "下面以企业业务接入「财报风险分析助手」为例，展示如何直接使用 OpenAI 官方 Python SDK 完成会话创建、附件上传、流式分析与产物文件下载：",
+          "使用 OpenAI 官方 Python SDK（需支持 Conversations API 的版本）：",
         ],
         codeBlocks: [
           {
-            label: "Python（openai >= 1.x · 完整场景）",
+            label: "Python",
             language: "python",
             code: `from openai import OpenAI
 
 client = OpenAI(
     base_url="${BASE_HOST}${OPENAI_PREFIX}",
-    api_key="<YOUR_PROJECT_API_KEY>",
+    api_key="YOUR_API_KEY",
 )
 
-# 1. 上传待分析财报 PDF，换取 file_id
+# 1. 上传待审查的合同，换取 file_id
 uploaded = client.files.create(
-    file=open("./2026-Q3-report.pdf", "rb"),
+    file=open("./采购合同.docx", "rb"),
     purpose="user_data",
 )
 
@@ -205,7 +141,7 @@ with client.responses.stream(
         {
             "role": "user",
             "content": [
-                {"type": "input_text", "text": "请分析这份财报的核心风险点并生成 PDF 报告"},
+                {"type": "input_text", "text": "请审查这份合同的风险条款并生成审查意见 PDF"},
                 {"type": "input_file", "file_id": uploaded.id},
             ],
         }
@@ -215,13 +151,13 @@ with client.responses.stream(
         if event.type == "response.output_text.delta":
             print(event.delta, end="", flush=True)
         elif event.type == "response.output_text.annotation.added":
-            # 捕获智能体生成的产物 file_id
-            artifact_file_id = getattr(event.annotation, "file_id", None)
+            # 智能体生成的产物：annotation 是 dict
+            artifact_file_id = event.annotation.get("file_id")
 
 # 4. 下载智能体生成的分析报告
 if artifact_file_id:
     content = client.files.content(artifact_file_id)
-    content.write_to_file("./risk-report.pdf")`,
+    content.write_to_file("./review-report.pdf")`,
           },
         ],
       },
@@ -262,43 +198,11 @@ if artifact_file_id:
   },
   {
     kind: "guide",
-    id: "openai-common-headers",
-    protocol: "openai-compat",
-    groupId: "guide",
-    groupTitle: "接入指南",
-    title: "公共请求头",
-    summary: "说明 OpenAI Responses 兼容层的统一鉴权请求头规范，以及终端用户上下文透传优先级。",
-    sections: [
-      {
-        id: "headers",
-        title: "公共请求头规范",
-        paragraphs: [
-          "OpenAI 兼容接口通过平台网关统一校验 API Key 合法性。当使用 OpenAI 官方 SDK 时，传入的 api_key 会自动作为 Bearer Token 写入 Authorization 请求头。",
-        ],
-        table: {
-          headers: ["Header", "必填", "说明"],
-          rows: [
-            ["Authorization", "是", "Bearer <API_KEY>，由控制台「API Key 管理」签发。"],
-            ["Content-Type", "是", "JSON 请求体固定为 application/json（文件上传接口为 multipart/form-data）。"],
-            ["X-End-User-ID", "否", "外部终端用户标识（≤128 字符）；若请求体同时传入 user 字段，则以请求体中的 user 优先。"],
-          ],
-        },
-        callout: {
-          tone: "info",
-          title: "多终端用户隔离",
-          content:
-            "当同一项目 API Key 服务多个外部用户时，请传递请求体 user 字段或 X-End-User-ID 请求头，以确保不同用户的会话、文件与记忆互相隔离。",
-        },
-      },
-    ],
-  },
-  {
-    kind: "guide",
     id: "openai-response-format",
     protocol: "openai-compat",
-    groupId: "guide",
-    groupTitle: "接入指南",
-    title: "统一响应格式",
+    groupId: "openai-spec",
+    groupTitle: "OpenAI 兼容接口",
+    title: "响应与事件",
     summary: "说明 OpenAI Responses 兼容层的非流式 JSON 响应结构、语义化 SSE 流式事件列表及错误体规范。",
     sections: [
       {
@@ -323,7 +227,7 @@ if artifact_file_id:
       "type": "message",
       "role": "assistant",
       "status": "completed",
-      "content": [{ "type": "output_text", "text": "已完成财报核心风险分析..." }]
+      "content": [{ "type": "output_text", "text": "已完成合同风险条款审查..." }]
     }
   ],
   "usage": { "input_tokens": 120, "output_tokens": 350, "total_tokens": 470 }
@@ -379,8 +283,8 @@ if artifact_file_id:
     kind: "guide",
     id: "openai-error-codes",
     protocol: "openai-compat",
-    groupId: "guide",
-    groupTitle: "接入指南",
+    groupId: "openai-spec",
+    groupTitle: "OpenAI 兼容接口",
     title: "错误码",
     summary: "说明 OpenAI Responses 兼容层的标准错误响应体结构，以及常见 HTTP 状态码与错误类型。",
     sections: [
@@ -411,7 +315,7 @@ if artifact_file_id:
             ["401", "authentication_error", "API Key 缺失、无效或已过期"],
             ["403", "permission_denied", "API Key 无权访问目标 Agent、会话或文件"],
             ["404", "not_found_error", "Agent / Conversation / Response / File 不存在或未发布"],
-            ["409", "conflict_error", "同一会话已有运行中的任务（SessionBusy）或存储卷不可用"],
+            ["409", "conflict_error", "同一会话已有运行中的任务，或智能体文件空间暂不可用"],
             ["429", "rate_limit_error", "触发网关或模型调用限流"],
             ["500", "server_error", "服务端内部异常"],
             ["503", "service_unavailable", "底层存储、沙箱或事件流依赖暂不可用"],
@@ -431,7 +335,7 @@ const endpoints: ApiEndpointDoc[] = [
     id: "openai-list-models",
     protocol: "openai-compat",
     groupId: "models",
-    groupTitle: "Models（Agent 发现）",
+    groupTitle: "Models（智能体发现）",
     title: "列出已发布 Agent（Models）",
     actionName: "GET /v1/models",
     method: "GET",
@@ -483,7 +387,7 @@ console.log(models.data);`,
     id: "openai-get-model",
     protocol: "openai-compat",
     groupId: "models",
-    groupTitle: "Models（Agent 发现）",
+    groupTitle: "Models（智能体发现）",
     title: "获取单个 Agent 元信息",
     actionName: "GET /v1/models/{model}",
     method: "GET",
@@ -560,7 +464,7 @@ console.log(model);`,
           {
             role: "user",
             content: [
-              { type: "input_text", text: "请分析这份财报的核心风险点" },
+              { type: "input_text", text: "请审查这份合同的风险条款" },
               { type: "input_file", file_id: "file_01def" },
             ],
           },
@@ -592,14 +496,14 @@ console.log(model);`,
         conversation: "session_01xyz",
         user: "ext_user_1001",
         stream: true,
-        input: "请帮我分析这份财报的核心风险点",
+        input: "请帮我审查这份合同的风险条款",
       },
       {
         python: `with client.responses.stream(
     model="agent_01abc",
     conversation="session_01xyz",
     user="ext_user_1001",
-    input="请帮我分析这份财报的核心风险点",
+    input="请帮我审查这份合同的风险条款",
 ) as stream:
     for event in stream:
         if event.type == "response.output_text.delta":
@@ -609,7 +513,7 @@ console.log(model);`,
   conversation: "session_01xyz",
   user: "ext_user_1001",
   stream: true,
-  input: "请帮我分析这份财报的核心风险点",
+  input: "请帮我审查这份合同的风险条款",
 });
 
 for await (const event of stream) {
@@ -641,9 +545,9 @@ for await (const event of stream) {
                 content: [
                   {
                     type: "output_text",
-                    text: "根据 2026 年 Q3 财报，核心风险点如下：...",
+                    text: "这份采购合同的主要风险条款如下：...",
                     annotations: [
-                      { type: "container_file_citation", file_id: "artifact_01pqr", filename: "财报风险分析.pdf" },
+                      { type: "container_file_citation", file_id: "artifact_01pqr", filename: "合同审查意见.pdf" },
                     ],
                   },
                 ],
@@ -660,8 +564,8 @@ for await (const event of stream) {
     ],
     sseMockFrames: [
       { id: "1", event: "response.created", delayMs: 220, data: { type: "response.created", response: { id: "agent_run_01uvw", status: "in_progress" } } },
-      { id: "2", event: "response.output_text.delta", delayMs: 360, data: { type: "response.output_text.delta", delta: "根据 2026 年 Q3 财报，核心风险点如下：\n" } },
-      { id: "3", event: "response.output_text.delta", delayMs: 360, data: { type: "response.output_text.delta", delta: "1. 应收账款周转天数同比增加；2. 经营现金流承压。" } },
+      { id: "2", event: "response.output_text.delta", delayMs: 360, data: { type: "response.output_text.delta", delta: "这份采购合同的主要风险条款如下：\n" } },
+      { id: "3", event: "response.output_text.delta", delayMs: 360, data: { type: "response.output_text.delta", delta: "1. 违约金无上限；2. 验收期限过短。" } },
       { id: "4", event: "response.completed", delayMs: 300, data: { type: "response.completed", response: { id: "agent_run_01uvw", status: "completed", usage: { total_tokens: 2460 } } } },
     ],
   },
@@ -760,7 +664,7 @@ console.log(cancelled.status);`,
     requestBody: [
       { name: "metadata", type: "object", required: "optional", description: "可选传入 agent_id、name 等元数据。" },
     ],
-    requestBodyExample: JSON.stringify({ metadata: { agent_id: "agent_01abc", name: "2026 Q3 财报分析" } }, null, 2),
+    requestBodyExample: JSON.stringify({ metadata: { agent_id: "agent_01abc", name: "采购合同审查" } }, null, 2),
     responseFields: [
       { name: "id", type: "string", required: "required", description: "sessionID。" },
       { name: "object", type: "string", required: "required", description: "conversation。" },
@@ -909,7 +813,7 @@ console.log(items.data);`,
     path: "/v1/files",
     fullPath: `${OPENAI_PREFIX}/files`,
     summary: "标准 multipart/form-data 文件上传（purpose=\"user_data\"，可选 agent_id）。",
-    description: "对应 UploadAgentFile。优先读取 Header X-Agent-ID 或表单字段 agent_id 直写目标存储卷；未传时写入项目默认存储卷并在调用 /v1/responses 时自动关联。",
+    description: "上传文件，返回 file_id。建议通过表单字段 agent_id（或请求头 X-Agent-ID）指定目标智能体；未指定时，在调用 /v1/responses 时自动关联。",
     isMultipart: true,
     headers: OPENAI_HEADERS,
     requestBody: [
@@ -926,19 +830,18 @@ console.log(items.data);`,
     errorCodes: [{ httpStatus: 400, code: "InvalidParameter", scenario: "文件大小超限或格式非法" }],
     codeExamples: {
       curl: `curl -X POST "${BASE_HOST}${OPENAI_PREFIX}/files" \\
-  -H "Authorization: Bearer $CLAW_API_KEY" \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
   -F "purpose=user_data" \\
   -F "agent_id=agent_01abc" \\
-  -F "file=@./2026-Q3-report.pdf"`,
-      python: `import os
-from openai import OpenAI
+  -F "file=@./采购合同.docx"`,
+      python: `from openai import OpenAI
 
 client = OpenAI(
     base_url="${BASE_HOST}${OPENAI_PREFIX}",
-    api_key=os.environ["CLAW_API_KEY"],
+    api_key="YOUR_API_KEY",
 )
 
-with open("./2026-Q3-report.pdf", "rb") as f:
+with open("./采购合同.docx", "rb") as f:
     uploaded = client.files.create(file=f, purpose="user_data")
 print(uploaded.id)`,
       typescript: `import fs from "node:fs";
@@ -946,11 +849,11 @@ import OpenAI from "openai";
 
 const client = new OpenAI({
   baseURL: "${BASE_HOST}${OPENAI_PREFIX}",
-  apiKey: process.env.CLAW_API_KEY,
+  apiKey: "YOUR_API_KEY",
 });
 
 const uploaded = await client.files.create({
-  file: fs.createReadStream("./2026-Q3-report.pdf"),
+  file: fs.createReadStream("./采购合同.docx"),
   purpose: "user_data",
 });
 console.log(uploaded.id);`,
@@ -961,7 +864,7 @@ console.log(uploaded.id);`,
         label: "200 OK",
         contentType: "application/json",
         body: JSON.stringify(
-          { id: "file_01def", object: "file", bytes: 1048576, created_at: 1796696940, filename: "2026-Q3-report.pdf", purpose: "user_data" },
+          { id: "file_01def", object: "file", bytes: 327680, created_at: 1796696940, filename: "采购合同.docx", purpose: "user_data" },
           null,
           2
         ),
@@ -1000,7 +903,7 @@ console.log(meta.filename, meta.bytes);`,
         status: 200,
         label: "200 OK",
         contentType: "application/json",
-        body: JSON.stringify({ id: "artifact_01pqr", object: "file", bytes: 102400, filename: "财报风险分析.pdf" }, null, 2),
+        body: JSON.stringify({ id: "artifact_01pqr", object: "file", bytes: 102400, filename: "合同审查意见.pdf" }, null, 2),
       },
     ],
   },
@@ -1023,7 +926,7 @@ console.log(meta.filename, meta.bytes);`,
     errorCodes: [{ httpStatus: 404, code: "FileNotFound", scenario: "文件不存在" }],
     codeExamples: makeRestCode("GET", "/v1/files/artifact_01pqr/content", undefined, {
       python: `content = client.files.content("artifact_01pqr")
-content.write_to_file("./risk-report.pdf")`,
+content.write_to_file("./review-report.pdf")`,
       typescript: `const res = await client.files.content("artifact_01pqr");
 const buffer = Buffer.from(await res.arrayBuffer());
 console.log("downloaded bytes:", buffer.length);`,
@@ -1076,14 +979,15 @@ console.log(res.deleted);`,
 
 const groups: ApiNavGroup[] = [
   {
-    id: "guide",
-    title: "接入指南",
-    items: guides.map((g) => ({ id: g.id, title: g.title, kind: "guide" })),
+    id: "openai-spec",
+    title: "说明",
+    items: guides
+      .filter((g) => g.groupId === "openai-spec")
+      .map((g) => ({ id: g.id, title: g.title, kind: "guide" as const })),
   },
   {
     id: "models",
     title: "Models",
-    badge: "2",
     items: endpoints.filter((e) => e.groupId === "models").map((e) => ({
       id: e.id,
       title: e.title,
@@ -1095,7 +999,6 @@ const groups: ApiNavGroup[] = [
   {
     id: "responses",
     title: "Responses",
-    badge: "3",
     items: endpoints.filter((e) => e.groupId === "responses").map((e) => ({
       id: e.id,
       title: e.title,
@@ -1108,7 +1011,6 @@ const groups: ApiNavGroup[] = [
   {
     id: "conversations",
     title: "Conversations",
-    badge: "4",
     items: endpoints.filter((e) => e.groupId === "conversations").map((e) => ({
       id: e.id,
       title: e.title,
@@ -1120,7 +1022,6 @@ const groups: ApiNavGroup[] = [
   {
     id: "files",
     title: "Files",
-    badge: "4",
     items: endpoints.filter((e) => e.groupId === "files").map((e) => ({
       id: e.id,
       title: e.title,
@@ -1131,18 +1032,6 @@ const groups: ApiNavGroup[] = [
   },
 ];
 
-const items: Record<string, ApiDocItem> = {};
-for (const g of guides) items[g.id] = g;
-for (const e of endpoints) items[e.id] = e;
-
-export const OPENAI_COMPAT_BUNDLE: ApiProtocolBundle = {
-  id: "openai-compat",
-  label: "OpenAI Responses 兼容层",
-  shortLabel: "OpenAI 兼容",
-  version: "Responses v1",
-  baseUrlPlaceholder: BASE_HOST,
-  pathPrefix: OPENAI_PREFIX,
-  groups,
-  items,
-  orderedIds: groups.flatMap((g) => g.items.map((item) => item.id)),
-};
+export const OPENAI_ENDPOINTS = endpoints;
+export const OPENAI_GUIDES = guides;
+export const OPENAI_GROUPS = groups;

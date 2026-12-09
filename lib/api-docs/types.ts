@@ -99,7 +99,7 @@ export interface GuideFlowStep {
 
 export interface GuideEndpointSummary {
   formula: string;
-  copyValue: string;
+  copyValue?: string;
   items: Array<{
     label: string;
     value: string;
@@ -110,6 +110,8 @@ export interface GuideEndpointSummary {
 export interface GuideSection {
   id: string;
   title: string;
+  /** 3 = 小节（h3），不进入顶部锚点条 */
+  level?: 2 | 3;
   paragraphs?: string[];
   callout?: {
     tone: "info" | "warning" | "tip";
@@ -133,6 +135,8 @@ export interface GuideSection {
     language: "bash" | "python" | "typescript" | "json" | "text";
     code: string;
   }>;
+  /** 紧跟在代码块后的说明，例如“预期结果”“下一步要用的值从哪里取” */
+  afterCode?: string[];
 }
 
 export interface ApiGuideDoc {
@@ -145,6 +149,11 @@ export interface ApiGuideDoc {
   summary: string;
   badge?: string;
   sections: GuideSection[];
+  nextSteps?: Array<{
+    docId: string;
+    title: string;
+    description: string;
+  }>;
 }
 
 export type ApiDocItem = ApiEndpointDoc | ApiGuideDoc;
@@ -172,5 +181,26 @@ export interface ApiProtocolBundle {
   pathPrefix: string;
   groups: ApiNavGroup[];
   items: Record<string, ApiDocItem>;
+  orderedIds: string[];
+}
+
+/** 目前只有一个；顶导位保留，后续出现多个时顶栏才显示 */
+export type SiteTabId = "docs";
+
+/** 左导中的一个大区：公共区（无模块）或某个产品模块（如 Claw） */
+export interface SiteNavSection {
+  id: string;
+  title: string;
+  /** 产品模块会带图标与竖线缩进；公共区不带 */
+  isModule?: boolean;
+  /** api：分界线以下的纯接口区 */
+  zone?: "docs" | "api";
+  groups: ApiNavGroup[];
+}
+
+export interface SiteTab {
+  id: SiteTabId;
+  label: string;
+  sections: SiteNavSection[];
   orderedIds: string[];
 }

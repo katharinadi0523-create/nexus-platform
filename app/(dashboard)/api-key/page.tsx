@@ -322,13 +322,13 @@ export default function ApiKeyPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">API Key管理</h1>
           <a
-            href="/api-docs"
+            href="/api-docs?doc=quickstart"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-[#dfe2eb] bg-white px-3 text-sm font-medium text-[#184ff2] transition-colors hover:border-[#184ff2]/40 hover:bg-[#edf5ff]"
           >
             <BookOpenText className="h-4 w-4" />
-            <span>查看 Claw API 文档</span>
+            <span>查看开发者资源</span>
           </a>
         </div>
         

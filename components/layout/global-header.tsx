@@ -101,7 +101,7 @@ export function GlobalHeader() {
             className="inline-flex h-[30px] items-center gap-1.5 rounded-[4px] border border-[#d4e2fc] bg-[#edf5ff] px-2.5 text-[13px] font-medium whitespace-nowrap text-[#184ff2] transition-colors hover:bg-[#dcebff]"
           >
             <BookOpenText className="size-3.5 shrink-0" />
-            <span>API 文档</span>
+            <span>开发者资源</span>
           </a>
 
           <Popover>
@@ -118,7 +118,7 @@ export function GlobalHeader() {
               <div className="space-y-2">
                 <div className="font-semibold text-[#0f131f]">帮助与支持</div>
                 <p className="text-xs leading-5 text-[#646c85]">
-                  可通过顶部「API 文档」进入接口参考与在线调试，或在「API Key 管理」中创建调用凭证。
+                  可通过顶部「开发者资源」查看接入指南与 API 参考，或在「API Key 管理」中创建调用凭证。
                 </p>
                 <div className="flex flex-col gap-1 border-t border-[#ebeef5] pt-2 text-xs">
                   <Link
@@ -164,10 +164,10 @@ export function GlobalHeader() {
                   className="block rounded-[4px] border border-[#ebeef5] bg-[#fafbfd] p-2.5 transition-colors hover:border-[#c3c7d4]"
                 >
                   <div className="text-xs font-medium text-[#0f131f]">
-                    Claw API 文档与在线调试已上线
+                    开发者资源已上线
                   </div>
                   <div className="mt-1 text-[11px] leading-4 text-[#646c85]">
-                    涵盖智能体发现、对话与运行、会话历史与文件产物接口，并支持 OpenAI Responses 协议兼容。
+                    提供快速开始、Claw 开发指南与完整 API 参考，替代原 PDF 接口说明。
                   </div>
                 </a>
               </div>

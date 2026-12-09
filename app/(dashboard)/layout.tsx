@@ -197,7 +197,7 @@ const menuGroups: MenuGroup[] = [
       },
       {
         key: "ApiDocs",
-        label: "API 文档",
+        label: "开发者资源",
         icon: BookOpenText,
         href: "/api-docs",
         external: true,

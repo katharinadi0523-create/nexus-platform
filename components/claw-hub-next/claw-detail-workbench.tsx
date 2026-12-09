@@ -1955,14 +1955,15 @@ export function ClawDetailWorkbench({
                         />
                         <CircleHelp className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
                       </div>
-                      <button
-                        type="button"
-                        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-400 transition-colors hover:text-blue-600"
-                        onClick={() => toast.info("调用说明入口即将接入。")}
+                      <a
+                        href="/api-docs?doc=ChatAgent"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-blue-600"
                       >
                         调用说明
                         <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
+                      </a>
                     </div>
 
                     <div className="flex items-center justify-between gap-3">

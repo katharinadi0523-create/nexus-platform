@@ -1,39 +1,44 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BookOpenText,
   Bot,
   Check,
   ChevronDown,
   ChevronRight,
   Copy,
-  Database,
   ExternalLink,
   FileText,
   Info,
   KeyRound,
-  LayoutDashboard,
   Lightbulb,
   Search,
   Sparkles,
-  Terminal,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { API_PROTOCOL_BUNDLES, serializeDocToMarkdown } from "@/lib/api-docs";
-import type { ApiEndpointDoc, ApiProtocolId, HttpMethod } from "@/lib/api-docs/types";
+import {
+  ALL_DOC_ITEMS,
+  DEFAULT_DOC_ID,
+  DOCS_VERSION,
+  SHOW_TOP_NAV,
+  SITE_TABS,
+  locateDoc,
+  serializeDocToMarkdown,
+} from "@/lib/api-docs";
+import { EXAMPLE_HOST } from "@/lib/api-docs/example-values";
+import type { HttpMethod, SiteNavSection, SiteTabId } from "@/lib/api-docs/types";
 import { ApiCodePanel, type CodeLanguage } from "./api-code-panel";
 import { ApiGuideRenderer } from "./api-guide-renderer";
 import { ApiParamTree } from "./api-param-tree";
 import { cn } from "@/lib/utils";
 
 const STORAGE_LANG_KEY = "nexus_api_docs_code_lang";
+const API_KEY_PAGE = "/api-key";
 
 function MethodBadge({ method }: { method: HttpMethod }) {
   const styles =
@@ -56,43 +61,58 @@ function MethodBadge({ method }: { method: HttpMethod }) {
   );
 }
 
+function filterSections(sections: SiteNavSection[], q: string): SiteNavSection[] {
+  if (!q) return sections;
+  return sections
+    .map((section) => ({
+      ...section,
+      groups: section.groups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => {
+            const doc = ALL_DOC_ITEMS[item.id];
+            const haystack = [
+              item.title,
+              item.shortLabel ?? "",
+              doc?.summary ?? "",
+              doc?.kind === "endpoint" ? `${doc.path} ${doc.actionName}` : "",
+              section.title,
+              group.title,
+            ]
+              .join(" ")
+              .toLowerCase();
+            return haystack.includes(q);
+          }),
+        }))
+        .filter((group) => group.items.length > 0),
+    }))
+    .filter((section) => section.groups.length > 0);
+}
+
 export function ApiDocsWorkbench() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const initialProtocolParam = searchParams.get("protocol");
-  const initialProtocol: ApiProtocolId =
-    initialProtocolParam === "openai-compat" ? "openai-compat" : "claw-v1";
   const initialDocParam = searchParams.get("doc") ?? "";
 
-  const [protocol, setProtocol] = useState<ApiProtocolId>(initialProtocol);
-  const bundle = API_PROTOCOL_BUNDLES[protocol];
-
-  const [activeDocId, setActiveDocId] = useState<string>(() => {
-    if (initialDocParam && API_PROTOCOL_BUNDLES[initialProtocol].items[initialDocParam]) {
-      return initialDocParam;
-    }
-    return API_PROTOCOL_BUNDLES[initialProtocol].orderedIds[0];
-  });
-
+  const [activeDocId, setActiveDocId] = useState<string>(() =>
+    initialDocParam && ALL_DOC_ITEMS[initialDocParam] ? initialDocParam : DEFAULT_DOC_ID
+  );
   const [searchQuery, setSearchQuery] = useState("");
-  const [baseUrl, setBaseUrl] = useState(bundle.baseUrlPlaceholder);
-  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({
-    claw: true,
-    kb: false,
-  });
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [language, setLanguage] = useState<CodeLanguage>("curl");
-  const [codePanelMode, setCodePanelMode] = useState<"examples" | "try-it">("examples");
   const [activeSectionId, setActiveSectionId] = useState<string>("");
-  const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const rightPaneRef = useRef<HTMLDivElement>(null);
   const activeNavRef = useRef<HTMLButtonElement>(null);
 
-  // Persist language choice in localStorage
+  const activeDoc = ALL_DOC_ITEMS[activeDocId] ?? ALL_DOC_ITEMS[DEFAULT_DOC_ID];
+  const location = locateDoc(activeDoc.id);
+  const activeTabId: SiteTabId = location?.tab.id ?? "docs";
+  const activeTab = SITE_TABS[activeTabId];
+
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_LANG_KEY) as CodeLanguage | null;
@@ -113,30 +133,37 @@ export function ApiDocsWorkbench() {
     }
   };
 
-  // Sync URL query params cleanly
+  /** 支持 "docId#章节" 形式，跳到合并文档中的某一节 */
   const selectDoc = useCallback(
-    (nextProtocol: ApiProtocolId, nextDocId: string) => {
-      setProtocol(nextProtocol);
+    (target: string) => {
+      const [nextDocId, anchor] = target.split("#");
+      if (!ALL_DOC_ITEMS[nextDocId]) return;
       setActiveDocId(nextDocId);
-      setCodePanelMode("examples");
       const params = new URLSearchParams();
-      params.set("protocol", nextProtocol);
       params.set("doc", nextDocId);
-      router.replace(`/api-docs?${params.toString()}`, { scroll: false });
-      rightPaneRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      router.replace(`/api-docs?${params.toString()}${anchor ? `#${anchor}` : ""}`, { scroll: false });
+      if (anchor) {
+        window.setTimeout(() => {
+          document.getElementById(`guide-${anchor}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 80);
+      } else {
+        rightPaneRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      }
     },
     [router]
   );
 
-  const handleSwitchProtocol = (nextProtocol: ApiProtocolId) => {
-    if (nextProtocol === protocol) return;
-    const nextBundle = API_PROTOCOL_BUNDLES[nextProtocol];
-    selectDoc(nextProtocol, nextBundle.orderedIds[0]);
-  };
+  // 首次打开带 #章节 的链接时定位
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (anchor) {
+      window.setTimeout(() => {
+        document.getElementById(`guide-${anchor}`)?.scrollIntoView({ block: "start" });
+      }, 150);
+    }
+  }, []);
 
-  const activeDoc = bundle.items[activeDocId] ?? bundle.items[bundle.orderedIds[0]];
 
-  // Keyboard shortcut Cmd/Ctrl+K or '/' to focus search
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -157,61 +184,36 @@ export function ApiDocsWorkbench() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Scroll active left nav item into view
   useEffect(() => {
     activeNavRef.current?.scrollIntoView({ block: "nearest" });
-  }, [activeDocId, protocol]);
+  }, [activeDocId]);
 
-  // Filtered groups based on search query
-  const filteredGroups = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return bundle.groups;
-
-    return bundle.groups
-      .map((group) => ({
-        ...group,
-        items: group.items.filter((item) => {
-          const doc = bundle.items[item.id];
-          const haystack = [
-            item.title,
-            item.shortLabel ?? "",
-            doc?.summary ?? "",
-            doc?.kind === "endpoint" ? doc.path : "",
-          ]
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(q);
-        }),
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [bundle, searchQuery]);
-
-  const guideGroup = filteredGroups.find((g) => g.id === "guide") ?? null;
-  const clawGroups = filteredGroups.filter((g) => g.id !== "guide");
-  const clawEndpointCount = useMemo(
-    () =>
-      bundle.groups
-        .filter((g) => g.id !== "guide")
-        .reduce((acc, g) => acc + g.items.length, 0),
-    [bundle.groups]
-  );
   const trimmedSearch = searchQuery.trim().toLowerCase();
-  const showKbModule =
-    !trimmedSearch || "知识库 knowledge kb 待补充".includes(trimmedSearch);
-  const isClawModuleExpanded =
-    trimmedSearch.length > 0 || (expandedModules.claw ?? true);
-  const isKbModuleExpanded = Boolean(expandedModules.kb);
 
-  // Section anchors for current doc (used in sticky top bar + Scroll-Spy)
+  /** 无搜索时只展示当前顶导的目录；有搜索时两个顶导一起搜 */
+  const navBlocks = useMemo(() => {
+    if (!trimmedSearch) {
+      return [{ tabId: activeTab.id, tabLabel: "", sections: activeTab.sections }];
+    }
+    return (Object.values(SITE_TABS))
+      .map((tab) => ({
+        tabId: tab.id,
+        tabLabel: SHOW_TOP_NAV ? tab.label : "",
+        sections: filterSections(tab.sections, trimmedSearch),
+      }))
+      .filter((block) => block.sections.length > 0);
+  }, [activeTab, trimmedSearch]);
+
   const docSections = useMemo(() => {
     if (activeDoc.kind === "guide") {
       return activeDoc.sections.map((s) => ({
         id: s.id,
         domId: `guide-${s.id}`,
         label: s.title,
+        level: s.level ?? 2,
       }));
     }
-    const list: Array<{ id: string; domId: string; label: string }> = [
+    const list: Array<{ id: string; domId: string; label: string; level?: number }> = [
       { id: "headers", domId: "sec-headers", label: "请求头" },
     ];
     if (activeDoc.pathParams?.length) {
@@ -235,133 +237,153 @@ export function ApiDocsWorkbench() {
     const rootEl = rightPaneRef.current;
     if (!rootEl) return;
 
-    const sectionEls = Array.from(
-      rootEl.querySelectorAll<HTMLElement>("[data-doc-section]")
-    );
+    const sectionEls = Array.from(rootEl.querySelectorAll<HTMLElement>("[data-doc-section]"));
     if (sectionEls.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top
-          );
-        if (visible[0]) {
-          const secId = visible[0].target.getAttribute("data-doc-section");
-          if (secId) setActiveSectionId(secId);
-        }
-      },
-      {
-        root: rootEl,
-        rootMargin: "-64px 0px -65% 0px",
-        threshold: 0.05,
+    // 滚动高亮：取最后一个越过顶部阅读线的章节；滚到底时高亮最后一节
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = rootEl.getBoundingClientRect().top + 96;
+      let current = sectionEls[0];
+      for (const el of sectionEls) {
+        if (el.getBoundingClientRect().top <= line) current = el;
       }
-    );
-
-    sectionEls.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      if (rootEl.scrollTop + rootEl.clientHeight >= rootEl.scrollHeight - 4) {
+        current = sectionEls[sectionEls.length - 1];
+      }
+      const secId = current?.getAttribute("data-doc-section");
+      if (secId) setActiveSectionId(secId);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    rootEl.addEventListener("scroll", onScroll, { passive: true });
+    update();
+    return () => {
+      rootEl.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [activeDoc.id, docSections]);
 
   const scrollToSection = (domId: string, sectionId: string) => {
     setActiveSectionId(sectionId);
-    const el = document.getElementById(domId);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    document.getElementById(domId)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Prev / Next navigation
-  const currentIdx = bundle.orderedIds.indexOf(activeDoc.id);
-  const prevDoc =
-    currentIdx > 0 ? bundle.items[bundle.orderedIds[currentIdx - 1]] : null;
+  const currentIdx = activeTab.orderedIds.indexOf(activeDoc.id);
+  const prevDoc = currentIdx > 0 ? ALL_DOC_ITEMS[activeTab.orderedIds[currentIdx - 1]] : null;
   const nextDoc =
-    currentIdx >= 0 && currentIdx < bundle.orderedIds.length - 1
-      ? bundle.items[bundle.orderedIds[currentIdx + 1]]
+    currentIdx >= 0 && currentIdx < activeTab.orderedIds.length - 1
+      ? ALL_DOC_ITEMS[activeTab.orderedIds[currentIdx + 1]]
       : null;
+
+  const breadcrumb = [
+    SHOW_TOP_NAV ? activeTab.label : null,
+    location?.section.title,
+    location?.group.title || null,
+    activeDoc.kind === "endpoint" ? activeDoc.actionName : activeDoc.title,
+  ].filter((part, idx, arr): part is string => Boolean(part) && arr.indexOf(part) === idx);
 
   const handleCopyMarkdown = async () => {
     try {
-      const md = serializeDocToMarkdown(activeDoc);
-      await navigator.clipboard.writeText(md);
+      await navigator.clipboard.writeText(serializeDocToMarkdown(activeDoc));
       setCopiedMarkdown(true);
-      toast.success("已复制当前文档为 Markdown");
+      toast.success("已复制本页 Markdown");
       window.setTimeout(() => setCopiedMarkdown(false), 1500);
     } catch {
       toast.error("复制失败");
     }
   };
 
-  const handleCopyEndpointUrl = async (endpoint: ApiEndpointDoc) => {
-    try {
-      const normalizedBase = baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder;
-      await navigator.clipboard.writeText(
-        `${normalizedBase}${endpoint.fullPath}`
-      );
-      setCopiedEndpoint(true);
-      toast.success("已复制接口地址");
-      window.setTimeout(() => setCopiedEndpoint(false), 1400);
-    } catch {
-      toast.error("复制失败");
-    }
+
+  const renderNavItem = (item: SiteNavSection["groups"][number]["items"][number], dense?: boolean) => {
+    const isActive = activeDoc.id === item.id;
+    return (
+      <button
+        key={item.id}
+        ref={isActive ? activeNavRef : undefined}
+        type="button"
+        onClick={() => selectDoc(item.id)}
+        className={cn(
+          "relative flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-[13px] leading-[18px] transition-colors",
+          isActive
+            ? "bg-[#edf5ff] font-medium text-[#184ff2]"
+            : "font-normal text-[#292f42] hover:bg-[#f0f3fa] hover:text-[#0f131f]"
+        )}
+      >
+        {isActive ? (
+          <span className="absolute top-1.5 bottom-1.5 left-0 w-[2.5px] rounded-full bg-[#184ff2]" />
+        ) : null}
+        {item.method ? (
+          <MethodBadge method={item.method} />
+        ) : dense ? null : (
+          <FileText className={cn("size-3.5 shrink-0", isActive ? "text-[#184ff2]" : "text-[#86909c]")} />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate">{item.shortLabel ?? item.title}</div>
+          {item.shortLabel && item.shortLabel !== item.title ? (
+            <div className="truncate text-[11px] text-[#646c85]">{item.title}</div>
+          ) : null}
+        </div>
+        {item.isStreaming ? (
+          <span
+            title="支持 SSE 流式输出"
+            className="shrink-0 rounded bg-[#eefaf3] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#009a29]"
+          >
+            SSE
+          </span>
+        ) : null}
+      </button>
+    );
   };
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white">
-      {/* 独立文档站顶部导航 */}
+      {/* 顶栏 */}
       <header className="flex h-[56px] shrink-0 items-center justify-between gap-4 border-b border-[#dfe2eb] bg-white px-5">
-        <div className="flex h-full min-w-0 items-center gap-5">
-          <Link
-            href="/claw-hub-next"
+        <div className="flex h-full min-w-0 items-center gap-6">
+          <button
+            type="button"
+            onClick={() => selectDoc(DEFAULT_DOC_ID)}
             className="flex shrink-0 items-center gap-2"
-            title="返回 Agent Foundry 应用开发平台"
+            title="开发者资源首页"
           >
-            <img
-              src="/icons/cecloud-ue-logo.svg"
-              alt="中国电子云"
-              className="h-[18px] w-[123px] shrink-0"
-            />
+            <img src="/icons/cecloud-ue-logo.svg" alt="中国电子云" className="h-[18px] w-[123px] shrink-0" />
             <span className="text-[16px] leading-[22px] font-normal text-[#0f131f]">|</span>
             <span className="text-[15px] leading-[22px] font-semibold whitespace-nowrap text-[#0f131f]">
               Agent Foundry 应用开发平台
             </span>
             <span className="rounded-[4px] bg-[#edf5ff] px-2 py-0.5 text-[12px] font-semibold text-[#184ff2]">
-              API 文档
+              开发者资源
             </span>
-          </Link>
+          </button>
 
-          <nav className="flex h-full items-center gap-1" aria-label="API 协议切换">
-            <button
-              type="button"
-              onClick={() => handleSwitchProtocol("claw-v1")}
-              className={cn(
-                "relative flex h-full items-center px-3 text-[14px] whitespace-nowrap transition-colors",
-                protocol === "claw-v1"
-                  ? "font-semibold text-[#0f131f]"
-                  : "font-normal text-[#646c85] hover:text-[#0f131f]"
-              )}
-            >
-              <span>Claw 原生 API (v1)</span>
-              {protocol === "claw-v1" ? (
-                <span className="absolute right-2 bottom-0 left-2 h-[2px] rounded-full bg-[#184ff2]" />
-              ) : null}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchProtocol("openai-compat")}
-              className={cn(
-                "relative flex h-full items-center px-3 text-[14px] whitespace-nowrap transition-colors",
-                protocol === "openai-compat"
-                  ? "font-semibold text-[#0f131f]"
-                  : "font-normal text-[#646c85] hover:text-[#0f131f]"
-              )}
-            >
-              <span>OpenAI 兼容 (Responses)</span>
-              {protocol === "openai-compat" ? (
-                <span className="absolute right-2 bottom-0 left-2 h-[2px] rounded-full bg-[#184ff2]" />
-              ) : null}
-            </button>
+          {SHOW_TOP_NAV ? (
+          <nav className="flex h-full items-center gap-1" aria-label="文档栏目">
+            {(Object.values(SITE_TABS)).map((tab) => {
+              const isActive = tab.id === activeTabId;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    if (!isActive) selectDoc(tab.orderedIds[0]);
+                  }}
+                  className={cn(
+                    "relative flex h-full items-center px-3 text-[14px] whitespace-nowrap transition-colors",
+                    isActive ? "font-semibold text-[#0f131f]" : "font-normal text-[#646c85] hover:text-[#0f131f]"
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  {isActive ? (
+                    <span className="absolute right-2 bottom-0 left-2 h-[2px] rounded-full bg-[#184ff2]" />
+                  ) : null}
+                </button>
+              );
+            })}
           </nav>
+          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5">
@@ -372,7 +394,7 @@ export function ApiDocsWorkbench() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索接口、路径或关键词..."
+              placeholder="搜索文档、接口..."
               className="h-8 w-full rounded-[4px] border border-[#dfe2eb] bg-[#fafbfd] pr-12 pl-8 text-[13px] text-[#0f131f] placeholder:text-[#9ca3b8] outline-none transition-colors focus:border-[#184ff2] focus:bg-white"
             />
             {searchQuery ? (
@@ -391,393 +413,193 @@ export function ApiDocsWorkbench() {
             )}
           </div>
 
-          <Link
-            href="/api-key"
+          <a
+            href={API_KEY_PAGE}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-[#dfe2eb] bg-white px-3 text-[13px] font-medium text-[#292f42] transition-colors hover:border-[#c3c7d4] hover:bg-[#fafbfd]"
           >
             <KeyRound className="size-3.5 text-[#184ff2]" />
             <span>API Key 管理</span>
-          </Link>
-
-          <Link
-            href="/claw-hub-next"
-            className="inline-flex h-8 items-center gap-1.5 rounded-[4px] bg-[#184ff2] px-3 text-[13px] font-medium text-white transition-colors hover:bg-[#1340cc]"
-          >
-            <LayoutDashboard className="size-3.5" />
-            <span>返回控制台</span>
-            <ExternalLink className="size-3 opacity-80" />
-          </Link>
+            <ExternalLink className="size-3 text-[#86909c]" />
+          </a>
         </div>
       </header>
 
-      {/* 主体三栏全屏舒展区域 */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-      {/* 左侧独立分层导航 */}
-      <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-[#dfe2eb] bg-[#fafbfd]">
-        {/* 移动端搜索兜底 */}
-        <div className="border-b border-[#ebeef5] p-3 md:hidden">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#646c85]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索接口、路径或关键词..."
-              className="h-8 w-full rounded-[4px] border border-[#dfe2eb] bg-white pr-8 pl-8 text-[13px] text-[#0f131f] placeholder:text-[#9ca3b8] outline-none focus:border-[#184ff2]"
-            />
-          </div>
-        </div>
-
-        {/* 中间独立滚动分组树 */}
-        <div className="flex-1 overflow-y-auto px-2.5 py-3">
-          {!guideGroup && clawGroups.length === 0 && !showKbModule ? (
-            <div className="px-3 py-10 text-center text-[12px] text-[#646c85]">
-              未找到匹配的接口或文档
+        {/* 左导 */}
+        <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-[#dfe2eb] bg-[#fafbfd]">
+          <div className="border-b border-[#ebeef5] p-3 lg:hidden">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#646c85]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="搜索文档、接口..."
+                className="h-8 w-full rounded-[4px] border border-[#dfe2eb] bg-white pr-8 pl-8 text-[13px] text-[#0f131f] placeholder:text-[#9ca3b8] outline-none focus:border-[#184ff2]"
+              />
             </div>
-          ) : (
-            <div className="space-y-3">
-              {[guideGroup]
-                .filter((g): g is NonNullable<typeof g> => Boolean(g))
-                .map((group) => {
-                  const isExpanded =
-                    trimmedSearch.length > 0 ||
-                    (expandedGroups[group.id] ?? true);
+          </div>
 
-                  return (
-                    <div key={group.id}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedGroups((prev) => ({
-                            ...prev,
-                            [group.id]: !(prev[group.id] ?? true),
-                          }))
-                        }
-                        className="flex w-full items-center justify-between rounded-[4px] px-2 py-1 text-left text-[12px] font-semibold text-[#646c85] transition-colors hover:bg-[#f0f3fa] hover:text-[#0f131f]"
-                      >
-                        <span className="flex items-center gap-1">
-                          {isExpanded ? (
-                            <ChevronDown className="size-3.5 text-[#86909c]" />
-                          ) : (
-                            <ChevronRight className="size-3.5 text-[#86909c]" />
-                          )}
-                          <span>{group.title}</span>
-                        </span>
-                      </button>
-
-                      {isExpanded ? (
-                        <div className="mt-1 space-y-0.5 pl-1">
-                          {group.items.map((item) => {
-                            const isActive = activeDoc.id === item.id;
-                            return (
-                              <button
-                                key={item.id}
-                                ref={isActive ? activeNavRef : undefined}
-                                type="button"
-                                onClick={() => selectDoc(protocol, item.id)}
-                                className={cn(
-                                  "relative flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-[13px] leading-[18px] transition-colors",
-                                  isActive
-                                    ? "bg-[#edf5ff] font-medium text-[#184ff2]"
-                                    : "font-normal text-[#292f42] hover:bg-[#f0f3fa] hover:text-[#0f131f]"
-                                )}
-                              >
-                                {isActive ? (
-                                  <span className="absolute top-1.5 bottom-1.5 left-0 w-[2.5px] rounded-full bg-[#184ff2]" />
-                                ) : null}
-                                <FileText
-                                  className={cn(
-                                    "size-3.5 shrink-0",
-                                    isActive ? "text-[#184ff2]" : "text-[#86909c]"
-                                  )}
-                                />
-                                <span className="min-w-0 flex-1 truncate">
-                                  {item.title}
-                                </span>
-                              </button>
-                            );
-                          })}
+          <div className="flex-1 overflow-y-auto px-2.5 py-3">
+            {navBlocks.length === 0 ? (
+              <div className="px-3 py-10 text-center text-[12px] text-[#646c85]">未找到匹配的文档或接口</div>
+            ) : (
+              <div className="space-y-4">
+                {navBlocks.map((block) => (
+                  <div key={block.tabId} className="space-y-3">
+                    {block.tabLabel ? (
+                      <div className="px-2 text-[11px] font-semibold tracking-wide text-[#86909c]">
+                        {block.tabLabel}
+                      </div>
+                    ) : null}
+                    {block.sections.map((section, sectionIdx) => {
+                      const key = `${block.tabId}:${section.id}`;
+                      const startsApiZone =
+                        section.zone === "api" && block.sections[sectionIdx - 1]?.zone !== "api";
+                      const divider = startsApiZone ? (
+                        <div className="mt-5 mb-3 flex items-center gap-2 px-1">
+                          <span className="text-[11px] font-semibold tracking-wider text-[#86909c]">API 参考</span>
+                          <span className="h-px flex-1 bg-[#d5d9e3]" />
                         </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
+                      ) : null;
+                      const isOpen = Boolean(trimmedSearch) || !collapsed[key];
 
-              {(clawGroups.length > 0 || showKbModule) ? (
-                <div
-                  className={cn(
-                    "space-y-2",
-                    guideGroup ? "border-t border-[#ebeef5] pt-3" : ""
-                  )}
-                >
-                  {clawGroups.length > 0 ? (
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedModules((prev) => ({
-                            ...prev,
-                            claw: !(prev.claw ?? true),
-                          }))
-                        }
-                        className="flex w-full items-center justify-between rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[#f0f3fa]"
-                      >
-                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-[#0f131f]">
-                          {isClawModuleExpanded ? (
-                            <ChevronDown className="size-3.5 shrink-0 text-[#646c85]" />
-                          ) : (
-                            <ChevronRight className="size-3.5 shrink-0 text-[#646c85]" />
-                          )}
-                          <Bot className="size-3.5 shrink-0 text-[#184ff2]" />
-                          <span className="truncate">Claw</span>
-                        </span>
-                        <span className="rounded bg-[#eef1f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#646c85]">
-                          {clawEndpointCount}
-                        </span>
-                      </button>
+                      if (!section.isModule) {
+                        return (
+                          <div key={key}>
+                            {divider}
+                            <div className="px-2 py-1 text-[12px] font-semibold text-[#646c85]">{section.title}</div>
+                            <div className="mt-1 space-y-0.5 pl-1">
+                              {section.groups.flatMap((g) => g.items).map((item) => renderNavItem(item))}
+                            </div>
+                          </div>
+                        );
+                      }
 
-                      {isClawModuleExpanded ? (
-                        <div className="ml-2.5 mt-1.5 space-y-2.5 border-l border-[#e5e8f0] pl-2.5">
-                          {clawGroups.map((group) => {
-                            const isExpanded =
-                              trimmedSearch.length > 0 ||
-                              (expandedGroups[group.id] ?? true);
+                      return (
+                        <div
+                          key={key}
+                          className={cn(sectionIdx > 0 && !startsApiZone && "border-t border-[#ebeef5] pt-3")}
+                        >
+                          {divider}
+                          <button
+                            type="button"
+                            onClick={() => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }))}
+                            className="flex w-full items-center gap-1.5 rounded-[6px] px-2 py-1.5 text-left text-[13px] font-semibold text-[#0f131f] transition-colors hover:bg-[#f0f3fa]"
+                          >
+                            {isOpen ? (
+                              <ChevronDown className="size-3.5 shrink-0 text-[#646c85]" />
+                            ) : (
+                              <ChevronRight className="size-3.5 shrink-0 text-[#646c85]" />
+                            )}
+                            <Bot className="size-3.5 shrink-0 text-[#184ff2]" />
+                            <span className="truncate">{section.title}</span>
+                          </button>
 
-                            return (
-                              <div key={group.id}>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedGroups((prev) => ({
-                                      ...prev,
-                                      [group.id]: !(prev[group.id] ?? true),
-                                    }))
-                                  }
-                                  className="flex w-full items-center justify-between rounded-[4px] px-1.5 py-1 text-left text-[12px] font-semibold text-[#646c85] transition-colors hover:bg-[#f0f3fa] hover:text-[#0f131f]"
-                                >
-                                  <span className="flex items-center gap-1">
-                                    {isExpanded ? (
-                                      <ChevronDown className="size-3.5 text-[#86909c]" />
-                                    ) : (
-                                      <ChevronRight className="size-3.5 text-[#86909c]" />
-                                    )}
-                                    <span>{group.title}</span>
-                                  </span>
-                                  {group.badge ? (
-                                    <span className="rounded bg-[#eef1f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#646c85]">
-                                      {group.badge}
-                                    </span>
+                          {isOpen ? (
+                            <div className="mt-1.5 ml-2.5 space-y-2.5 border-l border-[#e5e8f0] pl-2.5">
+                              {section.groups.map((group) => (
+                                <div key={group.id}>
+                                  {group.title ? (
+                                    <div className="px-1.5 py-1 text-[12px] font-semibold text-[#646c85]">
+                                      {group.title}
+                                    </div>
                                   ) : null}
-                                </button>
-
-                                {isExpanded ? (
-                                  <div className="mt-1 space-y-0.5 pl-1">
-                                    {group.items.map((item) => {
-                                      const isActive = activeDoc.id === item.id;
-                                      return (
-                                        <button
-                                          key={item.id}
-                                          ref={isActive ? activeNavRef : undefined}
-                                          type="button"
-                                          onClick={() => selectDoc(protocol, item.id)}
-                                          className={cn(
-                                            "relative flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-[13px] leading-[18px] transition-colors",
-                                            isActive
-                                              ? "bg-[#edf5ff] font-medium text-[#184ff2]"
-                                              : "font-normal text-[#292f42] hover:bg-[#f0f3fa] hover:text-[#0f131f]"
-                                          )}
-                                        >
-                                          {isActive ? (
-                                            <span className="absolute top-1.5 bottom-1.5 left-0 w-[2.5px] rounded-full bg-[#184ff2]" />
-                                          ) : null}
-
-                                          {item.method ? (
-                                            <MethodBadge method={item.method} />
-                                          ) : null}
-
-                                          <div className="min-w-0 flex-1">
-                                            <div className="truncate">
-                                              {item.shortLabel ?? item.title}
-                                            </div>
-                                            {item.shortLabel &&
-                                            item.shortLabel !== item.title ? (
-                                              <div className="truncate text-[11px] text-[#646c85]">
-                                                {item.title}
-                                              </div>
-                                            ) : null}
-                                          </div>
-
-                                          {item.isStreaming ? (
-                                            <span
-                                              title="支持 SSE 流式输出"
-                                              className="shrink-0 rounded bg-[#eefaf3] px-1 py-0.5 font-mono text-[9px] font-semibold text-[#009a29]"
-                                            >
-                                              SSE
-                                            </span>
-                                          ) : null}
-                                        </button>
-                                      );
-                                    })}
+                                  <div className="mt-0.5 space-y-0.5 pl-1">
+                                    {group.items.map((item) => renderNavItem(item, true))}
                                   </div>
-                                ) : null}
-                              </div>
-                            );
-                          })}
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
                         </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  {showKbModule ? (
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedModules((prev) => ({
-                            ...prev,
-                            kb: !prev.kb,
-                          }))
-                        }
-                        className="flex w-full items-center justify-between rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[#f0f3fa]"
-                      >
-                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-[#4e5969]">
-                          {isKbModuleExpanded ? (
-                            <ChevronDown className="size-3.5 shrink-0 text-[#86909c]" />
-                          ) : (
-                            <ChevronRight className="size-3.5 shrink-0 text-[#86909c]" />
-                          )}
-                          <Database className="size-3.5 shrink-0 text-[#86909c]" />
-                          <span className="truncate">知识库</span>
-                        </span>
-                        <span className="shrink-0 rounded bg-[#f2f3f5] px-1.5 py-0.5 text-[10px] font-medium text-[#86909c]">
-                          待补充
-                        </span>
-                      </button>
-
-                      {isKbModuleExpanded ? (
-                        <div className="ml-2.5 mt-1.5 border-l border-[#e5e8f0] pl-3 py-1.5 text-[12px] leading-5 text-[#86909c]">
-                          接口文档整理中，待补充（将涵盖知识库管理、文档上传解析与检索命中接口）。
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          )}
-        </div>
-
-        {/* 底部常驻状态与 Key 管理跳转 */}
-        <div className="border-t border-[#ebeef5] bg-[#fafbfd] px-3 py-2.5">
-          <div className="flex items-center justify-between text-[11px] text-[#646c85]">
-            <span>{bundle.version}</span>
-            <Link
-              href="/api-key"
-              className="inline-flex items-center gap-1 font-medium text-[#184ff2] hover:underline"
-            >
-              <KeyRound className="size-3" />
-              <span>管理 API Key</span>
-            </Link>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      </aside>
 
-      {/* 右侧主滚动容器 */}
-      <div
-        ref={rightPaneRef}
-        className="relative flex-1 min-w-0 overflow-y-auto bg-white"
-      >
-        {/* 顶部常驻面包屑与页内章节 Anchor Bar */}
-        <div className="sticky top-0 z-20 flex h-[48px] items-center justify-between gap-3 border-b border-[#ebeef5] bg-white/95 px-6 backdrop-blur">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#646c85]">
-              <BookOpenText className="size-3.5 shrink-0 text-[#184ff2]" />
-              <span className="shrink-0">{bundle.shortLabel}</span>
-              <span className="shrink-0">/</span>
-              {activeDoc.kind === "endpoint" ? (
-                <>
-                  <span className="hidden shrink-0 md:inline">Claw</span>
-                  <span className="hidden shrink-0 md:inline">/</span>
-                </>
-              ) : null}
-              <span className="hidden shrink-0 sm:inline">{activeDoc.groupTitle}</span>
-              <span className="hidden shrink-0 sm:inline">/</span>
-              <span className="truncate font-medium text-[#0f131f]">
-                {activeDoc.kind === "endpoint"
-                  ? activeDoc.actionName
-                  : activeDoc.title}
-              </span>
+          <div className="border-t border-[#ebeef5] bg-[#fafbfd] px-3 py-2.5">
+            <div className="flex items-center justify-between text-[11px] text-[#646c85]">
+              <span>API 版本 {DOCS_VERSION}</span>
             </div>
+          </div>
+        </aside>
 
-            {docSections.length > 0 ? (
-              <div className="hidden shrink-0 items-center gap-1 border-l border-[#ebeef5] pl-3 lg:flex">
-                {docSections.map((sec) => {
-                  const isSecActive = activeSectionId === sec.id;
-                  return (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      onClick={() => scrollToSection(sec.domId, sec.id)}
+        {/* 正文 */}
+        <div ref={rightPaneRef} className="relative min-w-0 flex-1 overflow-y-auto bg-white">
+          <div className="sticky top-0 z-20 flex h-[48px] items-center justify-between gap-3 border-b border-[#ebeef5] bg-white/95 px-6 backdrop-blur">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#646c85]">
+                {breadcrumb.map((part, idx) => (
+                  <span key={`${part}-${idx}`} className="flex min-w-0 items-center gap-1.5">
+                    {idx > 0 ? <span className="shrink-0">/</span> : null}
+                    <span
                       className={cn(
-                        "rounded-[4px] px-2 py-1 text-[12px] whitespace-nowrap transition-colors",
-                        isSecActive
-                          ? "bg-[#edf5ff] font-medium text-[#184ff2]"
-                          : "text-[#646c85] hover:bg-[#f5f7fc] hover:text-[#0f131f]"
+                        idx === breadcrumb.length - 1 ? "truncate font-medium text-[#0f131f]" : "hidden shrink-0 sm:inline"
                       )}
                     >
-                      {sec.label}
-                    </button>
-                  );
-                })}
+                      {part}
+                    </span>
+                  </span>
+                ))}
               </div>
-            ) : null}
-          </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+            </div>
+
             <button
               type="button"
               onClick={() => void handleCopyMarkdown()}
-              className="inline-flex h-7 items-center gap-1.5 rounded-[4px] border border-[#dfe2eb] bg-white px-2.5 text-[12px] font-medium text-[#292f42] transition-colors hover:border-[#c3c7d4] hover:bg-[#fafbfd]"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[4px] border border-[#dfe2eb] bg-white px-2.5 text-[12px] font-medium text-[#292f42] transition-colors hover:border-[#c3c7d4] hover:bg-[#fafbfd]"
             >
-              {copiedMarkdown ? (
-                <Check className="size-3.5 text-[#0cbf92]" />
-              ) : (
-                <Copy className="size-3.5 text-[#646c85]" />
-              )}
-              <span>{copiedMarkdown ? "已复制 MD" : "复制 Markdown"}</span>
+              {copiedMarkdown ? <Check className="size-3.5 text-[#0cbf92]" /> : <Copy className="size-3.5 text-[#646c85]" />}
+              <span>{copiedMarkdown ? "已复制" : "复制本页 Markdown"}</span>
             </button>
-
-            {activeDoc.kind === "endpoint" ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setCodePanelMode((prev) =>
-                    prev === "try-it" ? "examples" : "try-it"
-                  )
-                }
-                className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 text-[12px] font-medium transition-colors",
-                  codePanelMode === "try-it"
-                    ? "bg-[#edf5ff] text-[#184ff2]"
-                    : "bg-[#184ff2] text-white hover:bg-[#1340cc]"
-                )}
-              >
-                <Terminal className="size-3.5" />
-                <span>{codePanelMode === "try-it" ? "返回示例" : "在线调试"}</span>
-              </button>
-            ) : null}
           </div>
-        </div>
 
-        {/* 正文内容区域 */}
-        <div className="mx-auto max-w-[1440px] px-8 py-8">
-          {activeDoc.kind === "guide" ? (
-            <ApiGuideRenderer
-              guide={activeDoc}
-              onSelectDoc={(docId) => selectDoc(protocol, docId)}
-            />
-          ) : (
-            <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_440px] 2xl:grid-cols-[minmax(0,1fr)_520px]">
+          <div className="mx-auto max-w-[1440px] px-8 py-8">
+
+            {activeDoc.kind === "guide" ? (
+              <div className="flex justify-center gap-10">
+                <div className="min-w-0 max-w-[920px] flex-1">
+                  <ApiGuideRenderer guide={activeDoc} onSelectDoc={selectDoc} />
+                </div>
+                {docSections.length > 1 ? (
+                  <nav aria-label="本页目录" className="hidden w-[220px] shrink-0 xl:block">
+                    <div className="sticky top-[72px] max-h-[calc(100vh-160px)] overflow-y-auto">
+                      <div className="mb-2 text-[12px] font-semibold text-[#0f131f]">本页目录</div>
+                      <ul className="relative border-l border-[#e5e8f0]">
+                        {docSections.map((sec) => {
+                          const isSecActive = activeSectionId === sec.id;
+                          return (
+                            <li key={sec.id}>
+                              <button
+                                type="button"
+                                onClick={() => scrollToSection(sec.domId, sec.id)}
+                                className={cn(
+                                  "-ml-px block w-full border-l-2 py-1 text-left text-[12.5px] leading-[18px] transition-colors duration-200",
+                                  sec.level === 3 ? "pl-6" : "pl-3",
+                                  isSecActive
+                                    ? "border-[#184ff2] font-medium text-[#184ff2]"
+                                    : "border-transparent text-[#646c85] hover:text-[#0f131f]"
+                                )}
+                              >
+                                {sec.label}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </nav>
+                ) : null}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_440px] 2xl:grid-cols-[minmax(0,1fr)_520px]">
               {/* 左栏：接口说明 + 请求头 + 递归参数树 + 响应树 + 错误码 */}
               <div className="min-w-0 space-y-8 pb-10">
                 <header className="space-y-4 border-b border-[#ebeef5] pb-6">
@@ -818,26 +640,14 @@ export function ApiDocsWorkbench() {
                       <MethodBadge method={activeDoc.method} />
                       <code
                         className="min-w-0 truncate font-mono text-[12px] text-[#0f131f]"
-                        title={`${baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder}${activeDoc.fullPath}`}
+                        title={`${EXAMPLE_HOST}${activeDoc.fullPath}`}
                       >
                         <span className="text-[#86909c]">
-                          {baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder}
+                          {EXAMPLE_HOST}
                         </span>
                         <span className="font-semibold">{activeDoc.fullPath}</span>
                       </code>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyEndpointUrl(activeDoc)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[#dfe2eb] bg-white px-2 py-1 text-[11px] font-medium text-[#292f42] hover:border-[#184ff2] hover:text-[#184ff2]"
-                    >
-                      {copiedEndpoint ? (
-                        <Check className="size-3 text-[#0cbf92]" />
-                      ) : (
-                        <Copy className="size-3" />
-                      )}
-                      <span>{copiedEndpoint ? "已复制" : "复制路径"}</span>
-                    </button>
                   </div>
                 </header>
 
@@ -847,9 +657,18 @@ export function ApiDocsWorkbench() {
                   data-doc-section="headers"
                   className="scroll-mt-[64px] space-y-3"
                 >
-                  <h2 className="text-[16px] font-semibold text-[#0f131f]">
-                    请求头（Headers）
-                  </h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[16px] font-semibold text-[#0f131f]">
+                      请求头（Headers）
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => selectDoc("conventions#headers")}
+                      className="text-[12px] text-[#184ff2] hover:underline"
+                    >
+                      公共请求头说明
+                    </button>
+                  </div>
                   <ApiParamTree fields={activeDoc.headers} />
                 </section>
 
@@ -988,63 +807,52 @@ export function ApiDocsWorkbench() {
                 ) : null}
               </div>
 
-              {/* 右栏：常驻吸顶的代码示例与在线调试面板 */}
               <ApiCodePanel
                 endpoint={activeDoc}
                 language={language}
                 onLanguageChange={handleLanguageChange}
-                baseUrl={baseUrl.trim().replace(/\/+$/, "") || bundle.baseUrlPlaceholder}
-                onBaseUrlChange={setBaseUrl}
-                mode={codePanelMode}
-                onModeChange={setCodePanelMode}
               />
+              </div>
+            )}
+
+            <div className="mt-10 grid gap-4 border-t border-[#ebeef5] pt-6 sm:grid-cols-2">
+              {prevDoc ? (
+                <button
+                  type="button"
+                  onClick={() => selectDoc(prevDoc.id)}
+                  className="group flex flex-col items-start rounded-[8px] border border-[#ebeef5] bg-white p-4 text-left transition-colors hover:border-[#184ff2] hover:bg-[#fafbfd]"
+                >
+                  <span className="inline-flex items-center gap-1 text-[12px] text-[#646c85]">
+                    <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
+                    <span>上一篇</span>
+                  </span>
+                  <span className="mt-1 text-[14px] font-semibold text-[#0f131f] group-hover:text-[#184ff2]">
+                    {prevDoc.kind === "endpoint" ? `${prevDoc.actionName} · ${prevDoc.title}` : prevDoc.title}
+                  </span>
+                </button>
+              ) : (
+                <div />
+              )}
+              {nextDoc ? (
+                <button
+                  type="button"
+                  onClick={() => selectDoc(nextDoc.id)}
+                  className="group flex flex-col items-end rounded-[8px] border border-[#ebeef5] bg-white p-4 text-right transition-colors hover:border-[#184ff2] hover:bg-[#fafbfd]"
+                >
+                  <span className="inline-flex items-center gap-1 text-[12px] text-[#646c85]">
+                    <span>下一篇</span>
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                  <span className="mt-1 text-[14px] font-semibold text-[#0f131f] group-hover:text-[#184ff2]">
+                    {nextDoc.kind === "endpoint" ? `${nextDoc.actionName} · ${nextDoc.title}` : nextDoc.title}
+                  </span>
+                </button>
+              ) : (
+                <div />
+              )}
             </div>
-          )}
-
-          {/* 底部 上一篇 / 下一篇 丝滑导航 */}
-          <div className="mt-10 grid gap-4 border-t border-[#ebeef5] pt-6 sm:grid-cols-2">
-            {prevDoc ? (
-              <button
-                type="button"
-                onClick={() => selectDoc(protocol, prevDoc.id)}
-                className="group flex flex-col items-start rounded-[8px] border border-[#ebeef5] bg-white p-4 text-left transition-colors hover:border-[#184ff2] hover:bg-[#fafbfd]"
-              >
-                <span className="inline-flex items-center gap-1 text-[12px] text-[#646c85]">
-                  <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
-                  <span>上一篇</span>
-                </span>
-                <span className="mt-1 text-[14px] font-semibold text-[#0f131f] group-hover:text-[#184ff2]">
-                  {prevDoc.kind === "endpoint"
-                    ? `${prevDoc.actionName} · ${prevDoc.title}`
-                    : prevDoc.title}
-                </span>
-              </button>
-            ) : (
-              <div />
-            )}
-
-            {nextDoc ? (
-              <button
-                type="button"
-                onClick={() => selectDoc(protocol, nextDoc.id)}
-                className="group flex flex-col items-end rounded-[8px] border border-[#ebeef5] bg-white p-4 text-right transition-colors hover:border-[#184ff2] hover:bg-[#fafbfd]"
-              >
-                <span className="inline-flex items-center gap-1 text-[12px] text-[#646c85]">
-                  <span>下一篇</span>
-                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
-                <span className="mt-1 text-[14px] font-semibold text-[#0f131f] group-hover:text-[#184ff2]">
-                  {nextDoc.kind === "endpoint"
-                    ? `${nextDoc.actionName} · ${nextDoc.title}`
-                    : nextDoc.title}
-                </span>
-              </button>
-            ) : (
-              <div />
-            )}
           </div>
         </div>
-      </div>
       </div>
     </div>
   );
