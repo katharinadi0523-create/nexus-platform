@@ -18,6 +18,7 @@ import {
   FileText,
   FolderOpen,
   GripVertical,
+  KeyRound,
   Loader2,
   MessageSquareText,
   Network,
@@ -39,6 +40,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ClawCapabilitySection } from "@/components/claw-hub-next/detail/capability-section";
+import { ClawCredentialsSection } from "@/components/claw-hub-next/detail/credentials-section";
 import { OntologyBindingDialog } from "@/components/ontology/ontology-binding-dialog";
 import { OntologyBindingPanel } from "@/components/ontology/ontology-binding-panel";
 import { showOntologyPublishFailure } from "@/components/ontology/ontology-publish-failure-toast";
@@ -204,6 +206,7 @@ const CLAW_DETAIL_NAV_GROUPS: Array<{
       { value: "tools", label: "插件", icon: Wrench },
       { value: "knowledge", label: "知识", icon: FileStack },
       { value: "ontology", label: "本体", icon: Network },
+      { value: "credentials", label: "凭证", icon: KeyRound },
       { value: "agents", label: "智能体", icon: Bot },
     ],
   },
@@ -562,6 +565,14 @@ export function ClawDetailWorkbench({
   const entityLabel = isMultiAgentMode ? "多智能体" : "Claw";
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<DetailSectionKey>("core");
+
+  useEffect(() => {
+    if (isMultiAgentMode || typeof window === "undefined") return;
+    const sectionParam = new URLSearchParams(window.location.search).get("section");
+    if (sectionParam === "credentials") {
+      setActiveSection("credentials");
+    }
+  }, [isMultiAgentMode]);
   const [entityName, setEntityName] = useState(detail.overview.name);
   const [entityDescription, setEntityDescription] = useState(detail.overview.summary);
   const [securityLevel, setSecurityLevel] = useState<ClawSecurityLevel>(
@@ -591,6 +602,7 @@ export function ClawDetailWorkbench({
       "skills",
       "tools",
       "ontology",
+      "credentials",
       "knowledge",
       "agents",
     ]);
@@ -2420,6 +2432,13 @@ export function ClawDetailWorkbench({
                 }}
               />
             </SectionCard>
+          </TabsContent>
+
+          <TabsContent value="credentials" className="mt-0">
+            <ClawCredentialsSection
+              clawId={detail.overview.id}
+              clawName={entityName || detail.overview.name}
+            />
           </TabsContent>
 
           <TabsContent value="knowledge" className="mt-0">

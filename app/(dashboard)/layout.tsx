@@ -19,6 +19,7 @@ import {
   FileText,
   History,
   Key,
+  KeyRound,
   Library,
   Network,
   PanelLeftClose,
@@ -157,6 +158,12 @@ const menuGroups: MenuGroup[] = [
         label: "术语库",
         icon: BookA,
         href: "/term-bank",
+      },
+      {
+        key: "CredentialVault",
+        label: "凭证库",
+        icon: KeyRound,
+        href: "/credential-vault",
       },
     ],
   },
@@ -439,6 +446,7 @@ export default function DashboardLayout({
   const isMCPManagementPage =
     pathname.startsWith("/mcp-management") ||
     pathname.startsWith("/external-services");
+  const isCredentialVaultPage = pathname.startsWith("/credential-vault");
 
   if (isClawDetailPage || isMultiAgentCreatePage) {
     return (
@@ -460,7 +468,8 @@ export default function DashboardLayout({
             : isSkillsManagementPage ||
                 isOpenApiManagementPage ||
                 isSpaceOperationsPage ||
-                isMCPManagementPage
+                isMCPManagementPage ||
+                isCredentialVaultPage
               ? "bg-white"
               : "bg-slate-50"
         )}
@@ -488,6 +497,7 @@ export default function DashboardLayout({
               isOpenApiManagementPage ||
               isSpaceOperationsPage ||
               isMCPManagementPage ||
+              isCredentialVaultPage ||
               isAppMarketplaceUsagePage) &&
               "bg-white"
           )}
@@ -499,7 +509,8 @@ export default function DashboardLayout({
                 ? "px-6 pt-6 pb-0"
                 : isAppMarketplaceUsagePage ||
                     isMCPManagementPage ||
-                    isSkillsManagementPage
+                    isSkillsManagementPage ||
+                    isCredentialVaultPage
                   ? "p-0"
                   : "p-6",
               isSkillsPlazaPage &&
@@ -508,6 +519,7 @@ export default function DashboardLayout({
                 isOpenApiManagementPage ||
                 isSpaceOperationsPage ||
                 isMCPManagementPage ||
+                isCredentialVaultPage ||
                 isAppMarketplaceUsagePage) &&
                 "bg-white",
               isClawDetailPage ||

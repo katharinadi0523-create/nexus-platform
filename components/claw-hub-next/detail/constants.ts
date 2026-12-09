@@ -28,6 +28,7 @@ export type DetailSectionKey =
   | "model"
   | "tools"
   | "ontology"
+  | "credentials"
   | "skills"
   | "knowledge"
   | "agents"
