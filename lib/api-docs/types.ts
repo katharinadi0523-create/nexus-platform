@@ -18,9 +18,9 @@ export interface ApiParamField {
 
 export interface ApiCodeExample {
   curl: string;
-  python: string;
-  typescript: string;
-  go: string;
+  python?: string;
+  typescript?: string;
+  go?: string;
 }
 
 export interface ApiResponseExample {

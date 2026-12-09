@@ -27,7 +27,12 @@ const OPENAI_HEADERS: ApiParamField[] = [
   },
 ];
 
-function makeRestCode(method: HttpMethod, path: string, bodyObj?: Record<string, unknown>) {
+function makeRestCode(
+  method: HttpMethod,
+  path: string,
+  bodyObj?: Record<string, unknown>,
+  sdk?: { python?: string; typescript?: string }
+) {
   const cleanPath = path.replace(/^\/v1/, "");
   const url = `${BASE_HOST}${OPENAI_PREFIX}${cleanPath}`;
   const jsonBody = bodyObj ? JSON.stringify(bodyObj, null, 2) : "";
@@ -42,43 +47,30 @@ function makeRestCode(method: HttpMethod, path: string, bodyObj?: Record<string,
   --url "${url}" \\
   --header "Authorization: Bearer $CLAW_API_KEY"`;
 
-  const python = bodyObj
-    ? `import os, requests
+  const wrapPython = (snippet: string) => `import os
+from openai import OpenAI
 
-resp = requests.${method.toLowerCase()}(
-    "${url}",
-    headers={"Authorization": f"Bearer {os.environ['CLAW_API_KEY']}"},
-    json=${jsonBody.replace(/\btrue\b/g, "True").replace(/\bfalse\b/g, "False").replace(/\bnull\b/g, "None")},
-    timeout=60,
+client = OpenAI(
+    base_url="${BASE_HOST}${OPENAI_PREFIX}",
+    api_key=os.environ["CLAW_API_KEY"],
 )
-print(resp.json())`
-    : `import os, requests
 
-resp = requests.${method.toLowerCase()}(
-    "${url}",
-    headers={"Authorization": f"Bearer {os.environ['CLAW_API_KEY']}"},
-    timeout=60,
-)
-print(resp.json())`;
+${snippet}`;
 
-  const typescript = bodyObj
-    ? `const res = await fetch("${url}", {
-  method: "${method}",
-  headers: {
-    "Authorization": \`Bearer \${process.env.CLAW_API_KEY}\`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify(${jsonBody}),
+  const wrapTs = (snippet: string) => `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "${BASE_HOST}${OPENAI_PREFIX}",
+  apiKey: process.env.CLAW_API_KEY,
 });
-console.log(await res.json());`
-    : `const res = await fetch("${url}", {
-  method: "${method}",
-  headers: { "Authorization": \`Bearer \${process.env.CLAW_API_KEY}\` },
-});
-console.log(await res.json());`;
 
-  const go = `// HTTP ${method} ${url} (Authorization: Bearer <API_KEY>)`;
-  return { curl, python, typescript, go };
+${snippet}`;
+
+  return {
+    curl,
+    ...(sdk?.python ? { python: wrapPython(sdk.python) } : {}),
+    ...(sdk?.typescript ? { typescript: wrapTs(sdk.typescript) } : {}),
+  };
 }
 
 const guides: ApiGuideDoc[] = [
@@ -463,7 +455,13 @@ const endpoints: ApiEndpointDoc[] = [
       },
     ],
     errorCodes: [{ httpStatus: 401, code: "Unauthorized", scenario: "API Key 无效" }],
-    codeExamples: makeRestCode("GET", "/v1/models"),
+    codeExamples: makeRestCode("GET", "/v1/models", undefined, {
+      python: `models = client.models.list()
+for m in models.data:
+    print(m.id)`,
+      typescript: `const models = await client.models.list();
+console.log(models.data);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -501,7 +499,12 @@ const endpoints: ApiEndpointDoc[] = [
       { name: "owned_by", type: "string", required: "required", description: "cecloud-claw。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "AgentNotFound", scenario: "Agent 不存在或未发布" }],
-    codeExamples: makeRestCode("GET", "/v1/models/agent_01abc"),
+    codeExamples: makeRestCode("GET", "/v1/models/agent_01abc", undefined, {
+      python: `model = client.models.retrieve("agent_01abc")
+print(model)`,
+      typescript: `const model = await client.models.retrieve("agent_01abc");
+console.log(model);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -581,13 +584,41 @@ const endpoints: ApiEndpointDoc[] = [
       { httpStatus: 404, code: "AgentNotPublished", scenario: "目标 Agent 未发布" },
       { httpStatus: 409, code: "SessionBusy", scenario: "会话已有运行中任务" },
     ],
-    codeExamples: makeRestCode("POST", "/v1/responses", {
-      model: "agent_01abc",
-      conversation: "session_01xyz",
-      user: "ext_user_1001",
-      stream: true,
-      input: "请帮我分析这份财报的核心风险点",
-    }),
+    codeExamples: makeRestCode(
+      "POST",
+      "/v1/responses",
+      {
+        model: "agent_01abc",
+        conversation: "session_01xyz",
+        user: "ext_user_1001",
+        stream: true,
+        input: "请帮我分析这份财报的核心风险点",
+      },
+      {
+        python: `with client.responses.stream(
+    model="agent_01abc",
+    conversation="session_01xyz",
+    user="ext_user_1001",
+    input="请帮我分析这份财报的核心风险点",
+) as stream:
+    for event in stream:
+        if event.type == "response.output_text.delta":
+            print(event.delta, end="", flush=True)`,
+        typescript: `const stream = await client.responses.create({
+  model: "agent_01abc",
+  conversation: "session_01xyz",
+  user: "ext_user_1001",
+  stream: true,
+  input: "请帮我分析这份财报的核心风险点",
+});
+
+for await (const event of stream) {
+  if (event.type === "response.output_text.delta") {
+    process.stdout.write(event.delta);
+  }
+}`,
+      }
+    ),
     responseExamples: [
       {
         status: 200,
@@ -660,7 +691,12 @@ const endpoints: ApiEndpointDoc[] = [
       { name: "output", type: "array<object>", required: "optional", description: "输出内容列表。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "RunNotFound", scenario: "Run 不存在" }],
-    codeExamples: makeRestCode("GET", "/v1/responses/agent_run_01uvw"),
+    codeExamples: makeRestCode("GET", "/v1/responses/agent_run_01uvw", undefined, {
+      python: `resp = client.responses.retrieve("agent_run_01uvw")
+print(resp.status, resp.output_text)`,
+      typescript: `const resp = await client.responses.retrieve("agent_run_01uvw");
+console.log(resp.status, resp.output_text);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -690,7 +726,12 @@ const endpoints: ApiEndpointDoc[] = [
       { name: "status", type: "string", required: "required", description: "cancelled。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "RunNotFound", scenario: "Run 不存在" }],
-    codeExamples: makeRestCode("POST", "/v1/responses/agent_run_01uvw/cancel", {}),
+    codeExamples: makeRestCode("POST", "/v1/responses/agent_run_01uvw/cancel", {}, {
+      python: `cancelled = client.responses.cancel("agent_run_01uvw")
+print(cancelled.status)`,
+      typescript: `const cancelled = await client.responses.cancel("agent_run_01uvw");
+console.log(cancelled.status);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -726,7 +767,12 @@ const endpoints: ApiEndpointDoc[] = [
       { name: "created_at", type: "integer", required: "required", description: "Unix 秒级时间戳。" },
     ],
     errorCodes: [{ httpStatus: 400, code: "InvalidParameter", scenario: "参数非法" }],
-    codeExamples: makeRestCode("POST", "/v1/conversations", {}),
+    codeExamples: makeRestCode("POST", "/v1/conversations", {}, {
+      python: `conv = client.conversations.create()
+print(conv.id)`,
+      typescript: `const conv = await client.conversations.create();
+console.log(conv.id);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -757,7 +803,12 @@ const endpoints: ApiEndpointDoc[] = [
       { name: "created_at", type: "integer", required: "required", description: "创建时间。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "SessionNotFound", scenario: "会话不存在" }],
-    codeExamples: makeRestCode("GET", "/v1/conversations/session_01xyz"),
+    codeExamples: makeRestCode("GET", "/v1/conversations/session_01xyz", undefined, {
+      python: `conv = client.conversations.retrieve("session_01xyz")
+print(conv)`,
+      typescript: `const conv = await client.conversations.retrieve("session_01xyz");
+console.log(conv);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -787,7 +838,12 @@ const endpoints: ApiEndpointDoc[] = [
       { name: "deleted", type: "boolean", required: "required", description: "是否成功删除。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "SessionNotFound", scenario: "会话不存在" }],
-    codeExamples: makeRestCode("DELETE", "/v1/conversations/session_01xyz"),
+    codeExamples: makeRestCode("DELETE", "/v1/conversations/session_01xyz", undefined, {
+      python: `res = client.conversations.delete("session_01xyz")
+print(res.deleted)`,
+      typescript: `const res = await client.conversations.delete("session_01xyz");
+console.log(res.deleted);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -823,7 +879,13 @@ const endpoints: ApiEndpointDoc[] = [
       { name: "has_more", type: "boolean", required: "required", description: "是否有下一页。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "SessionNotFound", scenario: "会话不存在" }],
-    codeExamples: makeRestCode("GET", "/v1/conversations/session_01xyz/items?limit=20"),
+    codeExamples: makeRestCode("GET", "/v1/conversations/session_01xyz/items?limit=20", undefined, {
+      python: `items = client.conversations.items.list("session_01xyz", limit=20)
+for item in items.data:
+    print(item.id)`,
+      typescript: `const items = await client.conversations.items.list("session_01xyz", { limit: 20 });
+console.log(items.data);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -868,12 +930,30 @@ const endpoints: ApiEndpointDoc[] = [
   -F "purpose=user_data" \\
   -F "agent_id=agent_01abc" \\
   -F "file=@./2026-Q3-report.pdf"`,
-      python: `from openai import OpenAI
-client = OpenAI(base_url="${BASE_HOST}${OPENAI_PREFIX}", api_key="<YOUR_KEY>")
-uploaded = client.files.create(file=open("./2026-Q3-report.pdf", "rb"), purpose="user_data")
+      python: `import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="${BASE_HOST}${OPENAI_PREFIX}",
+    api_key=os.environ["CLAW_API_KEY"],
+)
+
+with open("./2026-Q3-report.pdf", "rb") as f:
+    uploaded = client.files.create(file=f, purpose="user_data")
 print(uploaded.id)`,
-      typescript: `// 使用 FormData POST 至 ${OPENAI_PREFIX}/files`,
-      go: `// 使用 multipart POST 至 ${OPENAI_PREFIX}/files`,
+      typescript: `import fs from "node:fs";
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "${BASE_HOST}${OPENAI_PREFIX}",
+  apiKey: process.env.CLAW_API_KEY,
+});
+
+const uploaded = await client.files.create({
+  file: fs.createReadStream("./2026-Q3-report.pdf"),
+  purpose: "user_data",
+});
+console.log(uploaded.id);`,
     },
     responseExamples: [
       {
@@ -909,7 +989,12 @@ print(uploaded.id)`,
       { name: "bytes", type: "integer", required: "required", description: "字节数。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "FileNotFound", scenario: "文件不存在" }],
-    codeExamples: makeRestCode("GET", "/v1/files/artifact_01pqr"),
+    codeExamples: makeRestCode("GET", "/v1/files/artifact_01pqr", undefined, {
+      python: `meta = client.files.retrieve("artifact_01pqr")
+print(meta.filename, meta.bytes)`,
+      typescript: `const meta = await client.files.retrieve("artifact_01pqr");
+console.log(meta.filename, meta.bytes);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -936,7 +1021,13 @@ print(uploaded.id)`,
     pathParams: [{ name: "file_id", type: "string", required: "required", description: "文件 ID。", example: "artifact_01pqr" }],
     responseFields: [{ name: "body", type: "binary", required: "required", description: "文件二进制流。" }],
     errorCodes: [{ httpStatus: 404, code: "FileNotFound", scenario: "文件不存在" }],
-    codeExamples: makeRestCode("GET", "/v1/files/artifact_01pqr/content"),
+    codeExamples: makeRestCode("GET", "/v1/files/artifact_01pqr/content", undefined, {
+      python: `content = client.files.content("artifact_01pqr")
+content.write_to_file("./risk-report.pdf")`,
+      typescript: `const res = await client.files.content("artifact_01pqr");
+const buffer = Buffer.from(await res.arrayBuffer());
+console.log("downloaded bytes:", buffer.length);`,
+    }),
     responseExamples: [
       {
         status: 200,
@@ -966,7 +1057,12 @@ print(uploaded.id)`,
       { name: "deleted", type: "boolean", required: "required", description: "是否删除成功。" },
     ],
     errorCodes: [{ httpStatus: 404, code: "FileNotFound", scenario: "文件不存在" }],
-    codeExamples: makeRestCode("DELETE", "/v1/files/artifact_01pqr"),
+    codeExamples: makeRestCode("DELETE", "/v1/files/artifact_01pqr", undefined, {
+      python: `res = client.files.delete("artifact_01pqr")
+print(res.deleted)`,
+      typescript: `const res = await client.files.delete("artifact_01pqr");
+console.log(res.deleted);`,
+    }),
     responseExamples: [
       {
         status: 200,

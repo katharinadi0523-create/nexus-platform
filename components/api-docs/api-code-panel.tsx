@@ -17,12 +17,30 @@ import { cn } from "@/lib/utils";
 
 export type CodeLanguage = keyof ApiCodeExample;
 
-const LANGUAGE_TABS: Array<{ id: CodeLanguage; label: string }> = [
-  { id: "curl", label: "cURL" },
-  { id: "python", label: "Python" },
-  { id: "typescript", label: "TypeScript" },
-  { id: "go", label: "Go" },
-];
+function getAvailableLanguageTabs(
+  codeObj: ApiCodeExample,
+  protocol: ApiEndpointDoc["protocol"]
+): Array<{ id: CodeLanguage; label: string }> {
+  const tabs: Array<{ id: CodeLanguage; label: string }> = [
+    { id: "curl", label: "cURL" },
+  ];
+  if (codeObj.python) {
+    tabs.push({
+      id: "python",
+      label: protocol === "openai-compat" ? "OpenAI Python SDK" : "Python",
+    });
+  }
+  if (codeObj.typescript) {
+    tabs.push({
+      id: "typescript",
+      label: protocol === "openai-compat" ? "OpenAI Node SDK" : "TypeScript",
+    });
+  }
+  if (codeObj.go) {
+    tabs.push({ id: "go", label: "Go" });
+  }
+  return tabs;
+}
 
 function renderHighlightedCode(code: string, isSse = false) {
   const lines = code.split("\n");
@@ -168,12 +186,25 @@ export function ApiCodePanel({
     [activeScenarioId, endpoint.scenarios]
   );
 
+  const activeCodeExamples = currentScenario
+    ? currentScenario.code
+    : endpoint.codeExamples;
+
+  const availableTabs = useMemo(
+    () => getAvailableLanguageTabs(activeCodeExamples, endpoint.protocol),
+    [activeCodeExamples, endpoint.protocol]
+  );
+
+  const effectiveLanguage: CodeLanguage = availableTabs.some(
+    (tab) => tab.id === language
+  )
+    ? language
+    : "curl";
+
   const requestCode = useMemo(() => {
-    const raw = currentScenario
-      ? currentScenario.code[language]
-      : endpoint.codeExamples[language];
+    const raw = activeCodeExamples[effectiveLanguage] ?? activeCodeExamples.curl;
     return raw.replaceAll("http://agentfoundry.api.example", baseUrl);
-  }, [baseUrl, currentScenario, endpoint.codeExamples, language]);
+  }, [activeCodeExamples, baseUrl, effectiveLanguage]);
 
   const responseList = useMemo(() => {
     if (currentScenario) {
@@ -388,8 +419,8 @@ export function ApiCodePanel({
 
             {/* Language Tabs */}
             <div className="flex items-center gap-1 border-b border-[#e8edf5] bg-white px-3 pt-1.5">
-              {LANGUAGE_TABS.map((tab) => {
-                const active = language === tab.id;
+              {availableTabs.map((tab) => {
+                const active = effectiveLanguage === tab.id;
                 return (
                   <button
                     key={tab.id}
