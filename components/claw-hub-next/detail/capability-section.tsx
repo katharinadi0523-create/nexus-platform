@@ -2,7 +2,18 @@
 
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { Layers, Network, Plus, Puzzle, Search, Workflow } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  Layers,
+  Lock,
+  Network,
+  Plus,
+  Puzzle,
+  Search,
+  Workflow,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +26,12 @@ import type {
   CapabilityToolKind,
   ClawCapabilityConfig,
 } from "@/lib/mock/claw-hub-next";
+import {
+  findSkillTemplateByName,
+  resolveSkillCredentialForClaw,
+  useCredentialVault,
+  type ServiceCredentialItem,
+} from "@/lib/mock/credential-vault";
 import { cn } from "@/lib/utils";
 import {
   SKILL_VIEW_SCOPE_LABELS,
@@ -22,6 +39,7 @@ import {
   type ToolSkillViewScope,
 } from "./constants";
 import { SectionCard } from "./section-card";
+import { ClawCredentialsOverviewDialog, SkillConnectionDrawer } from "./skill-connection-drawer";
 import { canDeleteCapability } from "./utils";
 import { useWorkbenchEntity } from "@/components/claw-hub-next/workbench-entity-context";
 
@@ -51,6 +69,9 @@ type CapabilitySectionProps = {
   hideConfigureButton?: boolean;
   /** Read-only rows: no remove, toggle still rendered but caller may no-op */
   readOnly?: boolean;
+  /** 当前 Claw 标识与名称：用于在技能卡片上就地展示凭证连接状态与抽屉 */
+  clawId?: string;
+  clawName?: string;
 };
 
 type ToolListRow = {
@@ -97,8 +118,13 @@ export function ClawCapabilitySection({
   skillsTitle = "技能",
   hideConfigureButton = false,
   readOnly = false,
+  clawId,
+  clawName = "当前 Claw",
 }: CapabilitySectionProps) {
   const { configLabel } = useWorkbenchEntity();
+  const { credentials } = useCredentialVault();
+  const [connectionSkill, setConnectionSkill] = useState<CapabilitySkillItem | null>(null);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const skillViewScopeLabels = useMemo(
     () => ({
       ...SKILL_VIEW_SCOPE_LABELS,
@@ -182,6 +208,23 @@ export function ClawCapabilitySection({
     ? filteredSkills.claw.length
     : filteredSkills.platform.length + filteredSkills.tenant.length + filteredSkills.claw.length;
   const filteredPresetSkillCount = filteredSkills.platform.length + filteredSkills.tenant.length;
+  const showInlineSkillConnection = Boolean(clawId && !hideSkillPreset);
+  const allClawSkills = useMemo(
+    () => [
+      ...capabilityConfig.skills.platform,
+      ...capabilityConfig.skills.tenant,
+      ...capabilityConfig.skills.claw,
+    ],
+    [capabilityConfig.skills]
+  );
+  const clawSkillAttentionCount = useMemo(() => {
+    if (!clawId) return 0;
+    return capabilityConfig.skills.claw.filter((skill) => {
+      if (!findSkillTemplateByName(skill.name)) return false;
+      const res = resolveSkillCredentialForClaw(credentials, clawId, skill.name);
+      return res.state !== "ready";
+    }).length;
+  }, [capabilityConfig.skills.claw, clawId, credentials]);
 
   return (
     <SectionCard>
@@ -310,6 +353,23 @@ export function ClawCapabilitySection({
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                {showInlineSkillConnection ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 shrink-0 gap-1.5 rounded-md border-slate-200 bg-white px-3 text-slate-700 shadow-none hover:bg-slate-50"
+                    onClick={() => setOverviewOpen(true)}
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-blue-600" />
+                    本 Claw 凭证总览
+                    {clawSkillAttentionCount > 0 ? (
+                      <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                        {clawSkillAttentionCount} 待处理
+                      </span>
+                    ) : null}
+                  </Button>
+                ) : null}
                 {onSetAllSkillsEnabled ? (
                   <Button
                     type="button"
@@ -345,6 +405,7 @@ export function ClawCapabilitySection({
             onChange={onSkillScopeChange}
             prefix="skills"
             labels={skillViewScopeLabels}
+            clawAttentionCount={clawSkillAttentionCount}
           />
           )}
 
@@ -399,6 +460,11 @@ export function ClawCapabilitySection({
                       <TableHead className="h-10 px-4 text-sm font-medium text-slate-700">名称</TableHead>
                       <TableHead className="h-10 px-4 text-sm font-medium text-slate-700">大小</TableHead>
                       <TableHead className="h-10 px-4 text-sm font-medium text-slate-700">状态</TableHead>
+                      {showInlineSkillConnection ? (
+                        <TableHead className="h-10 px-4 text-sm font-medium text-slate-700">
+                          服务连接
+                        </TableHead>
+                      ) : null}
                       <TableHead className="h-10 px-4 text-sm font-medium text-slate-700">描述</TableHead>
                       <TableHead className="h-10 px-4 text-sm font-medium text-slate-700">操作</TableHead>
                     </TableRow>
@@ -411,6 +477,11 @@ export function ClawCapabilitySection({
                         scope="claw"
                         onToggle={onToggleSkill}
                         onDelete={onDeleteSkill}
+                        clawId={showInlineSkillConnection ? clawId : undefined}
+                        credentials={credentials}
+                        onConfigureConnection={
+                          showInlineSkillConnection ? setConnectionSkill : undefined
+                        }
                       />
                     ))}
                   </TableBody>
@@ -425,6 +496,25 @@ export function ClawCapabilitySection({
         </CapabilityPanelShell>
       ) : null}
 
+      {showInlineSkillConnection && clawId ? (
+        <>
+          <SkillConnectionDrawer
+            open={Boolean(connectionSkill)}
+            onOpenChange={(open) => !open && setConnectionSkill(null)}
+            clawId={clawId}
+            clawName={clawName}
+            skill={connectionSkill}
+          />
+          <ClawCredentialsOverviewDialog
+            open={overviewOpen}
+            onOpenChange={setOverviewOpen}
+            clawId={clawId}
+            clawName={clawName}
+            skills={allClawSkills}
+            onConfigureSkill={(skill) => setConnectionSkill(skill)}
+          />
+        </>
+      ) : null}
     </SectionCard>
   );
 }
@@ -498,6 +588,7 @@ function PresetClawViewTabs({
   onChange,
   prefix,
   labels,
+  clawAttentionCount = 0,
 }: {
   scope: ToolSkillViewScope;
   presetCount: number;
@@ -505,6 +596,7 @@ function PresetClawViewTabs({
   onChange: (next: ToolSkillViewScope) => void;
   prefix: string;
   labels: Record<ToolSkillViewScope, string>;
+  clawAttentionCount?: number;
 }) {
   const tabs: Array<{ key: ToolSkillViewScope; count: number }> = [
     { key: "preset", count: presetCount },
@@ -520,12 +612,17 @@ function PresetClawViewTabs({
             type="button"
             onClick={() => onChange(tab.key)}
             className={cn(
-              "border-b-2 border-transparent px-1 py-3 text-sm font-medium whitespace-nowrap transition-colors",
+              "inline-flex items-center border-b-2 border-transparent px-1 py-3 text-sm font-medium whitespace-nowrap transition-colors",
               scope === tab.key ? "border-blue-600 text-blue-600" : "text-slate-500 hover:text-slate-900"
             )}
           >
             {labels[tab.key]}
             <span className="ml-2 text-xs text-slate-400">{tab.count}</span>
+            {tab.key === "claw" && clawAttentionCount > 0 ? (
+              <span className="ml-2 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                {clawAttentionCount} 待连接
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -675,12 +772,24 @@ function SkillRow({
   scope,
   onToggle,
   onDelete,
+  clawId,
+  credentials,
+  onConfigureConnection,
 }: {
   item: CapabilitySkillItem;
   scope: CapabilityScope;
   onToggle: (scope: CapabilityScope, id: string, enabled: boolean) => void;
   onDelete: (scope: CapabilityScope, id: string) => void;
+  clawId?: string;
+  credentials?: ServiceCredentialItem[];
+  onConfigureConnection?: (skill: CapabilitySkillItem) => void;
 }) {
+  const template = findSkillTemplateByName(item.name);
+  const resolved =
+    clawId && credentials && template
+      ? resolveSkillCredentialForClaw(credentials, clawId, item.name)
+      : null;
+
   return (
     <TableRow className="border-slate-200 bg-white hover:bg-slate-50/40">
       <TableCell className="px-4 py-3 align-middle">
@@ -690,7 +799,72 @@ function SkillRow({
       <TableCell className="px-4 py-3 align-middle">
         <ItemStatusBadge enabled={item.enabled} />
       </TableCell>
-      <TableCell className="max-w-[480px] whitespace-normal px-4 py-3 align-middle text-sm leading-6 text-slate-600">
+      {clawId ? (
+        <TableCell className="px-4 py-3 align-middle">
+          {!template || !resolved ? (
+            <span className="text-xs whitespace-nowrap text-slate-400">无需外部凭证</span>
+          ) : resolved.state === "ready" && resolved.mode === "workspace_public" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700"
+                title={`正在使用：${resolved.credential?.name}`}
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                已就绪 · 空间公共默认
+              </span>
+              {onConfigureConnection ? (
+                <button
+                  type="button"
+                  onClick={() => onConfigureConnection(item)}
+                  className="text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:text-blue-600 hover:underline"
+                >
+                  切换专属
+                </button>
+              ) : null}
+            </div>
+          ) : resolved.state === "ready" && resolved.mode === "claw_specific" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-blue-700"
+                title={`正在使用：${resolved.credential?.name}`}
+              >
+                <Lock className="h-3 w-3" />
+                已就绪 · 本 Claw 专属
+              </span>
+              {onConfigureConnection ? (
+                <button
+                  type="button"
+                  onClick={() => onConfigureConnection(item)}
+                  className="text-xs whitespace-nowrap text-blue-600 hover:text-blue-700 hover:underline"
+                >
+                  管理连接
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-amber-700">
+                <AlertTriangle className="h-3 w-3" />
+                {resolved.state === "error"
+                  ? "连接异常"
+                  : resolved.state === "disabled"
+                    ? "凭证已停用"
+                    : "待配置连接"}
+              </span>
+              {onConfigureConnection ? (
+                <button
+                  type="button"
+                  onClick={() => onConfigureConnection(item)}
+                  className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-blue-700 hover:bg-blue-100"
+                >
+                  {resolved.state === "error" ? "修复连接" : "配置连接"}
+                </button>
+              ) : null}
+            </div>
+          )}
+        </TableCell>
+      ) : null}
+      <TableCell className="max-w-[440px] whitespace-normal px-4 py-3 align-middle text-sm leading-6 text-slate-600">
         {item.description}
       </TableCell>
       <TableCell className="px-4 py-3 align-middle">

@@ -18,7 +18,6 @@ import {
   FileText,
   FolderOpen,
   GripVertical,
-  KeyRound,
   Loader2,
   MessageSquareText,
   Network,
@@ -40,7 +39,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ClawCapabilitySection } from "@/components/claw-hub-next/detail/capability-section";
-import { ClawCredentialsSection } from "@/components/claw-hub-next/detail/credentials-section";
 import { OntologyBindingDialog } from "@/components/ontology/ontology-binding-dialog";
 import { OntologyBindingPanel } from "@/components/ontology/ontology-binding-panel";
 import { showOntologyPublishFailure } from "@/components/ontology/ontology-publish-failure-toast";
@@ -206,7 +204,6 @@ const CLAW_DETAIL_NAV_GROUPS: Array<{
       { value: "tools", label: "插件", icon: Wrench },
       { value: "knowledge", label: "知识", icon: FileStack },
       { value: "ontology", label: "本体", icon: Network },
-      { value: "credentials", label: "凭证", icon: KeyRound },
       { value: "agents", label: "智能体", icon: Bot },
     ],
   },
@@ -569,8 +566,9 @@ export function ClawDetailWorkbench({
   useEffect(() => {
     if (isMultiAgentMode || typeof window === "undefined") return;
     const sectionParam = new URLSearchParams(window.location.search).get("section");
-    if (sectionParam === "credentials") {
-      setActiveSection("credentials");
+    if (sectionParam === "skills" || sectionParam === "credentials") {
+      setActiveSection("skills");
+      setSkillScope("claw");
     }
   }, [isMultiAgentMode]);
   const [entityName, setEntityName] = useState(detail.overview.name);
@@ -602,7 +600,6 @@ export function ClawDetailWorkbench({
       "skills",
       "tools",
       "ontology",
-      "credentials",
       "knowledge",
       "agents",
     ]);
@@ -2384,6 +2381,8 @@ export function ClawDetailWorkbench({
           <TabsContent value="skills" className="mt-0">
             <ClawCapabilitySection
               panel="skills"
+              clawId={detail.overview.id}
+              clawName={entityName || detail.overview.name}
               capabilityConfig={capabilityConfig}
               toolScope={toolScope}
               onToolScopeChange={setToolScope}
@@ -2433,13 +2432,6 @@ export function ClawDetailWorkbench({
                 }}
               />
             </SectionCard>
-          </TabsContent>
-
-          <TabsContent value="credentials" className="mt-0">
-            <ClawCredentialsSection
-              clawId={detail.overview.id}
-              clawName={entityName || detail.overview.name}
-            />
           </TabsContent>
 
           <TabsContent value="knowledge" className="mt-0">

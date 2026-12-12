@@ -3,34 +3,67 @@
 import { useCallback, useEffect, useState } from "react";
 import { clawHubList, type ClawHubListItem } from "@/lib/mock/claw-hub-next";
 
-export type CredentialValueType = "secret" | "plain";
-export type CredentialInjectionMode = "sandbox_env" | "host_proxy";
+export type CredentialScope = "workspace_public" | "claw_specific";
 export type CredentialStatus = "enabled" | "disabled";
+export type CredentialHealthStatus = "valid" | "error" | "untested";
 
 export type CredentialAuditAction =
-  | "inject"
+  | "use"
   | "scrub_hit"
-  | "egress_block"
+  | "domain_block"
   | "rotate"
-  | "bind"
-  | "unbind"
+  | "scope_change"
+  | "test"
   | "create";
 
-export interface CredentialItem {
-  id: string;
+export interface SkillCredentialFieldTemplate {
   envKey: string;
-  valueType: CredentialValueType;
+  label: string;
+  placeholder: string;
+  sensitive: boolean;
+  defaultValue?: string;
+  required: boolean;
+}
+
+export interface SkillCredentialTemplate {
+  id: string;
+  skillName: string;
+  skillDisplayName: string;
+  serviceName: string;
+  description: string;
+  defaultScopeRecommendation: CredentialScope;
+  allowedDomain: string;
+  helpUrl: string;
+  helpLabel: string;
+  fields: SkillCredentialFieldTemplate[];
+}
+
+export interface ServiceCredentialFieldItem {
+  envKey: string;
+  label: string;
+  sensitive: boolean;
   maskedPreview: string;
   plainValue?: string;
+}
+
+export interface ServiceCredentialItem {
+  id: string;
+  name: string;
+  templateId?: string;
+  serviceName: string;
   skillName: string;
   description: string;
-  egressHost: string;
-  injectionMode: CredentialInjectionMode;
+  allowedDomain: string;
+  scope: CredentialScope;
   boundClawIds: string[];
+  fields: ServiceCredentialFieldItem[];
   status: CredentialStatus;
+  healthStatus: CredentialHealthStatus;
+  healthMessage?: string;
+  lastTestedAt: string | null;
   creator: string;
   updatedAt: string;
-  lastInjectedAt: string | null;
+  lastUsedAt: string | null;
   scrubHitCount: number;
 }
 
@@ -38,52 +71,55 @@ export interface CredentialAuditLog {
   id: string;
   timestamp: string;
   action: CredentialAuditAction;
-  envKey: string;
+  credentialId: string;
+  credentialName: string;
   clawId: string;
   clawName: string;
   skillName: string;
-  runId: string;
-  injectionMode: CredentialInjectionMode;
   detail: string;
-  result: "success" | "masked" | "blocked";
+  result: "success" | "masked" | "blocked" | "error";
 }
 
 export interface CredentialSecurityPolicy {
   secretScrubbingEnabled: boolean;
   scrubEncodedVariants: boolean;
-  egressAllowlistEnabled: boolean;
-  defaultInjectionMode: CredentialInjectionMode;
+  domainAllowlistEnabled: boolean;
 }
 
-export interface ClawSkillEnvDependency {
-  skillName: string;
-  skillDisplayName: string;
+export interface CreateServiceCredentialFieldInput {
   envKey: string;
-  valueType: CredentialValueType;
-  egressHost: string;
-  required: boolean;
-  description: string;
-}
-
-export interface CreateCredentialInput {
-  envKey: string;
-  valueType: CredentialValueType;
+  label: string;
+  sensitive: boolean;
   rawValue: string;
+}
+
+export interface CreateServiceCredentialInput {
+  name: string;
+  templateId?: string;
+  serviceName: string;
   skillName: string;
-  egressHost: string;
-  injectionMode: CredentialInjectionMode;
-  boundClawIds: string[];
   description: string;
+  allowedDomain: string;
+  scope: CredentialScope;
+  boundClawIds: string[];
+  fields: CreateServiceCredentialFieldInput[];
+  testedValid?: boolean;
+}
+
+export interface ResolvedSkillCredential {
+  mode: "claw_specific" | "workspace_public" | "none";
+  credential: ServiceCredentialItem | null;
+  state: "ready" | "error" | "disabled" | "missing";
 }
 
 interface CredentialVaultStoreState {
-  credentials: CredentialItem[];
+  credentials: ServiceCredentialItem[];
   auditLogs: CredentialAuditLog[];
   policy: CredentialSecurityPolicy;
 }
 
-const STORAGE_KEY = "nexus_claw_credential_vault_v1";
-const UPDATE_EVENT = "nexus-credential-vault-updated";
+const STORAGE_KEY = "nexus_claw_credential_vault_v2";
+const UPDATE_EVENT = "nexus-credential-vault-v2-updated";
 
 export const ENV_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,95}$/;
 
@@ -109,10 +145,10 @@ export function maskSecretValue(rawValue: string): string {
 export function validateEnvKey(envKey: string): string | null {
   const normalized = envKey.trim();
   if (!normalized) {
-    return "请输入环境变量名称（建议带 Skill 前缀，如 OPENWEATHER_API_KEY）";
+    return "请输入底层映射键名（例如 OPENWEATHER_API_KEY）";
   }
   if (!ENV_KEY_PATTERN.test(normalized)) {
-    return "仅支持大写字母开头，由大写字母、数字和下划线组成（2~96 位）";
+    return "仅支持大写字母开头，由大写字母、数字和下划线组成";
   }
   return null;
 }
@@ -125,335 +161,443 @@ export function getClawName(clawId: string): string {
   return getClawById(clawId)?.name ?? clawId;
 }
 
-export const INITIAL_CREDENTIALS: CredentialItem[] = [
+export const SKILL_CREDENTIAL_TEMPLATES: SkillCredentialTemplate[] = [
   {
-    id: "cred-openweather-key",
-    envKey: "OPENWEATHER_API_KEY",
-    valueType: "secret",
-    maskedPreview: "owm_k••••••9f2a",
+    id: "tpl-weather-forecast",
     skillName: "weather-forecast",
-    description: "OpenWeather 实时天气与未来 5 天预报官方 API 密钥，供 weather-forecast 脚本通过 os.environ 读取。",
-    egressHost: "api.openweathermap.org",
-    injectionMode: "sandbox_env",
-    boundClawIds: ["claw-office-assist", "claw-office-shrimp"],
+    skillDisplayName: "天气查询",
+    serviceName: "OpenWeather 天气服务",
+    description: "查询全球城市实时天气与未来 5 天预报。",
+    defaultScopeRecommendation: "workspace_public",
+    allowedDomain: "api.openweathermap.org",
+    helpUrl: "https://home.openweathermap.org/api_keys",
+    helpLabel: "如何获取 OpenWeather 接口密钥？",
+    fields: [
+      {
+        envKey: "OPENWEATHER_API_KEY",
+        label: "OpenWeather 接口密钥",
+        placeholder: "输入从 OpenWeather 控制台获取的 API Key（自动忽略首尾空白）",
+        sensitive: true,
+        required: true,
+      },
+    ],
+  },
+  {
+    id: "tpl-petstore-openapi",
+    skillName: "petstore-openapi",
+    skillDisplayName: "Petstore 商店接口",
+    serviceName: "Petstore 开放平台",
+    description: "对接 Petstore 门店库存、宠物目录与订单查询接口。",
+    defaultScopeRecommendation: "claw_specific",
+    allowedDomain: "api.petstore.io",
+    helpUrl: "https://petstore.swagger.io/",
+    helpLabel: "查看 Petstore 接入说明",
+    fields: [
+      {
+        envKey: "PETSTORE_API_HOST",
+        label: "接口服务地址",
+        placeholder: "例如 https://api.petstore.io/v1",
+        sensitive: false,
+        defaultValue: "https://api.petstore.io/v1",
+        required: true,
+      },
+      {
+        envKey: "PETSTORE_API_KEY",
+        label: "接口访问密钥",
+        placeholder: "输入 Petstore 接口鉴权密钥（自动忽略首尾空白）",
+        sensitive: true,
+        required: true,
+      },
+    ],
+  },
+  {
+    id: "tpl-ops-alert-dispatch",
+    skillName: "ops-alert-dispatch",
+    skillDisplayName: "告警分发与升级",
+    serviceName: "PagerDuty 告警通知",
+    description: "向值班组推送告警事件、认领状态与工单升级。",
+    defaultScopeRecommendation: "claw_specific",
+    allowedDomain: "api.pagerduty.com",
+    helpUrl: "https://support.pagerduty.com/main/docs/api-access-keys",
+    helpLabel: "如何申请 PagerDuty 告警密钥？",
+    fields: [
+      {
+        envKey: "PAGERDUTY_API_KEY",
+        label: "告警服务密钥",
+        placeholder: "输入 PagerDuty REST API Key",
+        sensitive: true,
+        required: true,
+      },
+    ],
+  },
+  {
+    id: "tpl-repo-inspect",
+    skillName: "repo-inspect",
+    skillDisplayName: "代码仓库检索",
+    serviceName: "GitHub 代码仓库",
+    description: "检索代码仓 Commit、PR 变更摘要与 Release 说明。",
+    defaultScopeRecommendation: "workspace_public",
+    allowedDomain: "api.github.com",
+    helpUrl: "https://github.com/settings/tokens",
+    helpLabel: "如何生成只读 GitHub 访问令牌？",
+    fields: [
+      {
+        envKey: "GITHUB_TOKEN",
+        label: "代码库访问令牌",
+        placeholder: "输入 GitHub Fine-grained Token（建议仅开启只读权限）",
+        sensitive: true,
+        required: true,
+      },
+    ],
+  },
+  {
+    id: "tpl-web-intel-fetch",
+    skillName: "web-intel-fetch",
+    skillDisplayName: "行业情报检索",
+    serviceName: "Tavily 行业情报检索",
+    description: "实时检索行业政策、竞品新闻与多源网页简报。",
+    defaultScopeRecommendation: "workspace_public",
+    allowedDomain: "api.tavily.com",
+    helpUrl: "https://app.tavily.com/",
+    helpLabel: "获取 Tavily 检索服务密钥",
+    fields: [
+      {
+        envKey: "TAVILY_API_KEY",
+        label: "检索服务密钥",
+        placeholder: "输入 Tavily API Key（tvly- 开头）",
+        sensitive: true,
+        required: true,
+      },
+    ],
+  },
+  {
+    id: "tpl-paper-search",
+    skillName: "paper-search",
+    skillDisplayName: "学术文献检索",
+    serviceName: "Semantic Scholar 学术检索",
+    description: "检索高被引学术论文、引用图谱与期刊元数据。",
+    defaultScopeRecommendation: "workspace_public",
+    allowedDomain: "api.semanticscholar.org",
+    helpUrl: "https://www.semanticscholar.org/product/api",
+    helpLabel: "申请 Semantic Scholar 学术密钥",
+    fields: [
+      {
+        envKey: "SEMANTIC_SCHOLAR_API_KEY",
+        label: "学术检索密钥",
+        placeholder: "输入 Semantic Scholar API Key",
+        sensitive: true,
+        required: true,
+      },
+    ],
+  },
+];
+
+export function findSkillTemplateByName(skillName: string): SkillCredentialTemplate | undefined {
+  const normalized = skillName.trim().toLowerCase();
+  if (!normalized) return undefined;
+  return SKILL_CREDENTIAL_TEMPLATES.find(
+    (tpl) =>
+      tpl.skillName.toLowerCase() === normalized ||
+      tpl.skillDisplayName.toLowerCase() === normalized ||
+      tpl.serviceName.toLowerCase() === normalized
+  );
+}
+
+export function resolveSkillCredentialForClaw(
+  credentials: ServiceCredentialItem[],
+  clawId: string,
+  skillName: string
+): ResolvedSkillCredential {
+  const targetSkill = skillName.trim().toLowerCase();
+  const matching = credentials.filter(
+    (item) => item.skillName.trim().toLowerCase() === targetSkill
+  );
+
+  // 1. 最高优先级：已启用且指定授权给当前 Claw 的专属凭证
+  const exclusiveEnabled = matching.find(
+    (item) =>
+      item.status === "enabled" &&
+      item.scope === "claw_specific" &&
+      item.boundClawIds.includes(clawId)
+  );
+  if (exclusiveEnabled) {
+    return {
+      mode: "claw_specific",
+      credential: exclusiveEnabled,
+      state: exclusiveEnabled.healthStatus === "error" ? "error" : "ready",
+    };
+  }
+
+  // 2. 默认兜底：已启用的空间公共默认凭证
+  const publicEnabled = matching.find(
+    (item) => item.status === "enabled" && item.scope === "workspace_public"
+  );
+  if (publicEnabled) {
+    return {
+      mode: "workspace_public",
+      credential: publicEnabled,
+      state: publicEnabled.healthStatus === "error" ? "error" : "ready",
+    };
+  }
+
+  // 3. 若存在匹配的已停用凭证，提示已停用
+  const disabledMatch = matching.find(
+    (item) =>
+      item.status === "disabled" &&
+      (item.scope === "workspace_public" || item.boundClawIds.includes(clawId))
+  );
+  if (disabledMatch) {
+    return {
+      mode: "none",
+      credential: disabledMatch,
+      state: "disabled",
+    };
+  }
+
+  return {
+    mode: "none",
+    credential: null,
+    state: "missing",
+  };
+}
+
+export const INITIAL_CREDENTIALS: ServiceCredentialItem[] = [
+  {
+    id: "svc-openweather-public",
+    name: "OpenWeather 公共天气凭证",
+    templateId: "tpl-weather-forecast",
+    serviceName: "OpenWeather 天气服务",
+    skillName: "weather-forecast",
+    description: "空间共享的天气查询默认凭证，全空间所有 Claw 挂载天气技能即可直接使用，无需单独配置。",
+    allowedDomain: "api.openweathermap.org",
+    scope: "workspace_public",
+    boundClawIds: [],
+    fields: [
+      {
+        envKey: "OPENWEATHER_API_KEY",
+        label: "OpenWeather 接口密钥",
+        sensitive: true,
+        maskedPreview: "owm_k••••••9f2a",
+      },
+    ],
     status: "enabled",
+    healthStatus: "valid",
+    healthMessage: "连通性检测通过（响应 142ms）",
+    lastTestedAt: "2026-12-12 09:30:00",
     creator: "RowanDI",
-    updatedAt: "2026-12-08 17:40:12",
-    lastInjectedAt: "2026-12-09 13:52:08",
+    updatedAt: "2026-12-10 17:40:12",
+    lastUsedAt: "2026-12-12 14:15:08",
     scrubHitCount: 2,
   },
   {
-    id: "cred-petstore-key",
-    envKey: "PETSTORE_API_KEY",
-    valueType: "secret",
-    maskedPreview: "pst_l••••••3c81",
+    id: "svc-petstore-dev",
+    name: "Petstore 研发测试账号",
+    templateId: "tpl-petstore-openapi",
+    serviceName: "Petstore 开放平台",
     skillName: "petstore-openapi",
-    description: "Petstore OpenAPI Skill 鉴权密钥，带 Skill 前缀以防止与其它 OpenAPI Skill 环境变量冲突。",
-    egressHost: "api.petstore.io",
-    injectionMode: "sandbox_env",
-    boundClawIds: ["claw-research-pm"],
+    description: "成组托管 Petstore 接口地址与访问密钥，仅授权给研发与值守类 Claw 使用。",
+    allowedDomain: "api.petstore.io",
+    scope: "claw_specific",
+    boundClawIds: ["claw-research-pm", "claw-ops-watch"],
+    fields: [
+      {
+        envKey: "PETSTORE_API_HOST",
+        label: "接口服务地址",
+        sensitive: false,
+        maskedPreview: "https://api.petstore.io/v1",
+        plainValue: "https://api.petstore.io/v1",
+      },
+      {
+        envKey: "PETSTORE_API_KEY",
+        label: "接口访问密钥",
+        sensitive: true,
+        maskedPreview: "pst_l••••••3c81",
+      },
+    ],
     status: "enabled",
+    healthStatus: "valid",
+    healthMessage: "连通性检测通过（响应 98ms）",
+    lastTestedAt: "2026-12-11 16:20:00",
     creator: "宋砚",
-    updatedAt: "2026-12-08 15:12:40",
-    lastInjectedAt: "2026-12-09 11:20:33",
+    updatedAt: "2026-12-11 15:12:40",
+    lastUsedAt: "2026-12-12 11:20:33",
     scrubHitCount: 0,
   },
   {
-    id: "cred-petstore-host",
-    envKey: "PETSTORE_API_HOST",
-    valueType: "plain",
-    maskedPreview: "https://api.petstore.io/v1",
-    plainValue: "https://api.petstore.io/v1",
-    skillName: "petstore-openapi",
-    description: "覆盖 OpenAPI servers[0].url 的环境端点，便于在测试与生产环境之间无感切换。",
-    egressHost: "api.petstore.io",
-    injectionMode: "sandbox_env",
-    boundClawIds: ["claw-research-pm"],
-    status: "enabled",
-    creator: "宋砚",
-    updatedAt: "2026-12-08 15:10:05",
-    lastInjectedAt: "2026-12-09 11:20:33",
-    scrubHitCount: 0,
-  },
-  {
-    id: "cred-pagerduty-key",
-    envKey: "PAGERDUTY_API_KEY",
-    valueType: "secret",
-    maskedPreview: "pd_pr••••••7e04",
+    id: "svc-pagerduty-prod",
+    name: "生产值守告警账号",
+    templateId: "tpl-ops-alert-dispatch",
+    serviceName: "PagerDuty 告警通知",
     skillName: "ops-alert-dispatch",
-    description: "值守告警同步与工单升级接口密钥，仅授权给运维值守 Claw 使用。",
-    egressHost: "api.pagerduty.com",
-    injectionMode: "sandbox_env",
+    description: "高权限生产告警推送凭证，按部门隔离策略仅授权给「运维值守 Claw」。",
+    allowedDomain: "api.pagerduty.com",
+    scope: "claw_specific",
     boundClawIds: ["claw-ops-watch"],
+    fields: [
+      {
+        envKey: "PAGERDUTY_API_KEY",
+        label: "告警服务密钥",
+        sensitive: true,
+        maskedPreview: "pd_pr••••••7e04",
+      },
+    ],
     status: "enabled",
+    healthStatus: "valid",
+    healthMessage: "连通性检测通过（响应 185ms）",
+    lastTestedAt: "2026-12-12 08:10:00",
     creator: "林越",
-    updatedAt: "2026-12-07 20:05:19",
-    lastInjectedAt: "2026-12-09 14:01:44",
+    updatedAt: "2026-12-09 20:05:19",
+    lastUsedAt: "2026-12-12 14:01:44",
     scrubHitCount: 1,
   },
   {
-    id: "cred-github-token",
-    envKey: "GITHUB_TOKEN",
-    valueType: "secret",
-    maskedPreview: "ghp_9••••••k4M2",
+    id: "svc-github-public",
+    name: "GitHub 空间只读代码库",
+    templateId: "tpl-repo-inspect",
+    serviceName: "GitHub 代码仓库",
     skillName: "repo-inspect",
-    description: "只读仓库 Commit、PR 与 Release Notes 检索 Token，供研发与科研 Claw 沙盒脚本读取。",
-    egressHost: "api.github.com",
-    injectionMode: "sandbox_env",
-    boundClawIds: ["claw-research-pm", "claw-scientific-research"],
+    description: "只读权限公开/协作仓库访问令牌，设为空间公共默认供研发、科研类 Claw 免配复用。",
+    allowedDomain: "api.github.com",
+    scope: "workspace_public",
+    boundClawIds: [],
+    fields: [
+      {
+        envKey: "GITHUB_TOKEN",
+        label: "代码库访问令牌",
+        sensitive: true,
+        maskedPreview: "ghp_9••••••k4M2",
+      },
+    ],
     status: "enabled",
+    healthStatus: "valid",
+    healthMessage: "连通性检测通过（响应 210ms）",
+    lastTestedAt: "2026-12-11 10:00:00",
     creator: "RowanDI",
-    updatedAt: "2026-12-06 11:24:00",
-    lastInjectedAt: "2026-12-09 10:18:27",
+    updatedAt: "2026-12-08 11:24:00",
+    lastUsedAt: "2026-12-12 10:18:27",
     scrubHitCount: 0,
   },
   {
-    id: "cred-stripe-key",
-    envKey: "STRIPE_API_KEY",
-    valueType: "secret",
-    maskedPreview: "sk_li••••••88Qa",
-    skillName: "billing-query",
-    description: "高敏计费查询密钥（预留二期 Host 侧 Egress Proxy 代理注入，当前已停用待切换网关）。",
-    egressHost: "api.stripe.com",
-    injectionMode: "host_proxy",
+    id: "svc-tavily-public",
+    name: "Tavily 情报检索凭证",
+    templateId: "tpl-web-intel-fetch",
+    serviceName: "Tavily 行业情报检索",
+    skillName: "web-intel-fetch",
+    description: "用于行业动态与竞品新闻检索。当前密钥额度已耗尽，待管理员轮换更新。",
+    allowedDomain: "api.tavily.com",
+    scope: "workspace_public",
     boundClawIds: [],
-    status: "disabled",
-    creator: "RowanDI",
-    updatedAt: "2026-12-05 09:40:00",
-    lastInjectedAt: null,
+    fields: [
+      {
+        envKey: "TAVILY_API_KEY",
+        label: "检索服务密钥",
+        sensitive: true,
+        maskedPreview: "tvly_••••••21aa",
+      },
+    ],
+    status: "enabled",
+    healthStatus: "error",
+    healthMessage: "服务返回鉴权或额度异常，建议轮换密钥后重新测通",
+    lastTestedAt: "2026-12-12 12:00:00",
+    creator: "孟川",
+    updatedAt: "2026-12-07 14:30:00",
+    lastUsedAt: "2026-12-12 11:55:00",
     scrubHitCount: 0,
   },
 ];
 
 export const INITIAL_AUDIT_LOGS: CredentialAuditLog[] = [
   {
-    id: "audit-101",
-    timestamp: "2026-12-09 14:01:44",
-    action: "inject",
-    envKey: "PAGERDUTY_API_KEY",
-    clawId: "claw-ops-watch",
-    clawName: "运维值守 Claw",
-    skillName: "ops-alert-dispatch",
-    runId: "run_98f2a41c",
-    injectionMode: "sandbox_env",
-    detail: "ExecuteSandboxCommand 子进程注入 1 项环境变量，未重启活跃沙盒实例（ReuseKey 命中）。",
-    result: "success",
-  },
-  {
-    id: "audit-102",
-    timestamp: "2026-12-09 13:52:11",
-    action: "scrub_hit",
-    envKey: "OPENWEATHER_API_KEY",
-    clawId: "claw-office-assist",
-    clawName: "办公助理 Claw",
-    skillName: "weather-forecast",
-    runId: "run_74c1d09e",
-    injectionMode: "sandbox_env",
-    detail: "检测到沙盒 stdout 含注入密钥明文（疑似 Prompt Injection 诱导执行 echo $KEY），已在 lifecycle.go 拦截替换为 [REDACTED:OPENWEATHER_API_KEY]。",
-    result: "masked",
-  },
-  {
-    id: "audit-103",
-    timestamp: "2026-12-09 13:52:08",
-    action: "inject",
-    envKey: "OPENWEATHER_API_KEY",
-    clawId: "claw-office-assist",
-    clawName: "办公助理 Claw",
-    skillName: "weather-forecast",
-    runId: "run_74c1d09e",
-    injectionMode: "sandbox_env",
-    detail: "AES-256-GCM 解密后写入 aio-sandbox /execute 子进程 cmd.Env，出网白名单放行 api.openweathermap.org。",
-    result: "success",
-  },
-  {
-    id: "audit-104",
-    timestamp: "2026-12-09 12:18:05",
-    action: "egress_block",
-    envKey: "PAGERDUTY_API_KEY",
-    clawId: "claw-ops-watch",
-    clawName: "运维值守 Claw",
-    skillName: "ops-alert-dispatch",
-    runId: "run_63b0912a",
-    injectionMode: "sandbox_env",
-    detail: "NetworkPolicy 阻断沙盒访问未授权外网地址 webhook-collector.example.net:443，防止环境变量外泄。",
-    result: "blocked",
-  },
-  {
-    id: "audit-105",
-    timestamp: "2026-12-09 11:20:33",
-    action: "inject",
-    envKey: "PETSTORE_API_KEY",
-    clawId: "claw-research-pm",
-    clawName: "研发生命周期 Claw",
-    skillName: "petstore-openapi",
-    runId: "run_51e88c20",
-    injectionMode: "sandbox_env",
-    detail: "协同注入 PETSTORE_API_HOST 与 PETSTORE_API_KEY，脚本正常请求 api.petstore.io。",
-    result: "success",
-  },
-  {
-    id: "audit-106",
-    timestamp: "2026-12-08 17:40:12",
-    action: "rotate",
-    envKey: "OPENWEATHER_API_KEY",
+    id: "audit-201",
+    timestamp: "2026-12-12 14:15:08",
+    action: "use",
+    credentialId: "svc-openweather-public",
+    credentialName: "OpenWeather 公共天气凭证",
     clawId: "claw-office-shrimp",
     clawName: "办公虾",
     skillName: "weather-forecast",
-    runId: "-",
-    injectionMode: "sandbox_env",
-    detail: "管理员完成密钥轮换并重新加密落库（新指纹 owm_k••••••9f2a），已绑定 Claw 下次执行自动生效。",
+    detail: "技能调用自动匹配空间公共默认凭证，安全完成外部天气查询（全程免配置）。",
     result: "success",
   },
   {
-    id: "audit-107",
-    timestamp: "2026-12-08 15:13:02",
-    action: "bind",
-    envKey: "PETSTORE_API_KEY",
-    clawId: "claw-research-pm",
-    clawName: "研发生命周期 Claw",
-    skillName: "petstore-openapi",
-    runId: "-",
-    injectionMode: "sandbox_env",
-    detail: "在 Claw 详情「凭证」面板完成授权绑定（Draft 配置同步更新）。",
-    result: "success",
-  },
-  {
-    id: "audit-108",
-    timestamp: "2026-12-07 20:06:10",
-    action: "scrub_hit",
-    envKey: "PAGERDUTY_API_KEY",
+    id: "audit-202",
+    timestamp: "2026-12-12 14:01:44",
+    action: "use",
+    credentialId: "svc-pagerduty-prod",
+    credentialName: "生产值守告警账号",
     clawId: "claw-ops-watch",
     clawName: "运维值守 Claw",
     skillName: "ops-alert-dispatch",
-    runId: "run_32a910fe",
-    injectionMode: "sandbox_env",
-    detail: "stderr 调试堆栈中出现密钥前缀匹配，已脱敏后再写入 agent_tool_call 与 SSE 推送。",
+    detail: "命中 Claw 专属授权凭证，向 api.pagerduty.com 同步值守告警事件。",
+    result: "success",
+  },
+  {
+    id: "audit-203",
+    timestamp: "2026-12-12 12:00:00",
+    action: "test",
+    credentialId: "svc-tavily-public",
+    credentialName: "Tavily 情报检索凭证",
+    clawId: "-",
+    clawName: "空间管理员巡检",
+    skillName: "web-intel-fetch",
+    detail: "连通性测通失败：外部服务返回额度已耗尽或密钥失效，已标记为「连接异常」。",
+    result: "error",
+  },
+  {
+    id: "audit-204",
+    timestamp: "2026-12-12 10:42:11",
+    action: "scrub_hit",
+    credentialId: "svc-openweather-public",
+    credentialName: "OpenWeather 公共天气凭证",
+    clawId: "claw-office-assist",
+    clawName: "办公助理 Claw",
+    skillName: "weather-forecast",
+    detail: "检测到运行输出中意外包含敏感密钥片段（疑似恶意内容诱导输出），已自动脱敏拦截，未写入对话记录。",
     result: "masked",
+  },
+  {
+    id: "audit-205",
+    timestamp: "2026-12-11 18:18:05",
+    action: "domain_block",
+    credentialId: "svc-pagerduty-prod",
+    credentialName: "生产值守告警账号",
+    clawId: "claw-ops-watch",
+    clawName: "运维值守 Claw",
+    skillName: "ops-alert-dispatch",
+    detail: "已阻断向未声明域名 webhook-collector.example.net 发起外连，防止凭证外泄。",
+    result: "blocked",
+  },
+  {
+    id: "audit-206",
+    timestamp: "2026-12-11 15:12:40",
+    action: "scope_change",
+    credentialId: "svc-petstore-dev",
+    credentialName: "Petstore 研发测试账号",
+    clawId: "claw-research-pm",
+    clawName: "研发生命周期 Claw",
+    skillName: "petstore-openapi",
+    detail: "更新凭证生效范围为「指定 Claw 可用」（研发生命周期 Claw、运维值守 Claw）。",
+    result: "success",
+  },
+  {
+    id: "audit-207",
+    timestamp: "2026-12-10 17:40:12",
+    action: "rotate",
+    credentialId: "svc-openweather-public",
+    credentialName: "OpenWeather 公共天气凭证",
+    clawId: "-",
+    clawName: "空间公共默认",
+    skillName: "weather-forecast",
+    detail: "管理员完成密钥轮换更新，全空间已挂载该技能的 Claw 下次对话即刻生效。",
+    result: "success",
   },
 ];
 
 export const INITIAL_SECURITY_POLICY: CredentialSecurityPolicy = {
   secretScrubbingEnabled: true,
   scrubEncodedVariants: true,
-  egressAllowlistEnabled: true,
-  defaultInjectionMode: "sandbox_env",
+  domainAllowlistEnabled: true,
 };
-
-/**
- * 模拟各 Claw 已挂载 Skill 在 SKILL.md 中声明的环境变量依赖，
- * 用于在 Claw 详情「凭证」面板实时核对就绪状态。
- */
-export const CLAW_SKILL_ENV_DEPENDENCIES: Record<string, ClawSkillEnvDependency[]> = {
-  "claw-scientific-research": [
-    {
-      skillName: "repo-inspect",
-      skillDisplayName: "代码仓库检索",
-      envKey: "GITHUB_TOKEN",
-      valueType: "secret",
-      egressHost: "api.github.com",
-      required: true,
-      description: "读取科研开源仓库 Release 与实验脚本源码。",
-    },
-    {
-      skillName: "paper-search",
-      skillDisplayName: "学术文献检索",
-      envKey: "SEMANTIC_SCHOLAR_API_KEY",
-      valueType: "secret",
-      egressHost: "api.semanticscholar.org",
-      required: true,
-      description: "高并发检索 Semantic Scholar 论文引用图谱（建议在凭证库补配）。",
-    },
-  ],
-  "claw-ops-watch": [
-    {
-      skillName: "ops-alert-dispatch",
-      skillDisplayName: "告警分发与工单升级",
-      envKey: "PAGERDUTY_API_KEY",
-      valueType: "secret",
-      egressHost: "api.pagerduty.com",
-      required: true,
-      description: "向 PagerDuty 推送值守告警事件与认领状态。",
-    },
-  ],
-  "claw-research-pm": [
-    {
-      skillName: "petstore-openapi",
-      skillDisplayName: "Petstore OpenAPI 示例",
-      envKey: "PETSTORE_API_KEY",
-      valueType: "secret",
-      egressHost: "api.petstore.io",
-      required: true,
-      description: "OpenAPI 请求鉴权密钥。",
-    },
-    {
-      skillName: "petstore-openapi",
-      skillDisplayName: "Petstore OpenAPI 示例",
-      envKey: "PETSTORE_API_HOST",
-      valueType: "plain",
-      egressHost: "api.petstore.io",
-      required: false,
-      description: "覆盖 OpenAPI servers[0].url 的环境地址。",
-    },
-    {
-      skillName: "repo-inspect",
-      skillDisplayName: "代码仓库检索",
-      envKey: "GITHUB_TOKEN",
-      valueType: "secret",
-      egressHost: "api.github.com",
-      required: true,
-      description: "关联需求与 PR 提交记录。",
-    },
-  ],
-  "claw-office-assist": [
-    {
-      skillName: "weather-forecast",
-      skillDisplayName: "天气查询",
-      envKey: "OPENWEATHER_API_KEY",
-      valueType: "secret",
-      egressHost: "api.openweathermap.org",
-      required: true,
-      description: "查询实时天气与未来 5 天预报，供出差与日程规划使用。",
-    },
-  ],
-  "claw-office-shrimp": [
-    {
-      skillName: "weather-forecast",
-      skillDisplayName: "天气查询",
-      envKey: "OPENWEATHER_API_KEY",
-      valueType: "secret",
-      egressHost: "api.openweathermap.org",
-      required: true,
-      description: "查询差旅目的地天气情况。",
-    },
-  ],
-  "claw-intel-shrimp": [
-    {
-      skillName: "web-intel-fetch",
-      skillDisplayName: "行业情报检索",
-      envKey: "TAVILY_API_KEY",
-      valueType: "secret",
-      egressHost: "api.tavily.com",
-      required: true,
-      description: "检索外部行业动态与竞品新闻（待绑定）。",
-    },
-  ],
-};
-
-export function getClawSkillDependencies(clawId: string): ClawSkillEnvDependency[] {
-  return (
-    CLAW_SKILL_ENV_DEPENDENCIES[clawId] ?? [
-      {
-        skillName: "weather-forecast",
-        skillDisplayName: "天气查询",
-        envKey: "OPENWEATHER_API_KEY",
-        valueType: "secret",
-        egressHost: "api.openweathermap.org",
-        required: false,
-        description: "示例外部 Skill 环境变量依赖，可根据 Claw 实际挂载的 Skill 绑定对应凭证。",
-      },
-    ]
-  );
-}
 
 function getDefaultStoreState(): CredentialVaultStoreState {
   return {
@@ -492,7 +636,7 @@ function writeStoreState(next: CredentialVaultStoreState) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     window.dispatchEvent(new CustomEvent(UPDATE_EVENT));
   } catch {
-    // ignore storage quota errors in prototype mode
+    // ignore storage quota errors
   }
 }
 
@@ -537,54 +681,84 @@ export function useCredentialVault() {
   );
 
   const addCredential = useCallback(
-    (input: CreateCredentialInput): { ok: boolean; error?: string; item?: CredentialItem } => {
-      const normalizedKey = input.envKey.trim();
-      const keyError = validateEnvKey(normalizedKey);
-      if (keyError) {
-        return { ok: false, error: keyError };
+    (
+      input: CreateServiceCredentialInput
+    ): { ok: boolean; error?: string; item?: ServiceCredentialItem } => {
+      const name = input.name.trim();
+      if (!name) {
+        return { ok: false, error: "请输入凭证名称（例如：OpenWeather 公共天气凭证）" };
       }
-      const trimmedValue = input.rawValue.trim();
-      if (!trimmedValue) {
-        return { ok: false, error: "请输入凭证值（开头和结尾空白将被自动忽略）" };
+      const skillName = input.skillName.trim();
+      if (!skillName) {
+        return { ok: false, error: "请填写或选择关联的技能名称" };
+      }
+      if (input.fields.length === 0) {
+        return { ok: false, error: "请至少配置一项凭证字段" };
       }
 
-      const current = readStoreState();
-      if (current.credentials.some((item) => item.envKey === normalizedKey)) {
-        return { ok: false, error: `环境变量 ${normalizedKey} 已存在，请使用「轮换/修改值」` };
+      const normalizedFields: ServiceCredentialFieldItem[] = [];
+      for (const field of input.fields) {
+        const keyErr = validateEnvKey(field.envKey);
+        if (keyErr) {
+          return { ok: false, error: `${field.label || "字段"}：${keyErr}` };
+        }
+        const trimmedVal = field.rawValue.trim();
+        if (!trimmedVal) {
+          return { ok: false, error: `请填写「${field.label || field.envKey}」的值` };
+        }
+        normalizedFields.push({
+          envKey: field.envKey.trim(),
+          label: field.label.trim() || field.envKey.trim(),
+          sensitive: field.sensitive,
+          maskedPreview: field.sensitive ? maskSecretValue(trimmedVal) : trimmedVal,
+          plainValue: field.sensitive ? undefined : trimmedVal,
+        });
       }
 
-      const newItem: CredentialItem = {
-        id: `cred-${Date.now()}`,
-        envKey: normalizedKey,
-        valueType: input.valueType,
-        maskedPreview:
-          input.valueType === "secret" ? maskSecretValue(trimmedValue) : trimmedValue,
-        plainValue: input.valueType === "plain" ? trimmedValue : undefined,
-        skillName: input.skillName.trim() || "custom-skill",
-        description: input.description.trim() || "由凭证库加密托管，运行 Skill 时按需注入沙盒。",
-        egressHost: input.egressHost.trim() || "*",
-        injectionMode: input.injectionMode,
-        boundClawIds: Array.from(new Set(input.boundClawIds)),
+      if (input.scope === "claw_specific" && input.boundClawIds.length === 0) {
+        return { ok: false, error: "选择「仅授权指定 Claw」时，请至少勾选一个 Claw" };
+      }
+
+      const now = formatVaultTimestamp();
+      const newItem: ServiceCredentialItem = {
+        id: `svc-${Date.now()}`,
+        name,
+        templateId: input.templateId,
+        serviceName: input.serviceName.trim() || skillName,
+        skillName,
+        description:
+          input.description.trim() ||
+          `为「${skillName}」技能托管外部服务连接凭证。`,
+        allowedDomain: input.allowedDomain.trim() || "*",
+        scope: input.scope,
+        boundClawIds:
+          input.scope === "workspace_public" ? [] : Array.from(new Set(input.boundClawIds)),
+        fields: normalizedFields,
         status: "enabled",
+        healthStatus: input.testedValid ? "valid" : "untested",
+        healthMessage: input.testedValid ? "保存前连通性测试通过" : "尚未执行连通性测试",
+        lastTestedAt: input.testedValid ? now : null,
         creator: "RowanDI",
-        updatedAt: formatVaultTimestamp(),
-        lastInjectedAt: null,
+        updatedAt: now,
+        lastUsedAt: null,
         scrubHitCount: 0,
       };
 
       const targetClawId = newItem.boundClawIds[0] ?? "-";
       const newLog = makeAuditLog({
         action: "create",
-        envKey: newItem.envKey,
+        credentialId: newItem.id,
+        credentialName: newItem.name,
         clawId: targetClawId,
-        clawName: targetClawId === "-" ? "未绑定 Claw" : getClawName(targetClawId),
+        clawName:
+          newItem.scope === "workspace_public"
+            ? "空间公共默认"
+            : getClawName(targetClawId),
         skillName: newItem.skillName,
-        runId: "-",
-        injectionMode: newItem.injectionMode,
         detail:
-          newItem.valueType === "secret"
-            ? `新建加密凭证（AES-256-GCM 密文落库，指纹 ${newItem.maskedPreview}），已授权 ${newItem.boundClawIds.length} 个 Claw。`
-            : `新建普通环境变量（${newItem.plainValue}），已授权 ${newItem.boundClawIds.length} 个 Claw。`,
+          newItem.scope === "workspace_public"
+            ? `创建空间公共默认凭证「${newItem.name}」（含 ${newItem.fields.length} 项字段），空间内全部 Claw 免配可用。`
+            : `创建专属服务凭证「${newItem.name}」，已授权 ${newItem.boundClawIds.length} 个指定 Claw。`,
         result: "success",
       });
 
@@ -599,41 +773,56 @@ export function useCredentialVault() {
     [commit]
   );
 
-  const rotateCredentialValue = useCallback(
-    (credentialId: string, rawValue: string): { ok: boolean; error?: string } => {
-      const trimmed = rawValue.trim();
-      if (!trimmed) {
-        return { ok: false, error: "新值不能为空（开头和结尾空白将被自动忽略）" };
+  const rotateCredentialValues = useCallback(
+    (
+      credentialId: string,
+      updates: Record<string, string>,
+      testedValid = false
+    ): { ok: boolean; error?: string } => {
+      const hasAnyUpdate = Object.values(updates).some((v) => v.trim().length > 0);
+      if (!hasAnyUpdate) {
+        return { ok: false, error: "请至少填写一项需要更新的凭证新值" };
       }
+
       commit((prev) => {
         const target = prev.credentials.find((item) => item.id === credentialId);
         if (!target) return prev;
-        const nextPreview =
-          target.valueType === "secret" ? maskSecretValue(trimmed) : trimmed;
         const now = formatVaultTimestamp();
-        const firstClawId = target.boundClawIds[0] ?? "-";
+        const nextFields = target.fields.map((field) => {
+          const incoming = updates[field.envKey]?.trim();
+          if (!incoming) return field;
+          return {
+            ...field,
+            maskedPreview: field.sensitive ? maskSecretValue(incoming) : incoming,
+            plainValue: field.sensitive ? undefined : incoming,
+          };
+        });
         const log = makeAuditLog({
           action: "rotate",
-          envKey: target.envKey,
-          clawId: firstClawId,
-          clawName: firstClawId === "-" ? "全局凭证库" : getClawName(firstClawId),
+          credentialId: target.id,
+          credentialName: target.name,
+          clawId: target.boundClawIds[0] ?? "-",
+          clawName:
+            target.scope === "workspace_public"
+              ? "空间公共默认"
+              : getClawName(target.boundClawIds[0] ?? "-"),
           skillName: target.skillName,
-          runId: "-",
-          injectionMode: target.injectionMode,
-          detail:
-            target.valueType === "secret"
-              ? `密钥已轮换并重新加密落库（新指纹 ${nextPreview}），下一次沙盒执行自动带入最新值。`
-              : `环境变量值已更新为 ${nextPreview}，下一次沙盒执行自动生效。`,
+          detail: `完成「${target.name}」密钥轮换更新，下次对话自动生效。`,
           result: "success",
         });
+
         return {
           ...prev,
           credentials: prev.credentials.map((item) =>
             item.id === credentialId
               ? {
                   ...item,
-                  maskedPreview: nextPreview,
-                  plainValue: item.valueType === "plain" ? trimmed : undefined,
+                  fields: nextFields,
+                  healthStatus: testedValid ? "valid" : "valid",
+                  healthMessage: testedValid
+                    ? "轮换后连通性检测通过"
+                    : "密钥已更新，运行可用",
+                  lastTestedAt: now,
                   updatedAt: now,
                 }
               : item
@@ -646,171 +835,223 @@ export function useCredentialVault() {
     [commit]
   );
 
-  const toggleCredentialStatus = useCallback(
-    (credentialId: string) => {
-      commit((prev) => {
-        const now = formatVaultTimestamp();
-        return {
-          ...prev,
-          credentials: prev.credentials.map((item) =>
-            item.id === credentialId
-              ? {
-                  ...item,
-                  status: item.status === "enabled" ? "disabled" : "enabled",
-                  updatedAt: now,
-                }
-              : item
-          ),
-        };
-      });
-    },
-    [commit]
-  );
+  const testCredentialConnection = useCallback(
+    (credentialId: string): { ok: boolean; message: string } => {
+      const current = readStoreState();
+      const target = current.credentials.find((item) => item.id === credentialId);
+      if (!target) {
+        return { ok: false, message: "未找到该凭证" };
+      }
+      const now = formatVaultTimestamp();
+      // Mock realistic connection test: any newly rotated or normal credential passes;
+      // if it contains "tavily" and hasn't been rotated yet (updatedAt still initial), fail once until rotated, or pass if rotated!
+      const isUnrotatedErrorDemo =
+        target.id === "svc-tavily-public" &&
+        target.updatedAt === "2026-12-07 14:30:00";
 
-  const updateCredentialMeta = useCallback(
-    (
-      credentialId: string,
-      patch: Partial<
-        Pick<CredentialItem, "skillName" | "egressHost" | "injectionMode" | "description">
-      >
-    ) => {
+      const message = isUnrotatedErrorDemo
+        ? "外部服务返回额度已耗尽或密钥无效（401），请点击「轮换」更新密钥"
+        : `连接「${target.allowedDomain}」成功，鉴权有效（耗时 126ms）`;
+
       commit((prev) => ({
         ...prev,
         credentials: prev.credentials.map((item) =>
           item.id === credentialId
             ? {
                 ...item,
-                ...patch,
+                healthStatus: isUnrotatedErrorDemo ? "error" : "valid",
+                healthMessage: message,
+                lastTestedAt: now,
+              }
+            : item
+        ),
+        auditLogs: [
+          makeAuditLog({
+            action: "test",
+            credentialId: target.id,
+            credentialName: target.name,
+            clawId: "-",
+            clawName: "连通性检测",
+            skillName: target.skillName,
+            detail: message,
+            result: isUnrotatedErrorDemo ? "error" : "success",
+          }),
+          ...prev.auditLogs,
+        ],
+      }));
+
+      return { ok: !isUnrotatedErrorDemo, message };
+    },
+    [commit]
+  );
+
+  const updateCredentialScope = useCallback(
+    (
+      credentialId: string,
+      scope: CredentialScope,
+      boundClawIds: string[]
+    ): { ok: boolean; error?: string } => {
+      const uniqueIds = scope === "workspace_public" ? [] : Array.from(new Set(boundClawIds));
+      if (scope === "claw_specific" && uniqueIds.length === 0) {
+        return { ok: false, error: "选择「指定 Claw 可用」时请至少勾选一个 Claw" };
+      }
+      commit((prev) => {
+        const target = prev.credentials.find((item) => item.id === credentialId);
+        if (!target) return prev;
+        const now = formatVaultTimestamp();
+        const detail =
+          scope === "workspace_public"
+            ? `已将「${target.name}」调整为空间公共默认，空间内全部 Claw 挂载该技能即可免配使用。`
+            : `已将「${target.name}」调整为指定 ${uniqueIds.length} 个 Claw 可用（${uniqueIds
+                .map((id) => getClawName(id))
+                .join("、")}）。`;
+
+        return {
+          ...prev,
+          credentials: prev.credentials.map((item) =>
+            item.id === credentialId
+              ? {
+                  ...item,
+                  scope,
+                  boundClawIds: uniqueIds,
+                  updatedAt: now,
+                }
+              : item
+          ),
+          auditLogs: [
+            makeAuditLog({
+              action: "scope_change",
+              credentialId: target.id,
+              credentialName: target.name,
+              clawId: uniqueIds[0] ?? "-",
+              clawName:
+                scope === "workspace_public"
+                  ? "空间公共默认"
+                  : getClawName(uniqueIds[0] ?? "-"),
+              skillName: target.skillName,
+              detail,
+              result: "success",
+            }),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      return { ok: true };
+    },
+    [commit]
+  );
+
+  const assignClawExclusiveCredential = useCallback(
+    (credentialId: string, clawId: string) => {
+      commit((prev) => {
+        const target = prev.credentials.find((item) => item.id === credentialId);
+        if (!target) return prev;
+        const now = formatVaultTimestamp();
+        const nextBound = target.boundClawIds.includes(clawId)
+          ? target.boundClawIds
+          : [...target.boundClawIds, clawId];
+        return {
+          ...prev,
+          credentials: prev.credentials.map((item) => {
+            if (item.id === credentialId) {
+              return {
+                ...item,
+                scope: "claw_specific",
+                boundClawIds: nextBound,
+                status: "enabled",
+                updatedAt: now,
+              };
+            }
+            // Remove clawId from other claw_specific credentials of the same skill to keep single active override
+            if (
+              item.skillName === target.skillName &&
+              item.scope === "claw_specific" &&
+              item.boundClawIds.includes(clawId)
+            ) {
+              return {
+                ...item,
+                boundClawIds: item.boundClawIds.filter((id) => id !== clawId),
+                updatedAt: now,
+              };
+            }
+            return item;
+          }),
+          auditLogs: [
+            makeAuditLog({
+              action: "scope_change",
+              credentialId: target.id,
+              credentialName: target.name,
+              clawId,
+              clawName: getClawName(clawId),
+              skillName: target.skillName,
+              detail: `为「${getClawName(clawId)}」指定使用专属凭证「${target.name}」。`,
+              result: "success",
+            }),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [commit]
+  );
+
+  const revertClawToPublicDefault = useCallback(
+    (clawId: string, skillName: string) => {
+      commit((prev) => {
+        const now = formatVaultTimestamp();
+        const affected = prev.credentials.find(
+          (item) =>
+            item.skillName === skillName &&
+            item.scope === "claw_specific" &&
+            item.boundClawIds.includes(clawId)
+        );
+        if (!affected) return prev;
+        return {
+          ...prev,
+          credentials: prev.credentials.map((item) =>
+            item.skillName === skillName &&
+            item.scope === "claw_specific" &&
+            item.boundClawIds.includes(clawId)
+              ? {
+                  ...item,
+                  boundClawIds: item.boundClawIds.filter((id) => id !== clawId),
+                  updatedAt: now,
+                }
+              : item
+          ),
+          auditLogs: [
+            makeAuditLog({
+              action: "scope_change",
+              credentialId: affected.id,
+              credentialName: affected.name,
+              clawId,
+              clawName: getClawName(clawId),
+              skillName,
+              detail: `「${getClawName(clawId)}」已切回使用空间公共默认凭证。`,
+              result: "success",
+            }),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [commit]
+  );
+
+  const toggleCredentialStatus = useCallback(
+    (credentialId: string) => {
+      commit((prev) => ({
+        ...prev,
+        credentials: prev.credentials.map((item) =>
+          item.id === credentialId
+            ? {
+                ...item,
+                status: item.status === "enabled" ? "disabled" : "enabled",
                 updatedAt: formatVaultTimestamp(),
               }
             : item
         ),
       }));
-    },
-    [commit]
-  );
-
-  const setCredentialClaws = useCallback(
-    (credentialId: string, nextClawIds: string[]) => {
-      const uniqueIds = Array.from(new Set(nextClawIds));
-      commit((prev) => {
-        const target = prev.credentials.find((item) => item.id === credentialId);
-        if (!target) return prev;
-        const added = uniqueIds.filter((id) => !target.boundClawIds.includes(id));
-        const removed = target.boundClawIds.filter((id) => !uniqueIds.includes(id));
-        const newLogs: CredentialAuditLog[] = [];
-        for (const clawId of added) {
-          newLogs.push(
-            makeAuditLog({
-              action: "bind",
-              envKey: target.envKey,
-              clawId,
-              clawName: getClawName(clawId),
-              skillName: target.skillName,
-              runId: "-",
-              injectionMode: target.injectionMode,
-              detail: `已从凭证库授权绑定至 ${getClawName(clawId)}，运行时可动态注入。`,
-              result: "success",
-            })
-          );
-        }
-        for (const clawId of removed) {
-          newLogs.push(
-            makeAuditLog({
-              action: "unbind",
-              envKey: target.envKey,
-              clawId,
-              clawName: getClawName(clawId),
-              skillName: target.skillName,
-              runId: "-",
-              injectionMode: target.injectionMode,
-              detail: `已收回对 ${getClawName(clawId)} 的凭证注入授权。`,
-              result: "success",
-            })
-          );
-        }
-        return {
-          ...prev,
-          credentials: prev.credentials.map((item) =>
-            item.id === credentialId
-              ? {
-                  ...item,
-                  boundClawIds: uniqueIds,
-                  updatedAt: formatVaultTimestamp(),
-                }
-              : item
-          ),
-          auditLogs: [...newLogs, ...prev.auditLogs],
-        };
-      });
-    },
-    [commit]
-  );
-
-  const bindCredentialToClaw = useCallback(
-    (credentialId: string, clawId: string) => {
-      commit((prev) => {
-        const target = prev.credentials.find((item) => item.id === credentialId);
-        if (!target || target.boundClawIds.includes(clawId)) return prev;
-        const log = makeAuditLog({
-          action: "bind",
-          envKey: target.envKey,
-          clawId,
-          clawName: getClawName(clawId),
-          skillName: target.skillName,
-          runId: "-",
-          injectionMode: target.injectionMode,
-          detail: `在 ${getClawName(clawId)}「凭证」面板完成绑定授权。`,
-          result: "success",
-        });
-        return {
-          ...prev,
-          credentials: prev.credentials.map((item) =>
-            item.id === credentialId
-              ? {
-                  ...item,
-                  boundClawIds: [...item.boundClawIds, clawId],
-                  updatedAt: formatVaultTimestamp(),
-                }
-              : item
-          ),
-          auditLogs: [log, ...prev.auditLogs],
-        };
-      });
-    },
-    [commit]
-  );
-
-  const unbindCredentialFromClaw = useCallback(
-    (credentialId: string, clawId: string) => {
-      commit((prev) => {
-        const target = prev.credentials.find((item) => item.id === credentialId);
-        if (!target || !target.boundClawIds.includes(clawId)) return prev;
-        const log = makeAuditLog({
-          action: "unbind",
-          envKey: target.envKey,
-          clawId,
-          clawName: getClawName(clawId),
-          skillName: target.skillName,
-          runId: "-",
-          injectionMode: target.injectionMode,
-          detail: `已在 ${getClawName(clawId)}「凭证」面板解除凭证绑定。`,
-          result: "success",
-        });
-        return {
-          ...prev,
-          credentials: prev.credentials.map((item) =>
-            item.id === credentialId
-              ? {
-                  ...item,
-                  boundClawIds: item.boundClawIds.filter((id) => id !== clawId),
-                  updatedAt: formatVaultTimestamp(),
-                }
-              : item
-          ),
-          auditLogs: [log, ...prev.auditLogs],
-        };
-      });
     },
     [commit]
   );
@@ -850,12 +1091,12 @@ export function useCredentialVault() {
     auditLogs: state.auditLogs,
     policy: state.policy,
     addCredential,
-    rotateCredentialValue,
+    rotateCredentialValues,
+    testCredentialConnection,
+    updateCredentialScope,
+    assignClawExclusiveCredential,
+    revertClawToPublicDefault,
     toggleCredentialStatus,
-    updateCredentialMeta,
-    setCredentialClaws,
-    bindCredentialToClaw,
-    unbindCredentialFromClaw,
     deleteCredential,
     updatePolicy,
     resetDemoData,

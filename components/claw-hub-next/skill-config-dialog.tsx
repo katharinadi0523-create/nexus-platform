@@ -12,6 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import {
+  findSkillTemplateByName,
+  SKILL_CREDENTIAL_TEMPLATES,
+  useCredentialVault,
+} from "@/lib/mock/credential-vault";
 import { getManagedSkillConfigOptions, getMarketplaceSkillConfigOptions } from "@/lib/mock/skills-marketplace";
 import { cn } from "@/lib/utils";
 import { useWorkbenchEntity } from "@/components/claw-hub-next/workbench-entity-context";
@@ -38,7 +43,23 @@ interface SkillConfigDialogProps {
   sourceMode?: "plaza" | "all";
 }
 
-const SKILL_HUB_OPTIONS: SkillConfigOption[] = getMarketplaceSkillConfigOptions();
+const EXTERNAL_SKILL_PICKER_OPTIONS: SkillConfigOption[] = SKILL_CREDENTIAL_TEMPLATES.map(
+  (tpl) => ({
+    id: `ext-skill-${tpl.skillName}`,
+    name: tpl.skillName,
+    description: `${tpl.description}（依赖 ${tpl.serviceName}）`,
+    sizeLabel: "2.4 KB",
+    badge: "外部服务",
+    hint: tpl.serviceName,
+    fileCount: 3,
+    createdAtLabel: `2026-12-10 · ${tpl.serviceName}`,
+  })
+);
+
+const SKILL_HUB_OPTIONS: SkillConfigOption[] = [
+  ...EXTERNAL_SKILL_PICKER_OPTIONS,
+  ...getMarketplaceSkillConfigOptions(),
+];
 const SKILL_MANAGED_OPTIONS: SkillConfigOption[] = getManagedSkillConfigOptions();
 const ALL_SKILL_OPTIONS: SkillConfigOption[] = [...SKILL_HUB_OPTIONS, ...SKILL_MANAGED_OPTIONS];
 
@@ -79,6 +100,7 @@ export function SkillConfigDialog({
   sourceMode = "all",
 }: SkillConfigDialogProps) {
   const { configLabel } = useWorkbenchEntity();
+  const { credentials } = useCredentialVault();
   const [sourceTab, setSourceTab] = useState<SkillSourceTab>("skillshub");
   const plazaOnly = sourceMode === "plaza";
   const visibleSourceTabs = plazaOnly
@@ -232,6 +254,16 @@ export function SkillConfigDialog({
               <ul className="divide-y divide-[#eeeeee]">
                 {pageItems.map((item) => {
                   const selected = selectedIds.includes(item.id);
+                  const template = findSkillTemplateByName(item.name);
+                  const publicReady = template
+                    ? credentials.some(
+                        (c) =>
+                          c.skillName.toLowerCase() === template.skillName.toLowerCase() &&
+                          c.scope === "workspace_public" &&
+                          c.status === "enabled" &&
+                          c.healthStatus !== "error"
+                      )
+                    : false;
                   return (
                     <li key={item.id} className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 flex-1 gap-3">
@@ -243,6 +275,17 @@ export function SkillConfigDialog({
                             <span className="text-[15px] font-medium text-slate-900">{item.name}</span>
                             <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{item.fileCount} 个</span>
                             <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{item.sizeLabel}</span>
+                            {template ? (
+                              publicReady ? (
+                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                                  空间公共凭证已就绪 · 开箱即用
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                                  需配置外部服务凭证
+                                </span>
+                              )
+                            ) : null}
                           </div>
                           <p className="mt-1 text-xs text-slate-500">{item.createdAtLabel}</p>
                         </div>

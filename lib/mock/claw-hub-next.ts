@@ -1449,6 +1449,34 @@ const detailMap: Record<string, ClawDetailData> = {
         ],
         claw: [
           {
+            id: "ops-watch-weather-forecast",
+            name: "weather-forecast",
+            description: "查询全球任意地点的实时天气与未来 5 天预报，辅助值守排班与外勤调度。",
+            enabled: true,
+            sizeLabel: "4.8 KB",
+          },
+          {
+            id: "ops-watch-ops-alert-dispatch",
+            name: "ops-alert-dispatch",
+            description: "对接 PagerDuty 告警中心，自动认领值守告警并同步工单升级状态。",
+            enabled: true,
+            sizeLabel: "2.6 KB",
+          },
+          {
+            id: "ops-watch-web-intel-fetch",
+            name: "web-intel-fetch",
+            description: "检索云厂商状态页与公开故障通告，辅助定位外部依赖异常。",
+            enabled: true,
+            sizeLabel: "1.9 KB",
+          },
+          {
+            id: "ops-watch-paper-search",
+            name: "paper-search",
+            description: "检索系统稳定性工程与分布式故障复盘相关学术文献。",
+            enabled: true,
+            sizeLabel: "2.1 KB",
+          },
+          {
             id: "nightly-inspection",
             name: "nightly-inspection",
             description: "当前 Claw 的夜间巡检总结技能。",
@@ -2325,6 +2353,13 @@ const detailMap: Record<string, ClawDetailData> = {
           },
         ],
         claw: [
+          {
+            id: "office-shrimp-weather-forecast",
+            name: "weather-forecast",
+            description: "查询出差目的地天气情况，生成差旅出行与穿衣提醒。",
+            enabled: true,
+            sizeLabel: "4.8 KB",
+          },
           {
             id: "office-shrimp-skill-reminder",
             name: "补件提醒",
@@ -3560,6 +3595,20 @@ const detailMap: Record<string, ClawDetailData> = {
         ],
         claw: [
           {
+            id: "intel-shrimp-web-intel-fetch",
+            name: "web-intel-fetch",
+            description: "实时检索行业政策、竞品动态与多源网页情报简报。",
+            enabled: true,
+            sizeLabel: "1.9 KB",
+          },
+          {
+            id: "intel-shrimp-repo-inspect",
+            name: "repo-inspect",
+            description: "检索开源项目 Release Notes 与近期技术演进提交。",
+            enabled: true,
+            sizeLabel: "2.2 KB",
+          },
+          {
             id: "intel-shrimp-skill-keywatch",
             name: "重点动态追踪",
             description: "对高优重点动态做连续跟踪、补证和提醒。",
@@ -4357,15 +4406,47 @@ function buildFallbackDetail(listItem: ClawHubListItem): ClawDetailData {
             sizeLabel: "0.3 KB",
           },
         ],
-        claw: isScientificResearchClaw ? researchSkills : [
-          {
-            id: `${listItem.id}-skill-claw-custom`,
-            name: "claw-custom-skill",
-            description: `服务于 ${listItem.scene} 的专属技能。`,
-            enabled: false,
-            sizeLabel: "0.2 KB",
-          },
-        ],
+        claw: isScientificResearchClaw
+          ? [
+              ...researchSkills,
+              {
+                id: `${listItem.id}-repo-inspect`,
+                name: "repo-inspect",
+                description: "检索开源实验仓库 Release 与代码变更记录。",
+                enabled: true,
+                sizeLabel: "2.2 KB",
+              },
+              {
+                id: `${listItem.id}-paper-search`,
+                name: "paper-search",
+                description: "高并发检索 Semantic Scholar 论文引用图谱。",
+                enabled: true,
+                sizeLabel: "2.1 KB",
+              },
+            ]
+          : [
+              {
+                id: `${listItem.id}-weather-forecast`,
+                name: "weather-forecast",
+                description: "查询全球城市实时天气与未来 5 天预报。",
+                enabled: true,
+                sizeLabel: "4.8 KB",
+              },
+              {
+                id: `${listItem.id}-petstore-openapi`,
+                name: "petstore-openapi",
+                description: "对接 Petstore 商店库存与订单查询接口。",
+                enabled: true,
+                sizeLabel: "2.4 KB",
+              },
+              {
+                id: `${listItem.id}-skill-claw-custom`,
+                name: "claw-custom-skill",
+                description: `服务于 ${listItem.scene} 的专属技能。`,
+                enabled: false,
+                sizeLabel: "0.2 KB",
+              },
+            ],
       },
       agents: {
         platform: [
