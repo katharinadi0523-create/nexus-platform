@@ -22,15 +22,17 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  AF_VERSION,
   ALL_DOC_ITEMS,
   DEFAULT_DOC_ID,
-  DOCS_VERSION,
   SHOW_TOP_NAV,
   SITE_TABS,
   locateDoc,
   serializeDocToMarkdown,
 } from "@/lib/api-docs";
 import { EXAMPLE_HOST } from "@/lib/api-docs/example-values";
+import { LLMS_FULL_PATH, LLMS_INDEX_PATH } from "@/lib/api-docs/llms";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { HttpMethod, SiteNavSection, SiteTabId } from "@/lib/api-docs/types";
 import { ApiCodePanel, type CodeLanguage } from "./api-code-panel";
 import { ApiGuideRenderer } from "./api-guide-renderer";
@@ -525,7 +527,8 @@ export function ApiDocsWorkbench() {
 
           <div className="border-t border-[#ebeef5] bg-[#fafbfd] px-3 py-2.5">
             <div className="flex items-center justify-between text-[11px] text-[#646c85]">
-              <span>API 版本 {DOCS_VERSION}</span>
+              <span>AF 版本 {AF_VERSION}</span>
+              <AiAssistantEntry />
             </div>
           </div>
         </aside>
@@ -855,5 +858,86 @@ export function ApiDocsWorkbench() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** 左导底部「给 AI 编码助手」：把整站纯文本地址交给开发者的编码 Agent */
+function AiAssistantEntry() {
+  const [copied, setCopied] = useState<string | null>(null);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const fullUrl = `${origin}${LLMS_FULL_PATH}`;
+  const indexUrl = `${origin}${LLMS_INDEX_PATH}`;
+  const prompt = `先完整阅读 ${fullUrl} 里的 Agent Foundry Claw API 文档，再按文档帮我写接入代码。示例里的服务地址和 YOUR_API_KEY 都要换成我的配置，Key 从环境变量读取。`;
+
+  const copy = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
+      window.setTimeout(() => setCopied(null), 1500);
+    } catch {
+      toast.error("复制失败，请手动复制");
+    }
+  };
+
+  const rows = [
+    { key: "full", label: "完整文档（单文件）", value: fullUrl, href: LLMS_FULL_PATH },
+    { key: "index", label: "文档索引（按页链接）", value: indexUrl, href: LLMS_INDEX_PATH },
+  ];
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-[12px] text-[#2a62ff] hover:bg-[#eef3ff]"
+        >
+          <Bot className="size-3.5" />
+          <span>给 AI 编码助手</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" sideOffset={8} className="w-[380px] border-[#dfe2eb] bg-white p-4 text-[#1f2329]">
+        <div className="text-[14px] font-semibold">给 AI 编码助手</div>
+        <p className="mt-1 text-[12px] leading-5 text-[#646c85]">
+          把下面的地址交给 Cursor、Claude Code 等编码助手，它能读到全部文档与接口的纯文本版本。
+        </p>
+        <div className="mt-3 space-y-2">
+          {rows.map((row) => (
+            <div key={row.key} className="rounded-[8px] border border-[#ebeef5] bg-[#fafbfd] px-3 py-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-medium">{row.label}</span>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={row.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[12px] text-[#646c85] hover:text-[#2a62ff]"
+                    title="新标签页打开"
+                  >
+                    <ExternalLink className="size-3.5" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void copy(row.key, row.value)}
+                    className="text-[12px] text-[#2a62ff]"
+                  >
+                    {copied === row.key ? "已复制" : "复制"}
+                  </button>
+                </div>
+              </div>
+              <div className="mt-1 truncate font-mono text-[11px] text-[#646c85]">{row.value}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between">
+          <span className="text-[12px] font-medium">可直接发给编码助手的话</span>
+          <button type="button" onClick={() => void copy("prompt", prompt)} className="text-[12px] text-[#2a62ff]">
+            {copied === "prompt" ? "已复制" : "复制"}
+          </button>
+        </div>
+        <p className="mt-1 rounded-[8px] bg-[#f5f7fa] px-3 py-2 text-[12px] leading-5 text-[#4e5969]">{prompt}</p>
+        <p className="mt-2 text-[11px] text-[#8f959e]">只需要某一页时，用页面右上角的「复制本页 Markdown」；索引里也列出了每页的 .md 地址。</p>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -11,7 +11,9 @@ import type {
   ApiDocItem,
   ApiGuideDoc,
   ApiNavGroup,
+  ApiCodeExample,
   ApiParamField,
+  ApiResponseExample,
   SiteTab,
   SiteTabId,
 } from "./types";
@@ -20,6 +22,9 @@ import type {
 export const SHOW_OPENAI_COMPAT = true;
 
 export const DOCS_VERSION = "v1";
+
+/** 左导底部展示的 AF 平台版本号（占位，待确认当前发布版本） */
+export const AF_VERSION = "V1.0";
 
 const guideGroup = (id: string, title: string, guides: ApiGuideDoc[]): ApiNavGroup => ({
   id,
@@ -114,7 +119,7 @@ function renderParamsMarkdown(fields: ApiParamField[], prefix = ""): string[] {
         : field.required === "conditional"
           ? "条件必填"
           : "可选";
-    const meta = [field.type, reqLabel, field.defaultValue ? `默认: ${field.defaultValue}` : "", field.constraints || ""]
+    const meta = [field.type, reqLabel, field.defaultValue ? `默认: ${field.defaultValue}` : "", field.constraints || "", field.enumValues?.length ? `可选值: ${field.enumValues.join(" / ")}` : ""]
       .filter(Boolean)
       .join(" · ");
     lines.push(`- \`${fullName}\` (${meta}): ${field.description}`);
@@ -125,11 +130,31 @@ function renderParamsMarkdown(fields: ApiParamField[], prefix = ""): string[] {
   return lines;
 }
 
+function mdCell(value: string): string {
+  return value.replace(/\|/g, "\\|").replace(/\n/g, " ");
+}
+
+const LANG_LABEL: Record<string, string> = { curl: "bash", python: "python", typescript: "typescript", go: "go" };
+
+function renderCodeExamples(code: ApiCodeExample): string[] {
+  const out: string[] = [];
+  for (const [lang, body] of Object.entries(code)) {
+    if (!body) continue;
+    out.push(`\`\`\`${LANG_LABEL[lang] ?? lang}`, body, "```", "");
+  }
+  return out;
+}
+
+function fence(res: ApiResponseExample): string {
+  const lang = res.contentType === "text/event-stream" ? "text" : "json";
+  return `\`\`\`${lang}\n${res.body}\n\`\`\``;
+}
+
 export function serializeDocToMarkdown(doc: ApiDocItem): string {
   if (doc.kind === "guide") {
     const parts: string[] = [`# ${doc.title}`, "", doc.summary, ""];
     for (const section of doc.sections) {
-      parts.push(`## ${section.title}`, "");
+      parts.push(`${section.level === 3 ? "###" : "##"} ${section.title}`, "");
       if (section.paragraphs) {
         parts.push(...section.paragraphs, "");
       }
@@ -159,7 +184,7 @@ export function serializeDocToMarkdown(doc: ApiDocItem): string {
         parts.push(`| ${section.table.headers.join(" | ")} |`);
         parts.push(`| ${section.table.headers.map(() => "---").join(" | ")} |`);
         for (const row of section.table.rows) {
-          parts.push(`| ${row.join(" | ")} |`);
+          parts.push(`| ${row.map(mdCell).join(" | ")} |`);
         }
         parts.push("");
       }
@@ -194,6 +219,12 @@ export function serializeDocToMarkdown(doc: ApiDocItem): string {
     "",
   ];
 
+  if (doc.notes?.length) {
+    lines.push("## 说明", "");
+    for (const note of doc.notes) lines.push(`- **${note.title}**：${note.content}`);
+    lines.push("");
+  }
+
   if (doc.pathParams?.length) {
     lines.push("## 路径参数 (Path Parameters)", "", ...renderParamsMarkdown(doc.pathParams), "");
   }
@@ -213,15 +244,18 @@ export function serializeDocToMarkdown(doc: ApiDocItem): string {
     lines.push("");
   }
 
-  lines.push("## cURL 示例", "", "```bash", doc.codeExamples.curl, "```", "");
-  if (doc.responseExamples[0]) {
-    lines.push(
-      `## 响应示例 (${doc.responseExamples[0].label})`,
-      "",
-      "```json",
-      doc.responseExamples[0].body,
-      "```"
-    );
+  if (doc.scenarios?.length) {
+    lines.push("## 示例", "");
+    for (const sc of doc.scenarios) {
+      lines.push(`### ${sc.label}`, "");
+      if (sc.description) lines.push(sc.description, "");
+      lines.push(...renderCodeExamples(sc.code), `**响应（${sc.response.label}）**`, "", fence(sc.response), "");
+    }
+  } else {
+    lines.push("## 示例", "", ...renderCodeExamples(doc.codeExamples));
+    for (const res of doc.responseExamples.filter((r) => r.status < 400)) {
+      lines.push(`**响应（${res.label}）**`, "", fence(res), "");
+    }
   }
 
   return lines.join("\n").trim();
