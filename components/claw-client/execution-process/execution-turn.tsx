@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   Activity,
+  AppWindow,
   Bookmark,
   CalendarClock,
   Brain,
@@ -25,6 +27,7 @@ import {
   Server,
   Sparkle,
   SquareTerminal,
+  MousePointer2,
   Wrench,
   X,
   type LucideIcon,
@@ -75,8 +78,18 @@ function SkillIcon({ className }: { className?: string }) {
   );
 }
 
+/** 浏览器调用图标：窗口 + 指针；与网页搜索的地球图标区分。 */
+function BrowserUseIcon({ className }: { className?: string }) {
+  return (
+    <span className={cn("relative inline-flex", className)} aria-hidden>
+      <AppWindow className="h-full w-full" />
+      <MousePointer2 className="absolute -bottom-0.5 -right-1 h-[9px] w-[9px] fill-white stroke-current" />
+    </span>
+  );
+}
+
 /** 每类 Event 的小图标。 */
-const CATEGORY_ICON: Record<EventCategory, LucideIcon | typeof SkillIcon> = {
+const CATEGORY_ICON: Record<EventCategory, LucideIcon | typeof SkillIcon | typeof BrowserUseIcon> = {
   skill: SkillIcon,
   read: FileText,
   list: Folder,
@@ -89,7 +102,7 @@ const CATEGORY_ICON: Record<EventCategory, LucideIcon | typeof SkillIcon> = {
   edit: FilePen,
   search: Search,
   web: Globe,
-  browser: Globe,
+  browser: BrowserUseIcon,
   memory: Bookmark,
   history: History,
   deliver: FileUp,
@@ -150,12 +163,15 @@ function DetailView({ detail, tool }: { detail?: EventDetail; tool: string }) {
 function EventRow({
   event,
   onPreview,
+  onOpenBrowser,
 }: {
   event: ProjectedEvent;
   onPreview: (preview: { file: string; content: string }) => void;
+  onOpenBrowser?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const Icon = CATEGORY_ICON[event.category];
+  const opensBrowser = !event.running && event.category === "browser" && Boolean(event.browserCard) && Boolean(onOpenBrowser);
   // 写入中文件名不可点；写入完成后名字里的「文件名」可点击预览。
   const fileLink = (() => {
     if (event.running || !event.ok || !event.preview) return null;
@@ -193,12 +209,15 @@ function EventRow({
         ) : (
           <button
             type="button"
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => opensBrowser ? onOpenBrowser?.() : setOpen((value) => !value)}
             className="min-w-0 truncate text-left text-[13px] text-slate-500 hover:text-slate-800"
+            aria-label={opensBrowser ? `在右侧浏览器中打开 ${event.browserCard?.url}` : undefined}
+            title={opensBrowser ? "在右侧浏览器中打开" : undefined}
           >
             {event.running ? <span className="text-slate-700">{event.runningName}</span> : event.name}
           </button>
         )}
+        {opensBrowser ? <button type="button" onClick={() => setOpen((value) => !value)} className="ml-auto rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label={open ? "收起调用详情" : "展开调用详情"} title="调用详情">{open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}</button> : null}
         {!event.running && !event.ok ? <X className="h-3.5 w-3.5 shrink-0 text-red-500" aria-label="失败" /> : null}
       </div>
       {open ? (
@@ -215,12 +234,24 @@ function EventRow({
 function SegmentView({
   block,
   onPreview,
+  onOpenBrowser,
+  browserCardState,
+  browserTaskStatus,
+  defaultOpen = false,
 }: {
   block: Extract<ProcessBlock, { type: "segment" }>;
   onPreview: (preview: { file: string; content: string }) => void;
+  onOpenBrowser?: () => void;
+  browserCardState?: "preview" | "opening" | "open" | "failed" | "hidden";
+  browserTaskStatus?: string;
+  defaultOpen?: boolean;
 }) {
   // 默认收起，运行中也不自动展开，避免自动收起时内容跳动。
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  useEffect(() => setOpen(defaultOpen), [defaultOpen]);
+  const category = block.events.length > 0 && new Set(block.events.map((event) => event.category)).size === 1 ? block.events[0].category : null;
+  const CategoryIcon = category ? CATEGORY_ICON[category] : null;
+  const browserCard = category === "browser" ? block.events.find((event) => event.browserCard)?.browserCard : undefined;
   return (
     <div data-segment={block.key}>
       <button
@@ -231,14 +262,53 @@ function SegmentView({
         <span className="flex w-4 justify-center">
           <StatusIcon ok={block.icon !== "fail"} running={block.icon === "running"} />
         </span>
+        {CategoryIcon ? <CategoryIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" /> : null}
         <span className={cn("min-w-0 truncate text-[13px]", block.running ? "text-slate-700" : "text-slate-600")}>{block.header}</span>
         {open ? <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
       </button>
+      {browserCard && browserCardState !== "hidden" ? (
+        <section className="mb-2 ml-6 w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="浏览器任务卡片">
+          <header className="flex items-center gap-3 px-4 py-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><BrowserUseIcon className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-slate-800">{browserTaskStatus === "任务失败" ? "浏览器调用失败" : "使用了浏览器"}</span>
+              <span className="mt-0.5 block truncate text-xs text-slate-500">打开网页 · {browserCard.url.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</span>
+            </span>
+            <span className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs font-medium", browserTaskStatus === "任务失败" ? "text-rose-600" : browserTaskStatus === "任务进行中" ? "text-blue-600" : "text-emerald-600")}>
+              {browserTaskStatus === "任务进行中" ? <Loader2 className="h-4 w-4 animate-spin" /> : browserTaskStatus === "任务失败" ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+              {browserTaskStatus}
+            </span>
+          </header>
+          {browserCardState === "open" ? (
+            <div className="mx-4 flex min-h-32 items-center justify-center gap-2 rounded-2xl bg-slate-50 px-4 text-sm text-slate-500">
+              <AppWindow className="h-5 w-5 shrink-0 text-slate-400" />
+              <span>{browserTaskStatus === "任务失败" ? "网页未能在侧边面板中打开" : "浏览器已在侧边面板中打开"}</span>
+            </div>
+          ) : browserCardState === "opening" || browserCardState === "failed" ? (
+            <div className="mx-4 flex min-h-32 items-center justify-center gap-2 rounded-2xl bg-slate-50 px-4 text-sm text-slate-500">
+              {browserCardState === "opening" ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4 text-rose-600" />}
+              {browserCardState === "opening" ? "正在侧边面板中打开网页" : "网页未能在侧边面板中打开"}
+            </div>
+          ) : (
+            <div className="overflow-hidden border-y border-slate-100 bg-slate-50">
+              <div className="flex h-56 items-center justify-center p-3">
+                {browserCard.image ? <Image src={browserCard.image} alt={`${browserCard.title || browserCard.url} 页面预览`} width={640} height={360} unoptimized className="max-h-full w-full rounded-md object-contain" /> : <span className="text-xs text-slate-400">最近页面预览</span>}
+              </div>
+              <div className="truncate px-4 pb-2 text-xs text-slate-500">{browserCard.title || browserCard.url}</div>
+            </div>
+          )}
+          <footer className="px-4 py-3">
+            <button type="button" onClick={onOpenBrowser} className={cn("inline-flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-medium", browserCardState === "open" ? "bg-slate-50 text-slate-500 hover:bg-slate-100" : "bg-slate-900 text-white hover:bg-slate-700")}>
+              <AppWindow className="h-4 w-4" />{browserCardState === "open" ? "侧栏中查看" : "打开浏览器"}
+            </button>
+          </footer>
+        </section>
+      ) : null}
       {open ? (
-        <div>
+        <div className={category === "browser" || category === "web" ? "ml-4 border-l border-slate-200 pl-4" : undefined}>
           {block.rows.map((row) =>
             row.type === "event" ? (
-              <EventRow key={row.event.key} event={row.event} onPreview={onPreview} />
+              <EventRow key={row.event.key} event={row.event} onPreview={onPreview} onOpenBrowser={onOpenBrowser} />
             ) : (
               <ThinkingLine key={row.key} block={row} />
             ),
@@ -338,17 +408,24 @@ export interface ExecutionTurnProps {
   elapsed: number;
   /** 计时是否在走；澄清卡片被用户交互后停住。 */
   ticking?: boolean;
+  /** 指定时用于产品演示等场景，保持过程层级可见。 */
+  expandedByDefault?: boolean;
+  segmentsExpandedByDefault?: boolean;
   onClarifyInteract?: () => void;
   onClarifyAnswer?: (value: string) => void;
   onRetry?: () => void;
+  onOpenBrowser?: () => void;
+  browserCardState?: "preview" | "opening" | "open" | "failed" | "hidden";
+  browserTaskStatus?: string;
 }
 
-export function ExecutionTurn({ items, runningId, state, elapsed, ticking = false, onClarifyInteract, onClarifyAnswer, onRetry }: ExecutionTurnProps) {
+export function ExecutionTurn({ items, runningId, state, elapsed, ticking = false, expandedByDefault, segmentsExpandedByDefault = false, onClarifyInteract, onClarifyAnswer, onRetry, onOpenBrowser, browserCardState, browserTaskStatus = "任务进行中" }: ExecutionTurnProps) {
   const projected = useMemo(() => projectTurn(items, runningId), [items, runningId]);
   const live = state === "running" || state === "waiting";
+  const resolvedBrowserCardState = browserCardState ?? (state === "done" || state === "interrupted" || state === "stopped" ? "hidden" : "preview");
   const seconds = useLiveSeconds(elapsed, live && ticking);
   // 只有“已完成”整体收成状态行；运行中、中断、停止都保持展开。
-  const openByDefault = state !== "done";
+  const openByDefault = expandedByDefault ?? state !== "done";
   const [expandState, setExpandState] = useState<{ when: boolean; open: boolean }>({ when: openByDefault, open: openByDefault });
   const expanded = expandState.when === openByDefault ? expandState.open : openByDefault;
   const [preview, setPreview] = useState<{ file: string; content: string } | null>(null);
@@ -396,6 +473,10 @@ export function ExecutionTurn({ items, runningId, state, elapsed, ticking = fals
                     key={block.key}
                     block={block}
                     onPreview={setPreview}
+                    onOpenBrowser={onOpenBrowser}
+                    browserCardState={resolvedBrowserCardState}
+                    browserTaskStatus={browserTaskStatus}
+                    defaultOpen={segmentsExpandedByDefault}
                   />
                 );
               }

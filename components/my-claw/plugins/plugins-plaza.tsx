@@ -5,6 +5,7 @@ import {
   BookOpen,
   Boxes,
   ChartColumn,
+  Check,
   Clock3,
   Code2,
   Globe2,
@@ -23,6 +24,8 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExternalServiceAuthModeSelector, ExternalServiceFieldHelp } from "@/components/external-services/auth-mode-selector";
+import { Select } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
@@ -33,6 +36,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DEMO_USER_WORKSPACE_IDS, EXTERNAL_SERVICE_WORKSPACES, PRESET_SERVICE_IDS, getExternalServiceAuthModes, getExternalServiceConnectionState, useExternalServicesDemo } from "@/lib/external-services-demo";
+import { useAuthorizationCredentialsDemo } from "@/lib/authorization-credentials-demo";
 import {
   filterPluginMarketplaceItems,
   getPluginMarketplaceCategoryLabel,
@@ -106,13 +111,14 @@ function FilterChip({
 
 export interface PluginsPlazaProps {
   plugins: MinePluginItem[];
-  onAddToMine: (item: PluginMarketplaceItem) => { kind: PluginToolKind };
+  onAddToMine: (item: PluginMarketplaceItem, personalAuthModeId?: string) => { kind: PluginToolKind };
   personalWorkspace?: boolean;
   capabilityWorkspace?: boolean;
   viewSwitcher?: ReactNode;
   onOpenManagement?: () => void;
   managementCount?: number;
   onCreateCustom?: (kind: "mcp" | "plugin") => void;
+  onUseExistingConnection?: (marketplaceId: string, source: NonNullable<MinePluginItem["selectedConnectionSource"]>) => void;
 }
 
 export function PluginsPlaza({
@@ -124,6 +130,7 @@ export function PluginsPlaza({
   onOpenManagement,
   managementCount,
   onCreateCustom,
+  onUseExistingConnection,
 }: PluginsPlazaProps) {
   const [query, setQuery] = useState("");
   const [source, setSource] = useState<PluginMarketSourceFilter>("all");
@@ -132,6 +139,31 @@ export function PluginsPlaza({
   const [category, setCategory] = useState<PluginMarketCategory>("all");
   const [detailTarget, setDetailTarget] = useState<PluginMarketplaceItem | null>(null);
   const [connectTarget, setConnectTarget] = useState<PluginMarketplaceItem | null>(null);
+  const { state: externalServicesState } = useExternalServicesDemo();
+  const { credentials: authorizationCredentials, setCredentials } = useAuthorizationCredentialsDemo();
+  const availableWorkspaceConnections = (item: PluginMarketplaceItem) => externalServicesState.connections.filter((connection) =>
+    item.source === "third_party" && connection.serviceId === PRESET_SERVICE_IDS[item.id] && connection.ownerScope === "workspace" &&
+    connection.credentialConfigured && DEMO_USER_WORKSPACE_IDS.includes(connection.workspaceId)
+  );
+  const personalConnectionState = (item: PluginMarketplaceItem) => {
+    if (item.source !== "third_party") return "未配置" as const;
+    const mcpId = PRESET_SERVICE_IDS[item.id];
+    const credential = authorizationCredentials.find((candidate) => candidate.scope === "personal" && candidate.mcpId === mcpId);
+    if (credential) return credential.enabled ? "已配置" as const : "已停用" as const;
+    const connection = externalServicesState.connections.find((candidate) => candidate.serviceId === mcpId && candidate.ownerScope === "personal");
+    if (connection?.credentialConfigured) return connection.enabled ? "已配置" as const : "已停用" as const;
+    return plugins.some((plugin) => (plugin.marketplaceId === item.id || plugin.id === item.id) && plugin.personalConnectionConfigured) ? "已配置" as const : "未配置" as const;
+  };
+  const availablePersonalConnection = (item: PluginMarketplaceItem) => personalConnectionState(item) === "已配置";
+  const personalConnectionDisplayState = (item: PluginMarketplaceItem) => {
+    if (personalConnectionState(item) === "已停用") return "已停用";
+    const current = plugins.find((plugin) => (plugin.marketplaceId === item.id || plugin.id === item.id) && plugin.selectedConnectionSource?.kind === "personal");
+    if (!current) return personalConnectionState(item);
+    if (!current.enabled) return "已停用";
+    if (current.connectionStatus === "checking") return "正在检测";
+    if (current.connectionStatus === "failed") return "连接失败";
+    return "连接正常";
+  };
 
   const items = useMemo(
     () =>
@@ -155,9 +187,45 @@ export function PluginsPlaza({
     );
   };
 
-  const handlePresetConnect = (item: PluginMarketplaceItem) => {
-    onAddToMine(item);
-    toast.success(`已连接并启用「${item.name}」`);
+  const handlePresetConnect = (item: PluginMarketplaceItem, authModeId?: string, credential?: string, endpoint?: string) => {
+    const wasInMine = isMarketplaceItemInMine(plugins, item.id);
+    onAddToMine(item, authModeId);
+    const mcpId = PRESET_SERVICE_IDS[item.id];
+    if (mcpId && authModeId) {
+      const authMode = getExternalServiceAuthModes(mcpId).find((mode) => mode.id === authModeId);
+      const now = new Date().toISOString();
+      const suffix = credential?.trim().slice(-4).toUpperCase();
+      const sharedPersonalCredential = {
+        id: `cred-claw-${mcpId}`,
+        mcpId,
+        scope: "personal" as const,
+        authMode: authMode?.label ?? "授权",
+        authModeId,
+        endpoint: endpoint || undefined,
+        maskedValue: authMode?.type === "oauth" ? "OAuth 已授权" : `••••••••${suffix || "8A3F"}`,
+        enabled: true,
+        updatedAt: now,
+        lastTestResult: "success" as const,
+        lastTestAt: now,
+      };
+      setCredentials([sharedPersonalCredential, ...authorizationCredentials.filter((row) => !(row.scope === "personal" && row.mcpId === mcpId))]);
+    }
+    toast.success(wasInMine ? `「${item.name}」已连接并切换到个人连接` : `已连接并启用「${item.name}」`);
+    setConnectTarget(null);
+  };
+
+  const openConnection = (item: PluginMarketplaceItem) => {
+    if (item.source === "third_party") {
+      setConnectTarget(item);
+      return;
+    }
+    if (item.personalCredentialMode || item.oauthPermissions) setConnectTarget(item);
+    else handleAdd(item);
+  };
+
+  const selectExistingConnection = (item: PluginMarketplaceItem, source: NonNullable<MinePluginItem["selectedConnectionSource"]>) => {
+    onUseExistingConnection?.(item.id, source);
+    toast.success(`已使用${source.kind === "workspace" ? `${EXTERNAL_SERVICE_WORKSPACES.find((workspace) => workspace.id === source.workspaceId)?.name ?? "工作空间"}提供的连接` : "个人连接"}接入「${item.name}」`);
     setConnectTarget(null);
   };
 
@@ -397,6 +465,17 @@ export function PluginsPlaza({
             {items.map((item, index) => {
               const Icon = ICON_MAP[item.icon] ?? Wrench;
               const inMine = isMarketplaceItemInMine(plugins, item.id);
+              const workspaceConnections = personalWorkspace && capabilityWorkspace ? availableWorkspaceConnections(item) : [];
+              const hasEnabledWorkspaceConnection = workspaceConnections.some((connection) => connection.enabled);
+              const canChooseSource = item.source === "third_party" && (workspaceConnections.length > 0 || Boolean(availablePersonalConnection(item)));
+              const currentPlugin = plugins.find((plugin) => plugin.marketplaceId === item.id || plugin.id === item.id);
+              const hasSelectedSource = Boolean(currentPlugin?.selectedConnectionSource);
+              const selectedWorkspaceId = currentPlugin?.selectedConnectionSource?.kind === "workspace" ? currentPlugin.selectedConnectionSource.workspaceId : undefined;
+              const selectedConnectionState = hasSelectedSource
+                ? !currentPlugin?.enabled ? "已停用" : currentPlugin.connectionStatus === "checking" ? "正在检测" : currentPlugin.connectionStatus === "failed" ? "连接失败" : "连接正常"
+                : selectedWorkspaceId
+                  ? getExternalServiceConnectionState(workspaceConnections.find((connection) => connection.workspaceId === selectedWorkspaceId))
+                  : "未配置";
               return (
                 <article
                   key={item.id}
@@ -453,8 +532,9 @@ export function PluginsPlaza({
                                 {getPluginMarketplaceKindLabel(item.kind)}
                               </Badge>
                             ) : null}
+                            {hasEnabledWorkspaceConnection ? <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">企业已接入</span> : null}
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] leading-5 text-[#6e7b8d]">
+                          {item.author !== "@平台认证" ? <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] leading-5 text-[#6e7b8d]">
                             <span
                               className={cn(
                                 "font-medium",
@@ -465,7 +545,7 @@ export function PluginsPlaza({
                             >
                               {item.source === "organization" ? `@${item.author}` : item.author}
                             </span>
-                          </div>
+                          </div> : null}
                         </div>
                       </div>
                     </div>
@@ -486,21 +566,22 @@ export function PluginsPlaza({
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() => item.personalCredentialMode || item.oauthPermissions ? setConnectTarget(item) : handleAdd(item)}
-                          disabled={inMine}
+                          onClick={() => openConnection(item)}
+                          disabled={item.source !== "third_party" && inMine && !canChooseSource}
                           className={cn(
                             "inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-medium transition",
-                            inMine
+                            item.source !== "third_party" && inMine && !canChooseSource
                               ? "cursor-default bg-transparent text-emerald-600"
                               : "bg-[#2773ff] text-white hover:bg-[#1f63e6]"
                           )}
                           aria-label={
-                            inMine ? `已添加「${item.name}」` : `连接「${item.name}」`
+                            item.source === "third_party"
+                              ? hasSelectedSource ? `连接「${item.name}」，当前来源${selectedConnectionState}` : `连接「${item.name}」`
+                              : inMine && !canChooseSource ? `已添加「${item.name}」` : inMine ? `切换「${item.name}」连接` : `连接「${item.name}」`
                           }
-                          title={inMine ? "已添加" : "连接插件"}
+                          title={item.source === "third_party" ? hasSelectedSource ? `连接 · 当前来源${selectedConnectionState}` : "连接" : inMine && !canChooseSource ? "已添加" : inMine ? "切换连接" : "连接插件"}
                         >
-                          {!inMine ? <Plus className="h-3.5 w-3.5" /> : null}
-                          {inMine ? "已添加" : "连接"}
+                          <Plus className="h-3.5 w-3.5" />添加
                         </button>
                       </div>
                     </div>
@@ -515,16 +596,26 @@ export function PluginsPlaza({
         key={`detail:${detailTarget?.id ?? "closed"}`}
         item={detailTarget}
         inMine={detailTarget ? isMarketplaceItemInMine(plugins, detailTarget.id) : false}
+        canSwitchSource={detailTarget ? personalWorkspace && capabilityWorkspace && (availableWorkspaceConnections(detailTarget).length > 0 || Boolean(availablePersonalConnection(detailTarget))) : false}
+        enterpriseWorkspaceCount={detailTarget ? availableWorkspaceConnections(detailTarget).length : 0}
         onClose={() => setDetailTarget(null)}
         onConnect={() => {
           if (!detailTarget) return;
-          setConnectTarget(detailTarget);
+          openConnection(detailTarget);
           setDetailTarget(null);
         }}
       />
       <PresetPluginConnectDialog
         key={`connect:${connectTarget?.id ?? "closed"}`}
         item={connectTarget}
+        workspaceConnections={connectTarget && personalWorkspace && capabilityWorkspace ? availableWorkspaceConnections(connectTarget) : []}
+        personalConnectionAvailable={connectTarget ? Boolean(availablePersonalConnection(connectTarget)) : false}
+        personalConnectionState={connectTarget ? personalConnectionState(connectTarget) : "未配置"}
+        personalConnectionDisplayState={connectTarget ? personalConnectionDisplayState(connectTarget) : "未配置"}
+        selectedSource={connectTarget ? plugins.find((plugin) => plugin.marketplaceId === connectTarget.id || plugin.id === connectTarget.id)?.selectedConnectionSource : undefined}
+        selectedAuthModeId={connectTarget ? plugins.find((plugin) => plugin.marketplaceId === connectTarget.id || plugin.id === connectTarget.id)?.personalAuthModeId : undefined}
+        alreadyAdded={connectTarget ? isMarketplaceItemInMine(plugins, connectTarget.id) : false}
+        onChooseExistingConnection={(source) => { if (connectTarget) selectExistingConnection(connectTarget, source); }}
         onClose={() => setConnectTarget(null)}
         onConnected={handlePresetConnect}
       />
@@ -535,11 +626,15 @@ export function PluginsPlaza({
 function PluginMarketplaceDetailDialog({
   item,
   inMine,
+  canSwitchSource,
+  enterpriseWorkspaceCount,
   onClose,
   onConnect,
 }: {
   item: PluginMarketplaceItem | null;
   inMine: boolean;
+  canSwitchSource: boolean;
+  enterpriseWorkspaceCount: number;
   onClose: () => void;
   onConnect: () => void;
 }) {
@@ -549,6 +644,7 @@ function PluginMarketplaceDetailDialog({
       ? `@${item.author}`
       : item.author
     : "";
+  const showPublisher = publisher && publisher !== "@平台认证";
 
   return (
     <Dialog open={!!item} onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -561,15 +657,15 @@ function PluginMarketplaceDetailDialog({
                   {item.logoUrl ? <img src={item.logoUrl} alt="" className="h-full w-full bg-white p-1.5 object-contain" /> : <Icon className="size-6" />}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <DialogTitle className="break-words text-xl font-semibold text-slate-900">{item.name}</DialogTitle>
+                  <div className="flex flex-wrap items-center gap-2"><DialogTitle className="break-words text-xl font-semibold text-slate-900">{item.name}</DialogTitle>{enterpriseWorkspaceCount > 0 ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">企业已接入</span> : null}</div>
                   <DialogDescription className="mt-2 line-clamp-2 text-left text-sm leading-6 text-slate-600">{item.description || "暂无简介"}</DialogDescription>
                 </div>
               </div>
-              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-100 pt-4 text-sm sm:grid-cols-4">
+              <dl className={cn("mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-100 pt-4 text-sm", showPublisher ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
                 <div><dt className="text-xs text-slate-400">插件类型</dt><dd className="mt-1 font-medium text-slate-800">{getPluginMarketplaceKindLabel(item.kind)}</dd></div>
                 <div><dt className="text-xs text-slate-400">业务类型</dt><dd className="mt-1 font-medium text-slate-800">{getPluginMarketplaceCategoryLabel(item.category)}</dd></div>
                 <div><dt className="text-xs text-slate-400">发布时间</dt><dd className="mt-1 break-words font-medium text-slate-800">{item.publishedAt ?? "—"}</dd></div>
-                <div><dt className="text-xs text-slate-400">发布者</dt><dd className="mt-1 break-words font-medium text-slate-800">{publisher}</dd></div>
+                {showPublisher ? <div><dt className="text-xs text-slate-400">发布者</dt><dd className="mt-1 break-words font-medium text-slate-800">{publisher}</dd></div> : null}
               </dl>
             </DialogHeader>
 
@@ -594,8 +690,7 @@ function PluginMarketplaceDetailDialog({
             <DialogFooter className="shrink-0 border-t border-slate-100 px-6 py-4 sm:justify-between">
               {inMine ? <span className="self-center text-sm text-emerald-600">已添加到插件管理</span> : <span />}
               <div className="flex gap-2">
-                <Button variant="outline" onClick={onClose}>关闭</Button>
-                {!inMine ? <Button onClick={onConnect} className="bg-[#2773ff] text-white hover:bg-blue-700">连接</Button> : null}
+                {!inMine || canSwitchSource ? <Button onClick={onConnect} className="bg-[#2773ff] text-white hover:bg-blue-700">{inMine ? "切换连接" : "连接"}</Button> : null}
               </div>
             </DialogFooter>
           </>
@@ -607,178 +702,186 @@ function PluginMarketplaceDetailDialog({
 
 function PresetPluginConnectDialog({
   item,
+  workspaceConnections,
+  personalConnectionAvailable,
+  personalConnectionState,
+  personalConnectionDisplayState,
+  selectedSource,
+  selectedAuthModeId,
+  alreadyAdded,
+  onChooseExistingConnection,
   onClose,
   onConnected,
 }: {
   item: PluginMarketplaceItem | null;
+  workspaceConnections: ReturnType<typeof useExternalServicesDemo>["state"]["connections"];
+  personalConnectionAvailable: boolean;
+  personalConnectionState: "未配置" | "已配置" | "已停用";
+  personalConnectionDisplayState: "未配置" | "已配置" | "已停用" | "连接正常" | "连接失败" | "正在检测";
+  selectedSource?: MinePluginItem["selectedConnectionSource"];
+  selectedAuthModeId?: string;
+  alreadyAdded: boolean;
+  onChooseExistingConnection: (source: NonNullable<MinePluginItem["selectedConnectionSource"]>) => void;
   onClose: () => void;
-  onConnected: (item: PluginMarketplaceItem) => void;
+  onConnected: (item: PluginMarketplaceItem, authModeId?: string, credential?: string, endpoint?: string) => void;
 }) {
-  const Icon = item ? ICON_MAP[item.icon] ?? Wrench : Wrench;
+  const enabledWorkspaces = workspaceConnections.filter((connection) => connection.credentialConfigured && connection.enabled && DEMO_USER_WORKSPACE_IDS.includes(connection.workspaceId));
+  const firstAuthMode = item ? getExternalServiceAuthModes(PRESET_SERVICE_IDS[item.id])[0] : undefined;
+  const selectedEnterpriseAvailable = selectedSource?.kind === "workspace" && enabledWorkspaces.some((connection) => connection.workspaceId === selectedSource.workspaceId);
+  const [sourceMode, setSourceMode] = useState<"workspace" | "personal">(selectedEnterpriseAvailable ? "workspace" : selectedSource?.kind === "personal" ? "personal" : enabledWorkspaces.length ? "workspace" : "personal");
+  const [workspaceId, setWorkspaceId] = useState(selectedEnterpriseAvailable ? selectedSource.workspaceId : enabledWorkspaces[0]?.workspaceId ?? "");
+  const [authModeId, setAuthModeId] = useState(selectedAuthModeId ?? firstAuthMode?.id ?? "");
   const [credential, setCredential] = useState("");
   const [endpoint, setEndpoint] = useState("");
   const [showCredential, setShowCredential] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [oauthStage, setOauthStage] = useState<"idle" | "provider" | "checking" | "passed" | "cancelled">("idle");
+  const [oauthMessage, setOauthMessage] = useState("");
   const [error, setError] = useState("");
-  const [oauthStep, setOauthStep] = useState<"intro" | "consent">("intro");
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const authModes = item ? getExternalServiceAuthModes(PRESET_SERVICE_IDS[item.id]) : [];
+  const authMode = authModes.find((mode) => mode.id === authModeId) ?? authModes[0];
+  const selectedWorkspaceId = enabledWorkspaces.some((connection) => connection.workspaceId === workspaceId) ? workspaceId : enabledWorkspaces[0]?.workspaceId ?? "";
+  const currentEnterprise = enabledWorkspaces.find((connection) => connection.workspaceId === selectedWorkspaceId);
+  const effectiveSourceMode = enabledWorkspaces.length ? sourceMode : "personal";
+  const canReusePersonal = personalConnectionAvailable && personalConnectionState === "已配置";
+  const Icon = item ? ICON_MAP[item.icon] ?? Wrench : Wrench;
 
-  const close = () => {
-    if (connecting) return;
-    setCredential("");
-    setEndpoint("");
-    setShowCredential(false);
-    setError("");
-    setOauthStep("intro");
+  const requestClose = () => {
+    if (credential.trim() || endpoint.trim()) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
     onClose();
   };
 
+  const choosePersonal = () => {
+    if (canReusePersonal) {
+      onChooseExistingConnection({ kind: "personal" });
+    }
+  };
+
   const connect = async () => {
-    if (item?.oauthPermissions) {
-      if (oauthStep === "intro") {
-        setOauthStep("consent");
+    if (!item || connecting) return;
+    setError("");
+    if (effectiveSourceMode === "workspace") {
+      if (!currentEnterprise?.enabled) {
+        setError("当前企业连接未启用，请切换到其他已启用来源，或联系 workspace 管理员。");
         return;
       }
-      setConnecting(true);
-      await new Promise((resolve) => window.setTimeout(resolve, 800));
-      setConnecting(false);
-      onConnected(item);
+      onChooseExistingConnection({ kind: "workspace", workspaceId: currentEnterprise.workspaceId });
       return;
     }
-    if (!item || !credential.trim()) {
-      setError(`请输入${item?.credentialLabel ?? "服务凭据"}。`);
+    if (canReusePersonal) {
+      onChooseExistingConnection({ kind: "personal" });
       return;
     }
-    if (item.customEndpointRequired && !endpoint.trim()) {
-      setError(`请输入${item.endpointInputLabel ?? "MCP 服务 URL"}。`);
+    if (authMode?.type === "oauth" && oauthStage !== "passed") return;
+    if (authMode?.type === "credential" && !credential.trim()) {
+      setError("请输入" + (authMode.credentialLabel ?? item.credentialLabel ?? "服务凭据") + "。");
       return;
     }
-    setError("");
+    if (authMode?.type === "credential" && (authMode.endpointLabel || item.customEndpointRequired) && !endpoint.trim()) {
+      setError("请输入" + (authMode.endpointLabel ?? item.endpointInputLabel ?? "MCP 服务 URL") + "。");
+      return;
+    }
     setConnecting(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 800));
-    if (/invalid|错误|无效/i.test(credential)) {
-      setError("凭据校验失败，请检查后重试。");
+    await new Promise((resolve) => window.setTimeout(resolve, 650));
+    if (authMode?.type === "credential" && /timeout|超时/i.test(credential)) {
+      setError("检测超时，请稍后重试；连接启停状态未改变。");
+      setConnecting(false);
+      return;
+    }
+    if (authMode?.type === "credential" && /invalid|错误|无效|fail/i.test(credential)) {
+      setError("供应商返回凭证校验失败，请检查凭证后重试。");
       setConnecting(false);
       return;
     }
     setConnecting(false);
-    onConnected(item);
+    onConnected(item, authMode?.id, credential, endpoint);
   };
 
-  return (
-    <Dialog open={!!item} onOpenChange={(open) => { if (!open) close(); }}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto rounded-xl border-slate-200 p-0 sm:max-w-[520px]">
-        <DialogHeader className="border-b border-slate-100 px-6 py-5">
-          <DialogTitle className="text-lg">{item?.oauthPermissions && oauthStep === "consent" ? `授权${item.name}` : `连接${item?.name ?? "插件"}`}</DialogTitle>
-          <DialogDescription className="text-sm leading-5 text-slate-500">
-            {item?.oauthPermissions
-              ? oauthStep === "consent" ? "确认授权范围后，即可连接该服务。" : "通过服务商账号授权连接。"
-              : "填写你在服务商处获取的个人凭据，连接该服务。"}
-          </DialogDescription>
-        </DialogHeader>
-        {item ? (
-          <div className="space-y-5 px-6 py-5">
-            {item.oauthPermissions && oauthStep === "consent" ? (
-              <section className="rounded-lg border border-slate-200 bg-white p-5">
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-slate-100">
-                    {item.logoUrl ? <img src={item.logoUrl} alt="" className="size-full object-contain p-1" /> : <Boxes className="size-5 text-indigo-600" />}
-                  </span>
-                  <div><p className="text-sm font-semibold text-slate-900">{item.name}</p><p className="text-xs text-slate-500">授权访问范围</p></div>
-                </div>
-                <ul className="space-y-2">
-                  {item.oauthPermissions.map((permission) => (
-                    <li key={permission} className="flex items-start gap-2 text-sm text-slate-600">
-                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />{permission}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-5 rounded-md bg-slate-50 px-3 py-2.5 text-xs text-slate-500">授权后，服务商会将授权结果返回 Clawflow。</div>
-              </section>
-            ) : (
-            <section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-slate-100">
-                  {item.logoUrl ? <img src={item.logoUrl} alt="" className="size-full object-contain p-1" /> : <Icon className="size-5 text-blue-600" />}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">{item.name}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">{item.description || "暂无简介"}</p>
-                </div>
-              </div>
-              {item.presetTools?.length ? (
-                <div className="mt-3 border-t border-slate-200 pt-3">
-                  <p className="mb-2 text-xs font-medium text-slate-600">可用工具（{item.presetTools.length}）</p>
-                  <ul className="space-y-1.5">
-                    {(item.presetTools ?? []).map((tool) => (
-                      <li key={tool.name} className="flex items-center gap-2 text-xs text-slate-700">
-                        <Wrench className="size-3.5 shrink-0 text-slate-400" />{tool.name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-5 text-slate-500">
-                  暂无工具信息
-                </p>
-              )}
-            </section>
-            )}
+  const beginOAuth = () => {
+    setError("");
+    setOauthMessage("");
+    setOauthStage("provider");
+  };
 
-            {item.customEndpointRequired ? (
-              <label className="block space-y-2 text-sm font-medium text-slate-700">
-                <span>服务地址<span className="ml-1 text-red-500">*</span></span>
-                <Input
-                  type="url"
-                  value={endpoint}
-                  onChange={(event) => { setEndpoint(event.target.value); setError(""); }}
-                  placeholder="请输入服务地址"
-                  aria-invalid={!!error && !endpoint.trim()}
-                  className="h-10"
-                  disabled={connecting}
-                />
-                <span className="block text-xs font-normal text-slate-500">请输入服务商提供的服务地址。</span>
-              </label>
-            ) : null}
+  const finishOAuth = async () => {
+    if (connecting || oauthStage !== "provider") return;
+    setConnecting(true);
+    setOauthStage("checking");
+    setOauthMessage("授权成功，正在自动测试连接…");
+    await new Promise((resolve) => window.setTimeout(resolve, 700));
+    setConnecting(false);
+    setOauthStage("passed");
+    setOauthMessage("已授权 · 连接正常");
+  };
 
-            {!item.oauthPermissions ? <label className="block space-y-2 text-sm font-medium text-slate-700">
-              <span>{item.credentialLabel ?? "服务凭据"}<span className="ml-1 text-red-500">*</span></span>
-              <span className="relative block">
-                <Input
-                  type={showCredential ? "text" : "password"}
-                  value={credential}
-                  onChange={(event) => { setCredential(event.target.value); setError(""); }}
-                  onKeyDown={(event) => { if (event.key === "Enter") void connect(); }}
-                  autoComplete="new-password"
-                  placeholder={`请输入${item.credentialLabel ?? "服务凭据"}`}
-                  aria-invalid={!!error}
-                  className="h-10 pr-10"
-                  disabled={connecting}
-                />
-                <button
-                  type="button"
-                  aria-label={showCredential ? "隐藏凭据" : "显示凭据"}
-                  onClick={() => setShowCredential((visible) => !visible)}
-                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-700"
-                >
-                  {showCredential ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
-              </span>
-              <span className="block text-xs font-normal text-slate-500">{item.credentialHelp}</span>
-            </label> : null}
+  const cancelOAuth = () => {
+    setConnecting(false);
+    setOauthStage("cancelled");
+    setOauthMessage("授权已取消，当前选择已保留；完成授权后才能创建并启用。");
+  };
 
-            {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
+  return <>
+  <Dialog open={!!item} onOpenChange={(open) => { if (!open && !connecting) requestClose(); }}>
+    <DialogContent className="max-h-[90vh] overflow-y-auto rounded-xl border-slate-200 p-0 sm:max-w-[680px]">
+      <DialogHeader className="border-b border-slate-100 px-6 py-5 pr-12 text-left">
+        <DialogTitle className="text-xl">连接插件</DialogTitle>
+      </DialogHeader>
+      {item ? <div className="space-y-5 px-6 py-5">
+        <section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-slate-100">{item.logoUrl ? <img src={item.logoUrl} alt="" className="size-full object-contain p-1" /> : <Icon className="size-5 text-blue-600" />}</span><div className="min-w-0"><p className="text-sm font-semibold text-slate-900">{item.name}</p><p className="mt-1 text-sm leading-5 text-slate-600">{item.description || "暂无简介"}</p></div></div>
+          {item.presetTools?.length ? <div className="mt-3 border-t border-slate-200 pt-3"><p className="mb-2 text-xs font-medium text-slate-600">可用工具（{item.presetTools.length}）</p><div className="flex flex-wrap gap-x-4 gap-y-2">{item.presetTools.map((tool) => <span key={tool.name} className="inline-flex items-center gap-1.5 text-xs text-slate-700"><Wrench className="size-3.5 text-slate-400" />{tool.name}</span>)}</div></div> : null}
+        </section>
+
+        <fieldset className="space-y-3" disabled={connecting}>
+          {enabledWorkspaces.length ? <>
+            <legend className="mb-2 text-sm font-semibold text-slate-900">连接来源</legend>
+            <label className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-4", effectiveSourceMode === "workspace" ? "border-blue-500 bg-blue-50/50" : "border-slate-200")}>
+              <input type="radio" name="preset-connection-source" value="workspace" checked={effectiveSourceMode === "workspace"} onChange={() => { setSourceMode("workspace"); setError(""); }} className="mt-0.5 accent-blue-600" />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">企业连接</span><span className="mt-1 block text-xs text-slate-500">使用 workspace 管理员配置的连接</span></span>
+            </label>
+            {enabledWorkspaces.length > 1 ? <label className="ml-7 block space-y-1 text-xs font-medium text-slate-600">选择工作空间<Select value={selectedWorkspaceId} onValueChange={setWorkspaceId} ariaLabel="选择工作空间" className="h-9" options={enabledWorkspaces.map((connection) => ({ value: connection.workspaceId, label: EXTERNAL_SERVICE_WORKSPACES.find((workspace) => workspace.id === connection.workspaceId)?.name ?? "工作空间" }))} /></label> : null}
+          </> : null}
+
+          <div className={cn("rounded-lg border p-4", effectiveSourceMode === "personal" ? "border-blue-500 bg-blue-50/50" : "border-slate-200")}>
+            {enabledWorkspaces.length ? <label className="flex cursor-pointer items-start gap-3" onClick={() => { if (canReusePersonal) choosePersonal(); }}>
+              <input type="radio" name="preset-connection-source" value="personal" checked={effectiveSourceMode === "personal"} onChange={() => { setSourceMode("personal"); setError(""); }} className="mt-0.5 accent-blue-600" />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">个人连接</span><span className="mt-1 block text-xs text-slate-500">{personalConnectionDisplayState} · 仅本人使用，费用由本人供应商账号承担</span></span>
+            </label> : <button type="button" onClick={choosePersonal} className="flex w-full items-start gap-3 text-left"><span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">个人连接</span><span className="mt-1 block text-xs text-slate-500">{personalConnectionDisplayState} · 仅本人使用，费用由本人供应商账号承担</span></span>{canReusePersonal ? <span className="shrink-0 text-xs text-blue-600">切换</span> : null}</button>}
+            {effectiveSourceMode === "personal" ? <div className={cn("space-y-4", enabledWorkspaces.length ? "mt-4 border-t border-slate-200 pt-4" : "mt-4")}>
+              {canReusePersonal ? <p className="rounded-md bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800">已复用你在管控端配置的个人连接；连接成功后，管控端与 Claw 均可使用。</p> : <>
+                {authModes.length > 1 ? <ExternalServiceAuthModeSelector modes={authModes} value={authMode?.id ?? ""} disabled={connecting} onValueChange={(value) => { setAuthModeId(value); setCredential(""); setEndpoint(""); setError(""); }} /> : null}
+                {authMode?.type === "oauth" ? oauthStage === "provider" ? <div className="rounded-md border border-violet-200 bg-violet-50 p-5"><p className="text-base font-semibold text-violet-950">{item.name} 账号授权</p><p className="mt-2 text-sm leading-6 text-violet-900">授权 Claw 按以下范围访问你的 {item.name} 账号。授权完成后将返回当前页面并自动测试连接。</p><ul className="mt-4 space-y-2">{(authMode.oauthPermissions ?? []).map((permission) => <li key={permission} className="flex items-start gap-2 text-sm leading-5 text-violet-900"><Check className="mt-0.5 size-4 shrink-0" />{permission}</li>)}</ul><div className="mt-5 flex gap-2"><Button variant="outline" onClick={cancelOAuth} disabled={connecting}>取消授权</Button><Button onClick={() => void finishOAuth()} disabled={connecting} className="bg-violet-600 text-white hover:bg-violet-700">{connecting ? "正在授权…" : "授权并返回"}</Button></div><p className="mt-3 text-xs text-violet-700">Demo 模拟服务商授权页面与回调。</p></div> : <div className="rounded-md bg-violet-50 p-4"><p className="flex items-center gap-2 text-sm font-semibold text-violet-900"><ShieldCheck className="size-4" />使用服务商账号授权</p><p className="mt-1 text-xs leading-5 text-violet-800">授权后返回当前页面，系统会自动测试连接；校验通过后即可创建并启用。</p>{oauthMessage ? <p role="status" className={cn("mt-3 rounded-md px-3 py-2 text-sm", oauthStage === "passed" ? "bg-emerald-50 text-emerald-800" : oauthStage === "cancelled" ? "bg-amber-50 text-amber-800" : "bg-white text-violet-800")}>{oauthMessage}</p> : null}{oauthStage !== "passed" ? <Button type="button" variant="outline" onClick={beginOAuth} disabled={connecting} className="mt-3 border-violet-200 text-violet-800 hover:bg-white">{oauthStage === "cancelled" ? "重新授权" : `前往 ${item.name} 授权`}</Button> : null}</div> : <>
+                  {authMode?.endpointLabel || item.customEndpointRequired ? <label className="block space-y-2 text-sm font-medium text-slate-700"><span className="inline-flex items-center gap-1">{authMode?.endpointLabel ?? item.endpointInputLabel ?? "服务地址"}{authMode?.endpointHelp ? <ExternalServiceFieldHelp content={authMode.endpointHelp} /> : null}<span className="text-red-500">*</span></span><Input type="url" value={endpoint} onChange={(event) => { setEndpoint(event.target.value); setError(""); }} placeholder="填写服务商提供的专属地址" className="h-10" disabled={connecting} /></label> : null}
+                  <label className="block space-y-2 text-sm font-medium text-slate-700"><span className="inline-flex items-center gap-1">{authMode?.credentialLabel ?? item.credentialLabel ?? "服务凭据"}{(authMode?.credentialHelp ?? item.credentialHelp) ? <ExternalServiceFieldHelp content={authMode?.credentialHelp ?? item.credentialHelp!} /> : null}<span className="text-red-500">*</span></span><span className="relative block"><Input type={showCredential ? "text" : "password"} value={credential} onChange={(event) => { setCredential(event.target.value); setError(""); }} onKeyDown={(event) => { if (event.key === "Enter") void connect(); }} autoComplete="new-password" placeholder={"请输入" + (authMode?.credentialLabel ?? item.credentialLabel ?? "服务凭据")} className="h-10 pr-10" disabled={connecting} /><button type="button" aria-label={showCredential ? "隐藏凭据" : "显示凭据"} onClick={() => setShowCredential((visible) => !visible)} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-700">{showCredential ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></span></label>
+                </>}
+              </>}
+            </div> : null}
           </div>
-        ) : null}
-        <DialogFooter className="border-t border-slate-100 px-6 py-4 sm:justify-end">
-          <Button variant="outline" onClick={() => {
-            if (item?.oauthPermissions && oauthStep === "consent") toast.info("已取消授权，插件未添加");
-            close();
-          }} disabled={connecting}>{item?.oauthPermissions && oauthStep === "consent" ? "取消授权" : "取消"}</Button>
-          <Button onClick={() => void connect()} disabled={connecting || !item} className="bg-[#2773ff] text-white hover:bg-blue-700">
-            {connecting ? <><LoaderCircle className="mr-2 size-4 animate-spin" />正在连接</> : item?.oauthPermissions ? oauthStep === "intro" ? "前往授权" : "同意并连接" : "连接并启用"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+          {effectiveSourceMode === "workspace" ? <div className="rounded-md bg-blue-50 px-3 py-2.5 text-xs leading-5 text-blue-800">连接并启用后，所选 workspace 的成员可在 Claw 使用这条企业连接。</div> : null}
+        </fieldset>
+        {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
+      </div> : null}
+      <DialogFooter className="border-t border-slate-100 px-6 py-4 sm:justify-end">
+        <Button variant="outline" onClick={requestClose} disabled={connecting}>取消</Button>
+        <Button onClick={() => void connect()} disabled={connecting || effectiveSourceMode === "workspace" && !currentEnterprise?.enabled || effectiveSourceMode === "personal" && !canReusePersonal && authMode?.type === "oauth" && oauthStage !== "passed" || effectiveSourceMode === "personal" && !canReusePersonal && authMode?.type === "oauth" && !authMode.oauthPermissions?.length} className="bg-[#2773ff] text-white hover:bg-blue-700">{connecting ? <><LoaderCircle className="mr-2 size-4 animate-spin" />{oauthStage === "checking" ? "正在测试连接" : "正在保存"}</> : alreadyAdded ? "保存并启用" : "创建并启用"}</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+  <Dialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
+    <DialogContent className="sm:max-w-[440px]">
+      <DialogHeader>
+        <DialogTitle>放弃填写的凭证？</DialogTitle>
+        <DialogDescription>已填写的凭证和服务地址将被清除，不会保存。</DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setDiscardConfirmOpen(false)}>继续填写</Button>
+        <Button variant="destructive" onClick={() => { setDiscardConfirmOpen(false); onClose(); }}>放弃并关闭</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+  </>;
 }

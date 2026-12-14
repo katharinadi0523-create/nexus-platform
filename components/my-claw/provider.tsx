@@ -11,6 +11,8 @@ import {
 import { useRouter } from "next/navigation";
 import {
   INITIAL_AUTOMATION_TASKS,
+  CLAW_CLIENT_BROWSER_DEMO_SESSION,
+  CLAW_CLIENT_BROWSER_AUTH_DEMO_SESSION,
   CLAW_CLIENT_PROCESS_DEMO_SESSIONS,
   MY_CLAW_SESSIONS,
   RESEARCH_CLAW_ID,
@@ -84,6 +86,8 @@ export function MyClawProvider({
       ...(navigationBasePath === "/claw-client"
         ? [
             // 演示会话置顶展示：执行过程演示最前，其后任务与多智能体。
+            CLAW_CLIENT_BROWSER_DEMO_SESSION,
+            CLAW_CLIENT_BROWSER_AUTH_DEMO_SESSION,
             ...CLAW_CLIENT_PROCESS_DEMO_SESSIONS,
             ...MY_CLAW_SESSIONS.filter(
               (session) => session.id === "task-research-001",

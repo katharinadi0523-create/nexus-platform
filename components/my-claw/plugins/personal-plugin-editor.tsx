@@ -167,18 +167,20 @@ export function PersonalOpenApiDialog({
   onSave,
   editing,
   existingPlugins,
+  embedded = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (draft: PersonalPluginDraft, editingId?: string) => void;
   editing?: MinePluginItem | null;
   existingPlugins: MinePluginItem[];
+  embedded?: boolean;
 }) {
   const config = editing?.personalConfig;
   const initialName = editing?.name ?? "";
   const initialDescription = editing?.description ?? "";
   const initialPluginUrl = config?.pluginUrl ?? "";
-  const initialHeaders = config?.headers?.length ? config.headers : [{ name: "", value: "" }];
+  const initialHeaders = config?.headers ?? [];
   const initialAuth = config?.auth ?? "none";
   const initialAuthLocation = config?.authLocation ?? "header";
   const initialAuthParamName = config?.authParamName ?? "";
@@ -257,7 +259,7 @@ export function PersonalOpenApiDialog({
     setError("");
     return true;
   };
-  const saveAndEnable = () => {
+  const savePlugin = () => {
     if (!checkConfig()) return;
     setConnecting(true);
     onSave({
@@ -274,84 +276,90 @@ export function PersonalOpenApiDialog({
     onOpenChange(false);
   };
 
-  return (
+  const editorContent = (
     <>
-    <Dialog open={open} onOpenChange={(nextOpen) => { if (nextOpen) onOpenChange(true); else requestClose(); }}>
-      <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden rounded-xl border-slate-200 p-0 sm:max-w-[720px]">
-        <DialogHeader className="border-b border-slate-100 px-6 py-5">
-          <DialogTitle className="text-lg">{editing ? "编辑自定义 OpenAPI" : "添加自定义 OpenAPI"}</DialogTitle>
-          <DialogDescription className="sr-only">配置插件信息、访问地址、Header 和鉴权参数</DialogDescription>
-        </DialogHeader>
-        <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold text-slate-900">基本信息</h2>
-            <Field label="插件名称" required>
-              <Input value={name} onChange={(event) => { setName(event.target.value); invalidate(); }} placeholder="请输入插件名称" maxLength={20} />
-              <p className="mt-1 text-xs text-slate-500">支持中文、英文、数字、下划线、中划线和点，20 个字符以内 · {name.length}/20</p>
-            </Field>
-            <Field label="插件描述" required>
-              <Textarea value={description} onChange={(event) => { setDescription(event.target.value); invalidate(); }} placeholder="请输入插件描述" className="min-h-16" maxLength={200} />
-              <p className="mt-1 text-right text-xs text-slate-400">{description.length}/200</p>
-            </Field>
-          </section>
-          <section className="space-y-4 border-t border-slate-100 pt-5">
-            <h2 className="text-sm font-semibold text-slate-900">插件配置</h2>
-            <Field label="插件 URL" required>
-              <Input value={pluginUrl} onChange={(event) => { setPluginUrl(event.target.value); invalidate(); }} placeholder="请输入插件访问地址" />
-            </Field>
-            <div className="grid gap-2 text-sm sm:grid-cols-[112px_minmax(0,1fr)] sm:items-start">
-              <span className="pt-2 font-medium text-slate-700"><span className="text-red-500">* </span>Header</span>
-              <div className="min-w-0 rounded-lg border border-slate-200 p-3">
+      <DialogHeader className="border-b border-slate-100 px-6 py-5">
+        <DialogTitle className="text-lg">{editing ? "编辑配置" : "创建自定义 OpenAPI"}</DialogTitle>
+        <DialogDescription className="mt-1 text-left text-sm text-slate-500">{editing ? "修改地址或鉴权后，工具需要重新调试。" : "先创建插件，随后在详情中添加工具并调试。"}</DialogDescription>
+      </DialogHeader>
+      <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
+        <section className="space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900">基本信息</h2>
+          <Field label="插件名称" required>
+            <Input value={name} onChange={(event) => { setName(event.target.value); invalidate(); }} placeholder="请输入插件名称" maxLength={20} />
+            <p className="mt-1 text-xs text-slate-500">支持中文、英文、数字、下划线、中划线和点，20 个字符以内 · {name.length}/20</p>
+          </Field>
+          <Field label="插件描述" required>
+            <Textarea value={description} onChange={(event) => { setDescription(event.target.value); invalidate(); }} placeholder="请输入插件描述" className="min-h-16" maxLength={200} />
+            <p className="mt-1 text-right text-xs text-slate-400">{description.length}/200</p>
+          </Field>
+        </section>
+        <section className="space-y-4 border-t border-slate-100 pt-5">
+          <h2 className="text-sm font-semibold text-slate-900">插件配置</h2>
+          <Field label="基础 URL" required>
+            <Input value={pluginUrl} onChange={(event) => { setPluginUrl(event.target.value); invalidate(); }} placeholder="例如：https://api.example.com" />
+          </Field>
+          <div className="grid gap-2 text-sm sm:grid-cols-[112px_minmax(0,1fr)] sm:items-start">
+            <span className="pt-2 font-medium text-slate-700">Header（可选）</span>
+            <div className="min-w-0">
+              <div className="rounded-lg border border-slate-200 p-3">
                 <div className="mb-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_28px] gap-2 text-xs text-slate-500"><span>参数名</span><span>参数值</span><span>操作</span></div>
                 <div className="space-y-2">
                   {headers.map((header, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_28px] items-center gap-2">
                     <Input value={header.name} onChange={(event) => updateHeader(index, "name", event.target.value)} placeholder="请输入参数名" maxLength={32} aria-label={`Header 参数名 ${index + 1}`} />
                     <Input value={header.value} onChange={(event) => updateHeader(index, "value", event.target.value)} placeholder="请输入参数值" maxLength={255} aria-label={`Header 参数值 ${index + 1}`} />
-                    <Button type="button" variant="ghost" size="icon" className="size-7 text-slate-400" aria-label={`删除 Header 参数 ${index + 1}`} disabled={headers.length === 1} onClick={() => { setHeaders((current) => current.filter((_, rowIndex) => rowIndex !== index)); invalidate(); }}><Minus className="size-4" /></Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-7 text-slate-400" aria-label={`删除 Header 参数 ${index + 1}`} onClick={() => { setHeaders((current) => current.filter((_, rowIndex) => rowIndex !== index)); invalidate(); }}><Minus className="size-4" /></Button>
                   </div>)}
                 </div>
                 <button type="button" onClick={() => { setHeaders((current) => [...current, { name: "", value: "" }]); invalidate(); }} className="mt-3 inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700"><Plus className="size-4" />添加参数</button>
               </div>
             </div>
+          </div>
+          <div className="grid gap-2 text-sm sm:grid-cols-[112px_minmax(0,1fr)] sm:items-center">
+            <span className="font-medium text-slate-700">鉴权方式</span>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth" value="none" checked={auth === "none"} onChange={() => { setAuth("none"); invalidate(); }} className="accent-blue-600" />无鉴权</label>
+              <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth" value="token" checked={auth === "token"} onChange={() => { setAuth("token"); invalidate(); }} className="accent-blue-600" />Service token/API key</label>
+            </div>
+          </div>
+          {auth === "token" ? <div className="space-y-4">
             <div className="grid gap-2 text-sm sm:grid-cols-[112px_minmax(0,1fr)] sm:items-center">
-              <span className="font-medium text-slate-700">鉴权方式</span>
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
-                <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth" value="none" checked={auth === "none"} onChange={() => { setAuth("none"); invalidate(); }} className="accent-blue-600" />无鉴权</label>
-                <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth" value="token" checked={auth === "token"} onChange={() => { setAuth("token"); invalidate(); }} className="accent-blue-600" />Service token/API key</label>
+              <span className="font-medium text-slate-700">位置</span>
+              <div className="flex gap-5">
+                <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth-location" value="header" checked={authLocation === "header"} onChange={() => { setAuthLocation("header"); invalidate(); }} className="accent-blue-600" />Header</label>
+                <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth-location" value="query" checked={authLocation === "query"} onChange={() => { setAuthLocation("query"); invalidate(); }} className="accent-blue-600" />Query</label>
               </div>
             </div>
-            {auth === "token" ? <div className="space-y-4">
-              <div className="grid gap-2 text-sm sm:grid-cols-[112px_minmax(0,1fr)] sm:items-center">
-                <span className="font-medium text-slate-700">位置</span>
-                <div className="flex gap-5">
-                  <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth-location" value="header" checked={authLocation === "header"} onChange={() => { setAuthLocation("header"); invalidate(); }} className="accent-blue-600" />Header</label>
-                  <label className="inline-flex cursor-pointer items-center gap-2"><input type="radio" name="openapi-auth-location" value="query" checked={authLocation === "query"} onChange={() => { setAuthLocation("query"); invalidate(); }} className="accent-blue-600" />Query</label>
-                </div>
-              </div>
-              <Field label="鉴权参数名" required>
-                <Input value={authParamName} onChange={(event) => { setAuthParamName(event.target.value); invalidate(); }} placeholder="请输入鉴权参数名" maxLength={32} />
-              </Field>
-              <Field label="鉴权参数值" required>
-                <Input type="password" value={authParamValue} onChange={(event) => { setAuthParamValue(event.target.value); invalidate(); }} placeholder="请输入鉴权 token/key 参数值" />
-              </Field>
-            </div> : null}
-          </section>
-          {error ? <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-        </div>
-        <DialogFooter className="border-t border-slate-100 px-6 py-4">
-          <Button variant="outline" disabled={connecting} onClick={requestClose}>取消</Button>
-          <Button disabled={connecting} onClick={saveAndEnable} className="bg-[#2773ff] text-white hover:bg-blue-700">
-            {connecting ? <><LoaderCircle className="mr-2 size-4 animate-spin" />正在保存</> : <><Plus className="mr-1 size-4" />保存并启用</>}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-    <ConfirmDiscardDialog
-      open={discardConfirmOpen}
-      onOpenChange={setDiscardConfirmOpen}
-      onConfirm={() => { setDiscardConfirmOpen(false); onOpenChange(false); }}
-      description={DISCARD_CONFIRMATION_DESCRIPTION}
-    />
+            <Field label="鉴权参数名" required>
+              <Input value={authParamName} onChange={(event) => { setAuthParamName(event.target.value); invalidate(); }} placeholder="请输入鉴权参数名" maxLength={32} />
+            </Field>
+            <Field label="鉴权参数值" required>
+              <Input type="password" value={authParamValue} onChange={(event) => { setAuthParamValue(event.target.value); invalidate(); }} placeholder="请输入鉴权 token/key 参数值" />
+            </Field>
+          </div> : null}
+        </section>
+        {error ? <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
+      </div>
+      <DialogFooter className="border-t border-slate-100 px-6 py-4">
+        <Button variant="outline" disabled={connecting} onClick={requestClose}>取消</Button>
+        <Button disabled={connecting} onClick={savePlugin} className="bg-[#2773ff] text-white hover:bg-blue-700">
+          {connecting ? <><LoaderCircle className="mr-2 size-4 animate-spin" />正在保存</> : <><Plus className="mr-1 size-4" />{editing ? "保存修改" : "创建并配置工具"}</>}
+        </Button>
+      </DialogFooter>
+      </>
+  );
+
+  return (
+    <>
+      {embedded ? <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{editorContent}</div> : <Dialog open={open} onOpenChange={(nextOpen) => { if (nextOpen) onOpenChange(true); else requestClose(); }}>
+        <DialogContent className="flex h-[min(86vh,760px)] w-[min(800px,calc(100vw-32px))] max-w-none flex-col gap-0 overflow-hidden rounded-xl border-slate-200 p-0 sm:max-w-[800px]">{editorContent}</DialogContent>
+      </Dialog>}
+      <ConfirmDiscardDialog
+        open={discardConfirmOpen}
+        onOpenChange={setDiscardConfirmOpen}
+        onConfirm={() => { setDiscardConfirmOpen(false); onOpenChange(false); }}
+        description={DISCARD_CONFIRMATION_DESCRIPTION}
+      />
     </>
   );
 }

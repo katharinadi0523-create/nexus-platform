@@ -37,6 +37,7 @@ import { useModelCompatibility } from "@/lib/useModelCompatibility";
 import { CompatibilityIndicator } from "@/components/agent-editor/CompatibilityIndicator";
 import { TraceView } from "@/components/agent/trace-view";
 import type { ExecutionStep } from "@/lib/agent-data";
+import { useAuthorizationCredentialsDemo } from "@/lib/authorization-credentials-demo";
 
 // Mock 预览与调试日志数据（模拟用户在创建过程中进行的对话测试）
 const MOCK_PREVIEW_LOGS: LogEntry[] = [
@@ -130,6 +131,7 @@ export default function AgentEditorPage() {
     context_turns: 5,
   });
   const compatibility = useModelCompatibility(selectedModel);
+  const { credentials: authorizationCredentials } = useAuthorizationCredentialsDemo();
   const [selectedWorkflows, setSelectedWorkflows] = useState<WorkflowType[]>([]);
   const [selectedPlugins, setSelectedPlugins] = useState<Plugin[]>([]);
   const [selectedMCPs, setSelectedMCPs] = useState<MCP[]>([]);
@@ -1541,6 +1543,7 @@ export default function AgentEditorPage() {
                             <div className="text-xs text-slate-500 mt-0.5">
                               {mcp.description}
                             </div>
+                            {mcp.serviceId && <div className="text-xs text-blue-700 mt-1">授权来源：{(() => { const credential = authorizationCredentials.find((item) => item.id === mcp.credentialId); return credential ? (credential.scope === "personal" ? "我的授权" : "企业共享授权") : "未选择"; })()}</div>}
                           </div>
                           <button
                             onClick={() => handleRemoveMCP(mcp.id)}

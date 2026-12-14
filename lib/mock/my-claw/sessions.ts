@@ -1,6 +1,24 @@
 import { CLAW_CLIENT_CLARIFY_SESSIONS } from "./clarify-demo";
 import type { MyClawSessionListItem } from "./types";
 
+export const CLAW_CLIENT_BROWSER_DEMO_SESSION: MyClawSessionListItem = {
+  id: "browser-collaboration-demo",
+  title: "浏览器示例 1：搜索并打开网页",
+  kind: "browser_demo",
+  pinned: true,
+  updatedAt: "2026-12-07T00:00:00.000Z",
+  preview: "展示网页搜索与内置浏览器操作的会话调用层级。",
+};
+
+export const CLAW_CLIENT_BROWSER_AUTH_DEMO_SESSION: MyClawSessionListItem = {
+  id: "browser-authorization-demo",
+  title: "浏览器示例 2：许可与确认",
+  kind: "browser_auth_demo",
+  pinned: true,
+  updatedAt: "2026-12-10T00:00:00.000Z",
+  preview: "区分浏览器工具许可、网站访问授权与高影响操作确认。",
+};
+
 /** 执行过程（事件链）展示优化的演示会话，按点击推进。 */
 export const CLAW_CLIENT_PROCESS_DEMO_SESSIONS: MyClawSessionListItem[] = [
   { id: "ontology-demo", title: "华东商机查询（本体演示）", kind: "ontology_demo", pinned: true, updatedAt: "2026-11-19T00:00:00.000Z", preview: "主智能体两次召唤本体助手，第二轮延续同一子会话。" },
@@ -103,6 +121,8 @@ export function getMyClawSession(
 ): MyClawSessionListItem | undefined {
   return (
     MY_CLAW_SESSIONS.find((session) => session.id === id) ??
+    (CLAW_CLIENT_BROWSER_DEMO_SESSION.id === id ? CLAW_CLIENT_BROWSER_DEMO_SESSION : undefined) ??
+    (CLAW_CLIENT_BROWSER_AUTH_DEMO_SESSION.id === id ? CLAW_CLIENT_BROWSER_AUTH_DEMO_SESSION : undefined) ??
     (CLAW_CLIENT_QUEUE_DEMO_SESSION.id === id ? CLAW_CLIENT_QUEUE_DEMO_SESSION : undefined) ??
     CLAW_CLIENT_PROCESS_DEMO_SESSIONS.find((session) => session.id === id) ??
     CLAW_CLIENT_CLARIFY_SESSIONS.find((session) => session.id === id)

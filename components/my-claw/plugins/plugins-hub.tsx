@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   addMarketplaceItemToMine,
   INITIAL_MINE_PLUGINS,
+  PLUGIN_MARKETPLACE_ITEMS,
   type MinePluginItem,
   type PluginMarketplaceItem,
   type PluginToolKind,
@@ -51,6 +52,7 @@ export function MyClawPluginsHub({
   const [mcpDialogOpen, setMcpDialogOpen] = useState(false);
   const [openApiDialogOpen, setOpenApiDialogOpen] = useState(false);
   const [editingPlugin, setEditingPlugin] = useState<MinePluginItem | null>(null);
+  const [openApiWorkbenchId, setOpenApiWorkbenchId] = useState<string | null>(null);
   const [localActiveTab, setLocalActiveTab] = useState<"mine" | "plaza">(() =>
     personalWorkspace ? "plaza" : "mine",
   );
@@ -65,9 +67,11 @@ export function MyClawPluginsHub({
     token: number;
   } | null>(null);
 
-  const handleAddToMine = (item: PluginMarketplaceItem) => {
+  const handleAddToMine = (item: PluginMarketplaceItem, personalAuthModeId?: string) => {
     const result = addMarketplaceItemToMine(plugins, item, marketAddSequence);
-    setPlugins(result.plugins);
+    setPlugins(result.plugins.map((plugin) => plugin.id === result.added.id && item.source === "third_party"
+      ? { ...plugin, personalConnectionConfigured: true, selectedConnectionSource: { kind: "personal" }, ...(personalAuthModeId ? { personalAuthModeId } : {}) }
+      : plugin));
     setMarketAddSequence(result.nextSequence);
     setFocusRequest({
       kind: result.added.kind,
@@ -75,6 +79,32 @@ export function MyClawPluginsHub({
     });
     changeActiveTab("mine");
     return { kind: result.added.kind };
+  };
+  const handleUseExistingConnection = (marketplaceId: string, source: NonNullable<MinePluginItem["selectedConnectionSource"]>) => {
+    const item = PLUGIN_MARKETPLACE_ITEMS.find((candidate) => candidate.id === marketplaceId);
+    if (!item || item.source !== "third_party") return;
+    const existing = plugins.find((plugin) => plugin.marketplaceId === marketplaceId || plugin.id === marketplaceId);
+    if (existing) {
+      setPlugins((current) => current.map((plugin) => plugin.id === existing.id
+        ? { ...plugin, selectedConnectionSource: source, enabled: true }
+        : plugin));
+    } else {
+      const result = addMarketplaceItemToMine(plugins, item, marketAddSequence);
+      setPlugins(result.plugins.map((plugin) => plugin.id === result.added.id
+        ? {
+            ...plugin,
+            badge: "第三方服务",
+            detail: { ...plugin.detail, tools: item.presetTools ?? [] },
+            selectedConnectionSource: source,
+            personalConnectionConfigured: false,
+            enabled: true,
+            connectionStatus: undefined,
+            lastValidConnectionStatus: undefined,
+          }
+        : plugin));
+      setMarketAddSequence(result.nextSequence);
+    }
+    changeActiveTab("mine");
   };
   const openCustom = (kind: "mcp" | "plugin") => {
     setEditingPlugin(null);
@@ -89,13 +119,17 @@ export function MyClawPluginsHub({
   const saveCustom = (draft: PersonalPluginDraft, editingId?: string) => {
     const now = currentLocalTime();
     const existing = editingId ? plugins.find((plugin) => plugin.id === editingId) : undefined;
+    const configChanged = existing?.kind === "plugin" && JSON.stringify(existing.personalConfig) !== JSON.stringify(draft.config);
     const target: MinePluginItem = existing ? {
       ...existing,
       name: draft.name,
       description: draft.description,
       personalConfig: draft.config,
-      enabled: true,
-      connectionStatus: "checking",
+      enabled: draft.kind === "plugin" ? (configChanged ? false : existing.enabled) : true,
+      connectionStatus: draft.kind === "plugin" ? undefined : "checking",
+      lastValidConnectionStatus: draft.kind === "plugin" && configChanged ? undefined : existing.lastValidConnectionStatus,
+      lastConnectionCheckAt: draft.kind === "plugin" && configChanged ? undefined : existing.lastConnectionCheckAt,
+      personalOpenApiTools: draft.kind === "plugin" && configChanged ? existing.personalOpenApiTools?.map((tool) => ({ ...tool, debugStatus: "untested", debuggedAt: undefined, enabled: false })) : existing.personalOpenApiTools,
       lastConnectionCheckTimedOut: false,
       updatedAt: now,
     } : {
@@ -105,8 +139,8 @@ export function MyClawPluginsHub({
       kind: draft.kind,
       origin: "claw",
       publisherScope: "personal",
-      enabled: true,
-      connectionStatus: "checking",
+      enabled: draft.kind === "mcp",
+      connectionStatus: draft.kind === "mcp" ? "checking" : undefined,
       badge: "个人创建",
       meta: draft.kind === "mcp" ? "MCP" : "OpenAPI",
       creator: "我",
@@ -117,10 +151,11 @@ export function MyClawPluginsHub({
       personalConfig: draft.config,
     };
     setPlugins((current) => existing ? current.map((plugin) => plugin.id === target.id ? target : plugin) : [target, ...current]);
-    toast.success(existing ? "更新成功" : "添加成功", {
-      action: { label: "查看", onClick: () => changeActiveTab("mine") },
-    });
-    void checkPluginConnection(target).then((outcome) => {
+    toast.success(draft.kind === "plugin" ? existing ? "基础配置已更新" : "插件已创建，接下来添加工具" : existing ? "更新成功" : "添加成功");
+    if (draft.kind === "plugin") {
+      changeActiveTab("mine");
+      setOpenApiWorkbenchId(target.id);
+    } else void checkPluginConnection(target).then((outcome) => {
       setPlugins((current) => current.map((plugin) => plugin.id !== target.id ? plugin : outcome === "timeout" ? {
         ...plugin,
         connectionStatus: plugin.lastValidConnectionStatus,
@@ -189,6 +224,10 @@ export function MyClawPluginsHub({
             onPluginsChange={setPlugins}
             onBack={() => changeActiveTab("plaza")}
             onEdit={editCustom}
+            onSaveBasic={saveCustom}
+            openApiWorkbenchId={openApiWorkbenchId}
+            onOpenApiWorkbenchChange={setOpenApiWorkbenchId}
+            openApiWorkbenchSuspended={false}
           /> : <PluginsMineTable
             plugins={plugins}
             onPluginsChange={setPlugins}
@@ -216,6 +255,7 @@ export function MyClawPluginsHub({
             managementCount={plugins.length}
             onOpenManagement={() => changeActiveTab("mine")}
             onCreateCustom={openCustom}
+            onUseExistingConnection={handleUseExistingConnection}
           />
         </TabsContent>
       </Tabs>

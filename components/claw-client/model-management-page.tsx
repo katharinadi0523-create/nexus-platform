@@ -15,7 +15,6 @@ import {
   addModelToConnection,
   addPersonalModelConnection,
   removePersonalModel,
-  updatePersonalModelConnection,
   updatePersonalModelConnectionSettings,
   updatePersonalModel,
   usePersonalModelConnections,
@@ -24,10 +23,10 @@ import type { PersonalModelType } from "@/components/claw-client/personal-model-
 import { isPlatformConfirmedImageModel } from "@/components/claw-client/model-image-capabilities";
 
 const LANGUAGE_MODEL_PROVIDERS = [
-  { id: "qwen", name: "阿里云百炼（通义千问）", icon: "/icons/qwen.png" },
-  { id: "minimax", name: "MiniMax 开放平台", icon: "/icons/minimax.png" },
-  { id: "deepseek", name: "DeepSeek 开放平台", icon: "/icons/deepseek.png" },
-  { id: "zhipu", name: "智谱开放平台", icon: "/icons/zhipu.png" },
+  { id: "qwen", name: "阿里云百炼", icon: "/icons/qwen.png" },
+  { id: "minimax", name: "MiniMax", icon: "/icons/minimax.png" },
+  { id: "deepseek", name: "DeepSeek", icon: "/icons/deepseek.png" },
+  { id: "zhipu", name: "智谱（GLM）", icon: "/icons/zhipu.png" },
   { id: "kimi", name: "月之暗面（Kimi）", icon: "/icons/moonshot.png" },
   { id: "custom", name: "自定义", icon: <Box className="h-5 w-5 shrink-0 text-slate-500" /> },
 ] as const;
@@ -53,7 +52,16 @@ function renderProviderIcon(providerId: string) {
   return icon ?? <span className="text-sm font-semibold text-[#5278e8]">{providerId.slice(0, 1)}</span>;
 }
 
-type View = "list" | "add" | "replace-key" | "edit-model";
+type View = "list" | "add" | "edit-connection" | "edit-model";
+const MODEL_ID_SUGGESTIONS: Record<string, string[]> = {
+  qwen: ["qwen-plus", "qwen-turbo", "qwen-max", "qwen-long"],
+  minimax: ["MiniMax-Text-01"],
+  deepseek: ["deepseek-chat", "deepseek-reasoner"],
+  zhipu: ["glm-4-plus", "glm-4-flash"],
+  kimi: ["moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"],
+  custom: [],
+};
+const MANUAL_MODEL_ID = "__manual_model_id__";
 
 export function ModelManagementPage({
   initialView = "list",
@@ -78,19 +86,23 @@ export function ModelManagementPage({
   const [apiKeyError, setApiKeyError] = useState(false);
   const [modelId, setModelId] = useState("");
   const [modelIdError, setModelIdError] = useState(false);
+  const [manualModelId, setManualModelId] = useState(false);
   const [toolCalling, setToolCalling] = useState(true);
   const [imageInput, setImageInput] = useState(false);
   const [inputLimit, setInputLimit] = useState("");
   const [outputLimit, setOutputLimit] = useState("");
   const [advancedSettingsOpen, setAdvancedSettingsOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
-  const [pendingOverwrite, setPendingOverwrite] = useState<{ modelId: string; existingId: string; connectionId: string; apiKey: string; duplicateIds: string[] } | null>(null);
+  const [pendingOverwrite, setPendingOverwrite] = useState<{ modelId: string; existingId: string } | null>(null);
   const [formTouched, setFormTouched] = useState(false);
   const selectedConnection = connections.find((item) => item.id === connectionId);
+  const isNewConnection = view === "add";
   const providers = getProviders();
   const selectedProvider = providers.find((item) => item.id === providerId) ?? providers[0];
   const platformImageCapabilityConfirmed = isPlatformConfirmedImageModel(providerId, modelId);
   const providerOptions = getProviderOptions();
+  const modelIdSuggestions = MODEL_ID_SUGGESTIONS[providerId] ?? [];
+  const useManualModelId = manualModelId || modelIdSuggestions.length === 0;
   const isForm = view !== "list";
 
   useEffect(() => {
@@ -105,6 +117,7 @@ export function ModelManagementPage({
     setApiKeyError(false);
     setModelId("");
     setModelIdError(false);
+    setManualModelId(nextProviderId === "custom");
     setToolCalling(true);
     setImageInput(false);
     setInputLimit("");
@@ -154,6 +167,7 @@ export function ModelManagementPage({
     setApiKeyError(false);
     setModelId("");
     setModelIdError(false);
+    setManualModelId(false);
     setToolCalling(true);
     setImageInput(false);
     setInputLimit("");
@@ -169,8 +183,9 @@ export function ModelManagementPage({
     setTargetModelId(model.id);
     setProviderId(connection?.providerId ?? getDefaultProviderId());
     setModelId(model.modelId);
+    setManualModelId(true);
     setBaseUrl(connection?.baseUrl ?? "");
-    setApiKey(connection?.apiKey ?? "");
+    setApiKey("");
     setShowApiKey(false);
     setApiKeyError(false);
     setModelIdError(false);
@@ -182,36 +197,75 @@ export function ModelManagementPage({
     setFormTouched(false);
   }
 
+  function addModelToExistingConnection(connectionId: string) {
+    const connection = connections.find((item) => item.id === connectionId);
+    if (!connection) return;
+    setView("add-model");
+    setConnectionId(connectionId);
+    setTargetModelId(null);
+    setProviderId(connection.providerId);
+    setBaseUrl(connection.baseUrl ?? "");
+    setApiKey("");
+    setShowApiKey(false);
+    setApiKeyError(false);
+    setModelId("");
+    setModelIdError(false);
+    setManualModelId(connection.providerId === "custom");
+    setToolCalling(true);
+    setImageInput(false);
+    setInputLimit("");
+    setOutputLimit("");
+    setAdvancedSettingsOpen(false);
+    setFormTouched(false);
+  }
+
+  function editConnection(connectionId: string) {
+    const connection = connections.find((item) => item.id === connectionId);
+    if (!connection) return;
+    setView("edit-connection");
+    setConnectionId(connectionId);
+    setTargetModelId(null);
+    setProviderId(connection.providerId);
+    setBaseUrl(connection.baseUrl ?? "");
+    setApiKey("");
+    setShowApiKey(false);
+    setApiKeyError(false);
+    setModelId("");
+    setModelIdError(false);
+    setToolCalling(true);
+    setImageInput(false);
+    setInputLimit("");
+    setOutputLimit("");
+    setAdvancedSettingsOpen(false);
+    setFormTouched(false);
+  }
+
   function testConnection() {
-    if (view === "add" && !providerId) {
-      toast.error("请选择服务商");
-      return;
-    }
-    const apiKeyMissing = view !== "list" && !apiKey.trim();
-    const modelIdMissing = view !== "replace-key" && !modelId.trim();
+    const apiKeyMissing = isNewConnection && !apiKey.trim();
+    const modelIdMissing = (view === "add" || view === "add-model" || view === "edit-model") && !modelId.trim();
     setApiKeyError(apiKeyMissing);
     setModelIdError(modelIdMissing);
     if (apiKeyMissing || modelIdMissing) {
       document.getElementById(apiKeyMissing ? "personal-model-key" : "personal-model-id")?.focus();
       return;
     }
-    if (view === "add" && (!apiKey.trim() || !modelId.trim() || (providerId === "custom" && !baseUrl.trim()))) {
-      toast.error("请填写演示凭据、模型 ID 和必填的服务地址");
+    if (view === "add" && !providerId) {
+      toast.error("请选择服务商");
       return;
     }
-    if (view === "edit-model" && providerId === "custom" && !baseUrl.trim()) {
+    if (isNewConnection && providerId === "custom" && !baseUrl.trim()) {
       toast.error("请填写服务地址");
       return;
     }
-    if (view === "replace-key" && !apiKey.trim()) {
-      toast.error("请填写演示凭据");
+    if (view === "edit-connection" && providerId === "custom" && !baseUrl.trim()) {
+      toast.error("请填写服务地址");
       return;
     }
     if (view === "edit-model" && !modelId.trim()) {
       toast.error("请填写模型 ID");
       return;
     }
-    if (view === "edit-model" && selectedConnection?.models.some((item) => item.id !== targetModelId && item.type === modelType && item.modelId === modelId.trim())) {
+    if ((view === "add-model" || view === "edit-model") && selectedConnection?.models.some((item) => item.id !== targetModelId && item.type === modelType && item.modelId === modelId.trim())) {
       toast.error("此服务下已存在相同的模型 ID");
       return;
     }
@@ -219,56 +273,24 @@ export function ModelManagementPage({
   }
 
   function saveForm() {
-    if (view === "add" && !providerId) {
-      toast.error("请选择服务商");
-      return;
-    }
-    if (view === "add" && (!apiKey.trim() || !modelId.trim() || (providerId === "custom" && !baseUrl.trim()))) {
-      toast.error("请填写 API Key、模型 ID 和必填的服务地址");
-      return;
-    }
-    if (view === "edit-model" && !modelId.trim()) {
-      toast.error("请填写模型 ID");
-      return;
-    }
-    if ((view === "replace-key") && !apiKey.trim()) {
-      toast.error("请填写 API Key");
-      return;
-    }
+    if (view === "add" && !providerId) return toast.error("请选择服务商");
+    if (isNewConnection && (!apiKey.trim() || !modelId.trim() || (providerId === "custom" && !baseUrl.trim()))) return toast.error("请填写 API Key、模型 ID 和必填的服务地址");
+    if (view === "add-model" && !modelId.trim()) return toast.error("请填写模型 ID");
+    if (view === "edit-model" && !modelId.trim()) return toast.error("请填写模型 ID");
+    if (view === "edit-connection" && !selectedConnection) return toast.error("未找到服务连接");
+    if (view === "edit-connection" && !apiKey.trim() && baseUrl.trim() === (selectedConnection?.baseUrl ?? "")) return toast.error("请修改连接信息后保存");
     const id = modelId.trim();
     const contextWindowTokens = inputLimit.trim() ? Number(inputLimit) : undefined;
     const outputLimitTokens = outputLimit.trim() ? Number(outputLimit) : undefined;
     const modelSettings = { toolCalling, imageInput: platformImageCapabilityConfirmed || imageInput, contextWindowTokens, outputLimitTokens };
-    if (view === "add") {
-      const normalizedBaseUrl = (value?: string) => (value ?? "").trim().replace(/\/+$/, "");
-      const matchingConnections = connections.filter((connection) =>
-        connection.providerId === providerId
-        && normalizedBaseUrl(connection.baseUrl) === normalizedBaseUrl(providerId === "custom" ? baseUrl : undefined)
-      );
-      const existingConnection = matchingConnections[0];
-      const duplicate = matchingConnections
-        .flatMap((connection) => connection.models.map((model) => ({ connectionId: connection.id, model })))
-        .find(({ model }) => model.type === modelType && model.modelId.trim() === id);
+    if (view === "add-model" && connectionId) {
+      const duplicate = selectedConnection?.models.find((model) => model.type === modelType && model.modelId.trim() === id);
       if (duplicate) {
-        const duplicateIds = matchingConnections
-          .flatMap((connection) => connection.models)
-          .filter((model) => model.type === modelType && model.modelId.trim() === id && model.id !== duplicate.model.id)
-          .map((model) => model.id);
-        setPendingOverwrite({ modelId: id, existingId: duplicate.model.id, connectionId: duplicate.connectionId, apiKey: apiKey.trim(), duplicateIds });
+        setPendingOverwrite({ modelId: id, existingId: duplicate.id });
         return;
       }
-      if (existingConnection) {
-        addModelToConnection(existingConnection.id, id, id, modelType, modelSettings);
-        updatePersonalModelConnectionSettings(existingConnection.id, {
-          providerId,
-          providerName: selectedProvider.name,
-          baseUrl: providerId === "custom" ? baseUrl.trim() : undefined,
-          apiKey: apiKey.trim(),
-        });
-        toast.success("模型已保存");
-        resetForm("list");
-        return;
-      }
+      addModelToConnection(connectionId, id, id, modelType, modelSettings);
+    } else if (view === "add") {
       addPersonalModelConnection({
         providerId,
         providerName: selectedProvider.name,
@@ -280,67 +302,87 @@ export function ModelManagementPage({
         modelType,
         ...modelSettings,
       });
-    } else if (view === "replace-key" && selectedConnection) {
-      updatePersonalModelConnection(selectedConnection.id, apiKey.trim());
+    } else if (view === "edit-connection" && selectedConnection) {
+      updatePersonalModelConnectionSettings(selectedConnection.id, {
+        providerId: selectedConnection.providerId,
+        providerName: selectedConnection.providerName,
+        baseUrl: selectedConnection.providerId === "custom" ? baseUrl.trim() : undefined,
+        apiKey: apiKey.trim() || undefined,
+      });
+      toast.success("服务连接已更新");
+      resetForm("list");
+      return;
     } else if (view === "edit-model" && targetModelId) {
       updatePersonalModel(targetModelId, id, id, modelSettings);
-      if (selectedConnection) {
-        updatePersonalModelConnectionSettings(selectedConnection.id, {
-          providerId,
-          providerName: selectedProvider.name,
-          baseUrl: providerId === "custom" ? baseUrl.trim() : undefined,
-          apiKey: apiKey.trim() ? apiKey.trim() : undefined,
-        });
-      }
     }
     toast.success("模型已保存");
     resetForm("list");
   }
 
-  const canSave = view === "add" || view === "edit-model"
+  const canSave = view === "add"
     ? Boolean(providerId && apiKey.trim() && modelId.trim() && (providerId !== "custom" || baseUrl.trim()))
-    : view === "replace-key"
-      ? Boolean(apiKey.trim())
-      : true;
+    : view === "add-model"
+      ? Boolean(connectionId && modelId.trim())
+    : view === "edit-model"
+      ? Boolean(modelId.trim())
+      : view === "edit-connection"
+        ? Boolean(apiKey.trim() || baseUrl.trim() !== (selectedConnection?.baseUrl ?? ""))
+        : true;
   return (
     <section className="mx-auto max-w-[720px] pb-4">
       <header className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="flex min-w-0 items-start gap-2">
           {isForm ? <Button type="button" variant="ghost" size="sm" aria-label="返回模型列表" className="-ml-2 h-7 w-7 shrink-0 p-0" onClick={leaveForm}><ArrowLeft className="h-4 w-4" /></Button> : null}
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">{view === "list" ? "模型管理" : view === "add" ? "添加语言模型" : view === "edit-model" ? "编辑模型" : "更换演示凭据"}</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{view === "list" ? "模型管理" : view === "add" ? "添加服务连接" : view === "add-model" ? "添加模型" : view === "edit-model" ? "编辑模型" : "编辑服务连接"}</h2>
             <p className="mt-1 text-[11px] leading-4 text-slate-500">管理个人语言模型。</p>
           </div>
         </div>
-        {view === "list" ? <Button type="button" size="sm" className="mr-7 h-8 shrink-0 bg-[#2773ff] px-3 text-xs hover:bg-[#1f63e0]" onClick={() => resetForm("add")}><Plus className="mr-1 h-3.5 w-3.5" />添加模型</Button> : null}
+        {view === "list" ? <Button type="button" size="sm" className="mr-7 h-8 shrink-0 bg-[#2773ff] px-3 text-xs hover:bg-[#1f63e0]" onClick={() => resetForm("add")}><Plus className="mr-1 h-3.5 w-3.5" />添加服务连接</Button> : null}
       </header>
 
       {view === "list" ? (
         <div className="mt-3">
-          <div className="space-y-3">
-          {connections.flatMap((connection) => connection.models.filter((model) => model.type === modelType).map((model) => ({ connection, model }))).length === 0 ? (
+          <div className="space-y-4">
+          {connections.filter((connection) => connection.models.some((model) => model.type === modelType)).length === 0 ? (
             <div className="rounded-md border border-dashed border-slate-200 px-5 py-10 text-center">
               <Settings2 className="mx-auto h-6 w-6 text-slate-300" />
               <p className="mt-2 text-sm font-medium text-slate-700">还没有语言模型</p>
-              <p className="mt-1 text-xs text-slate-500">添加模型后，可在模型列表中选择。</p>
-              <Button type="button" variant="outline" size="sm" className="mt-4 h-8 text-xs" onClick={() => resetForm("add")}>添加模型</Button>
+              <p className="mt-1 text-xs text-slate-500">添加服务连接时，需同时添加一个模型。</p>
+              <Button type="button" variant="outline" size="sm" className="mt-4 h-8 text-xs" onClick={() => resetForm("add")}>添加服务连接</Button>
             </div>
-          ) : connections.flatMap((connection) => connection.models.filter((model) => model.type === modelType).map((model) => (
-            <article key={model.id} className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-3 py-3">
-              <div className="flex min-w-0 items-center gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-50">{renderProviderIcon(connection.providerId)}</div><div className="min-w-0"><div className="flex min-w-0 items-center gap-2"><p className="truncate text-[13px] font-medium text-slate-900">{model.name}</p>{isPlatformConfirmedImageModel(connection.providerId, model.modelId) ? <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700" title="平台已确认支持图片理解">图片理解</span> : null}</div><p className="mt-0.5 truncate text-[11px] text-slate-500">{connection.providerName}{connection.baseUrl ? ` · ${connection.baseUrl}` : ""}</p></div></div>
-              <div className="flex shrink-0 items-center gap-1"><button type="button" title="编辑模型" aria-label={`编辑 ${model.name}`} className="rounded p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900" onClick={() => { editModel(connection.id, model); setModelType(model.type); }}><Pencil className="h-4 w-4" /></button><button type="button" title="删除模型" aria-label={`删除 ${model.name}`} className="rounded p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => setPendingDelete({ id: model.id, name: model.name })}><Trash2 className="h-4 w-4" /></button></div>
-            </article>
-          )))}
+          ) : connections.filter((connection) => connection.models.some((model) => model.type === modelType)).map((connection) => (
+            <section key={connection.id} className="overflow-hidden rounded-md border border-slate-200 bg-white">
+              <header className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white">{renderProviderIcon(connection.providerId)}</div><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-800">{connection.providerName}</p><p className="truncate text-[10px] text-slate-500">API Key ····{connection.keyHint}{connection.baseUrl ? ` · ${connection.baseUrl}` : ""}</p></div></div>
+                <div className="flex shrink-0 items-center gap-1"><Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={() => addModelToExistingConnection(connection.id)}><Plus className="mr-1 h-3 w-3" />添加模型</Button><button type="button" className="rounded px-2 py-1 text-[11px] text-slate-500 hover:bg-white hover:text-slate-800" onClick={() => editConnection(connection.id)}>编辑连接</button></div>
+              </header>
+              <div className="divide-y divide-slate-100">
+                {connection.models.filter((model) => model.type === modelType).map((model) => (
+                  <div key={model.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2"><div className="min-w-0"><div className="flex min-w-0 items-center gap-2"><p className="truncate text-[13px] font-medium text-slate-900">{model.name}</p>{isPlatformConfirmedImageModel(connection.providerId, model.modelId) ? <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700" title="平台已确认支持图片理解">图片理解</span> : null}</div><p className="mt-0.5 truncate text-[11px] text-slate-500">模型 ID：{model.modelId}</p></div></div>
+                    <div className="flex shrink-0 items-center gap-1"><button type="button" title="编辑模型" aria-label={`编辑 ${model.name}`} className="rounded p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900" onClick={() => { editModel(connection.id, model); setModelType(model.type); }}><Pencil className="h-4 w-4" /></button><button type="button" title="删除模型" aria-label={`删除 ${model.name}`} className="rounded p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => setPendingDelete({ id: model.id, name: model.name })}><Trash2 className="h-4 w-4" /></button></div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
           </div>
         </div>
       ) : (
         <div className="mx-auto mt-2 max-w-[470px] space-y-3.5 pb-14">
-          {view === "add" || view === "edit-model" ? <><div className="space-y-1.5"><Label htmlFor="personal-model-provider" className="text-xs">服务商（仅支持 OpenAI 兼容协议 API）</Label><Select ariaLabel="选择服务商" placeholder="请选择服务商" value={providerId} onValueChange={requestProviderSwitch} options={providerOptions} /></div>{providerId === "custom" ? <div className="space-y-1.5"><Label htmlFor="personal-model-base-url" className="text-xs">Base URL</Label><Input id="personal-model-base-url" value={baseUrl} onChange={(event) => { setBaseUrl(event.target.value); setFormTouched(true); }} placeholder="https://api.example.com/v1" className="h-9 text-xs" /><p className="text-[11px] text-slate-500">填写 Base URL，无需填写 /chat/completions。</p></div> : null}</> : <p className="text-xs text-slate-600">{selectedConnection?.providerName}</p>}
-          {view === "add" || view === "replace-key" || view === "edit-model" ? <div className="space-y-1.5"><Label htmlFor="personal-model-key" className="text-xs">API Key <span className="text-red-500">*</span></Label><div className="relative"><Input id="personal-model-key" type={showApiKey ? "text" : "password"} autoComplete="off" aria-required="true" aria-invalid={apiKeyError} aria-describedby={apiKeyError ? "personal-model-key-error" : undefined} value={apiKey} onBlur={() => setApiKeyError(!apiKey.trim())} onChange={(event) => { setApiKey(event.target.value); setFormTouched(true); if (event.target.value.trim()) setApiKeyError(false); }} placeholder="输入 API Key" className={`h-9 pr-10 text-xs ${apiKeyError ? "border-red-500 focus-visible:ring-red-400" : ""}`} /><button type="button" aria-label={showApiKey ? "隐藏 API Key" : "显示 API Key"} title={showApiKey ? "隐藏 API Key" : "显示 API Key"} onClick={() => setShowApiKey((visible) => !visible)} className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400 hover:text-slate-700">{showApiKey ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button></div>{apiKeyError ? <p id="personal-model-key-error" className="text-[11px] text-red-600">请输入API Key</p> : null}{view === "edit-model" ? <p className="text-[11px] text-slate-400">已保存的 Key 默认掩码显示；填写新值可替换当前 Key。</p> : null}</div> : null}
-          {view !== "replace-key" ? <div className="space-y-1.5"><div className="flex items-center justify-between gap-3"><Label htmlFor="personal-model-id" className="text-xs">模型 ID <span className="text-red-500">*</span></Label><button type="button" onClick={testConnection} className="rounded px-1.5 py-1 text-xs font-medium text-[#2773ff] transition-colors hover:bg-blue-50 hover:text-[#1f63e0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">测试连接</button></div><Input id="personal-model-id" autoComplete="off" aria-required="true" aria-invalid={modelIdError} aria-describedby={modelIdError ? "personal-model-id-error" : undefined} value={modelId} onBlur={() => setModelIdError(!modelId.trim())} onChange={(event) => { setModelId(event.target.value); setFormTouched(true); if (event.target.value.trim()) setModelIdError(false); }} placeholder="填写服务商提供的模型 ID" className={`h-9 bg-white text-xs ${modelIdError ? "border-red-500 focus-visible:ring-red-400" : ""}`} />{modelIdError ? <p id="personal-model-id-error" className="text-[11px] text-red-600">请输入模型ID</p> : null}
+          {view === "add" ? <>
+            <div className="space-y-1.5"><Label htmlFor="personal-model-provider" className="text-xs">服务商（仅支持 OpenAI 兼容协议 API）</Label><Select ariaLabel="选择服务商" placeholder="请选择服务商" value={providerId} onValueChange={requestProviderSwitch} options={providerOptions} /></div>
+            {providerId === "custom" ? <div className="space-y-1.5"><Label htmlFor="personal-model-base-url" className="text-xs">Base URL <span className="text-red-500">*</span></Label><Input id="personal-model-base-url" value={baseUrl} onChange={(event) => { setBaseUrl(event.target.value); setFormTouched(true); }} placeholder="https://api.example.com/v1" className="h-9 text-xs" /><p className="text-[11px] text-slate-500">填写 Base URL，无需填写 /chat/completions。</p></div> : null}
+          </> : view === "edit-model" || view === "add-model" ? <div className="space-y-1.5"><Label className="text-xs">服务连接</Label><div className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-xs text-slate-600">{renderProviderIcon(selectedConnection?.providerId ?? providerId)}<span>{selectedConnection?.providerName}</span><span className="ml-auto truncate text-[10px] text-slate-400">API Key ····{selectedConnection?.keyHint}</span></div></div> : view === "edit-connection" ? <>
+            <div className="space-y-1.5"><Label className="text-xs">服务商</Label><div className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-xs text-slate-600">{renderProviderIcon(selectedConnection?.providerId ?? providerId)}<span>{selectedConnection?.providerName}</span></div></div>
+            {selectedConnection?.providerId === "custom" ? <div className="space-y-1.5"><Label htmlFor="personal-model-base-url" className="text-xs">Base URL</Label><Input id="personal-model-base-url" value={baseUrl} onChange={(event) => { setBaseUrl(event.target.value); setFormTouched(true); }} placeholder="https://api.example.com/v1" className="h-9 text-xs" /><p className="text-[11px] text-slate-500">填写 Base URL，无需填写 /chat/completions。</p></div> : null}
+          </> : null}
+          {isNewConnection || view === "edit-connection" ? <div className="space-y-1.5"><Label htmlFor="personal-model-key" className="text-xs">API Key {isNewConnection ? <span className="text-red-500">*</span> : null}</Label><div className="relative"><Input id="personal-model-key" type={showApiKey ? "text" : "password"} autoComplete="off" aria-required={isNewConnection} aria-invalid={apiKeyError} aria-describedby={apiKeyError ? "personal-model-key-error" : undefined} value={apiKey} onBlur={() => isNewConnection && setApiKeyError(!apiKey.trim())} onChange={(event) => { setApiKey(event.target.value); setFormTouched(true); if (event.target.value.trim()) setApiKeyError(false); }} placeholder={view === "edit-connection" ? `已配置（尾号 ${selectedConnection?.keyHint ?? ""}），输入新 Key 可替换` : "输入 API Key"} className={`h-9 pr-10 text-xs ${apiKeyError ? "border-red-500 focus-visible:ring-red-400" : ""}`} /><button type="button" aria-label={showApiKey ? "隐藏 API Key" : "显示 API Key"} title={showApiKey ? "隐藏 API Key" : "显示 API Key"} onClick={() => setShowApiKey((visible) => !visible)} className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400 hover:text-slate-700">{showApiKey ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button></div>{apiKeyError ? <p id="personal-model-key-error" className="text-[11px] text-red-600">请输入API Key</p> : null}{view === "edit-connection" ? <p className="text-[11px] text-slate-400">更换后，该连接下的模型将使用新 Key。</p> : null}</div> : null}
+          {view === "add" || view === "add-model" || view === "edit-model" ? <div className="space-y-1.5"><div className="flex items-center justify-between gap-3"><Label htmlFor="personal-model-id" className="text-xs">模型 ID <span className="text-red-500">*</span></Label><button type="button" onClick={testConnection} className="rounded px-1.5 py-1 text-xs font-medium text-[#2773ff] transition-colors hover:bg-blue-50 hover:text-[#1f63e0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">测试连接</button></div>{useManualModelId ? <div className="flex items-center gap-2"><Input id="personal-model-id" autoComplete="off" aria-required="true" aria-invalid={modelIdError} aria-describedby={modelIdError ? "personal-model-id-error" : undefined} value={modelId} onBlur={() => setModelIdError(!modelId.trim())} onChange={(event) => { setModelId(event.target.value); setFormTouched(true); if (event.target.value.trim()) setModelIdError(false); }} placeholder="填写服务商提供的模型 ID" className={`h-9 bg-white text-xs ${modelIdError ? "border-red-500 focus-visible:ring-red-400" : ""}`} />{modelIdSuggestions.length > 0 ? <button type="button" className="shrink-0 text-[11px] text-[#2773ff] hover:text-[#1f63e0]" onClick={() => { setManualModelId(false); setModelId(""); }}>选择模型</button> : null}</div> : <Select ariaLabel="选择模型 ID" placeholder="请选择模型 ID" value={modelId} onValueChange={(value) => { if (value === MANUAL_MODEL_ID) { setManualModelId(true); setModelId(""); } else { setModelId(value); setFormTouched(true); if (value) setModelIdError(false); } }} options={[...modelIdSuggestions.map((suggestion) => ({ value: suggestion, label: suggestion })), { value: MANUAL_MODEL_ID, label: "手动输入模型 ID" }]} />}{modelIdError ? <p id="personal-model-id-error" className="text-[11px] text-red-600">请输入模型ID</p> : null}
             {platformImageCapabilityConfirmed ? <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700"><span className="rounded-full bg-emerald-50 px-2 py-0.5">图片理解</span><span className="text-slate-400">平台已确认</span></p> : null}
           </div> : null}
-          {providerId === "custom" && view !== "replace-key" ? <div>
+          {providerId === "custom" && (view === "add" || view === "add-model" || view === "edit-model") ? <div>
             <button type="button" aria-expanded={advancedSettingsOpen} onClick={() => setAdvancedSettingsOpen((open) => !open)} className="flex w-full items-center justify-between gap-3 py-2 text-left text-xs font-medium text-slate-700 hover:text-slate-900">
               <span className="flex items-center gap-1.5">
                 高级设置
@@ -374,7 +416,7 @@ export function ModelManagementPage({
               </TooltipProvider>
             </div> : null}
           </div> : null}
-          <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t border-slate-100 bg-white pt-3 pb-1"><Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={leaveForm}>取消</Button><Button type="button" size="sm" disabled={!canSave} className="h-8 bg-[#2773ff] text-xs hover:bg-[#1f63e0]" onClick={saveForm}>保存</Button></div>
+          <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t border-slate-100 bg-white pt-3 pb-1"><Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={leaveForm}>取消</Button><Button type="button" size="sm" disabled={!canSave} className="h-8 bg-[#2773ff] text-xs hover:bg-[#1f63e0]" onClick={saveForm}>{view === "edit-connection" ? "保存连接" : "保存"}</Button></div>
         </div>
       )}
       <Dialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
@@ -414,13 +456,6 @@ export function ModelManagementPage({
                 contextWindowTokens: inputLimit.trim() ? Number(inputLimit) : undefined,
                 outputLimitTokens: outputLimit.trim() ? Number(outputLimit) : undefined,
               });
-              updatePersonalModelConnectionSettings(pendingOverwrite.connectionId, {
-                providerId,
-                providerName: selectedProvider.name,
-                baseUrl: providerId === "custom" ? baseUrl.trim() : undefined,
-                apiKey: pendingOverwrite.apiKey,
-              });
-              pendingOverwrite.duplicateIds.forEach(removePersonalModel);
               setPendingOverwrite(null);
               toast.success("模型配置已覆盖");
               resetForm("list");

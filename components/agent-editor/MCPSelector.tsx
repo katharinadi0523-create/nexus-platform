@@ -27,16 +27,19 @@ import { cn } from "@/lib/utils";
 import { ontologyActionsData, type OntologyAction } from "@/lib/mock/mock-mcp-actions";
 import { Link2 } from "lucide-react";
 import Link from "next/link";
-import {
-  EXTERNAL_SERVICE_CATALOG,
-  useExternalServicesDemo,
-} from "@/lib/external-services-demo";
+import { EXTERNAL_SERVICE_CATALOG } from "@/lib/external-services-demo";
+import { canUseCredential, useAuthorizationCredentialsDemo } from "@/lib/authorization-credentials-demo";
+import { Select } from "@/components/ui/select";
+import { Shield, UserRound } from "lucide-react";
+import { toast } from "sonner";
 
 export interface MCP {
   id: string;
   name: string;
   description: string;
   icon: React.ReactNode;
+  serviceId?: string;
+  credentialId?: string;
 }
 
 // 扩展 MCP 接口以支持本体行动
@@ -113,10 +116,17 @@ export function MCPSelector({
   selectedMCPs = [],
   singleSelect = false,
 }: MCPSelectorProps) {
+  const { credentials } = useAuthorizationCredentialsDemo();
   const [activeTab, setActiveTab] = useState<"preset" | "my" | "ontology" | "enterprise">("ontology");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>(
     selectedMCPs.map((m) => m.id)
+  );
+  const [selectedCredentialIds, setSelectedCredentialIds] = useState<Record<string, string>>(
+    Object.fromEntries(selectedMCPs.filter((m) => m.serviceId && m.credentialId).map((m) => [m.serviceId!, m.credentialId!]))
+  );
+  const [selectedCredentialScopes, setSelectedCredentialScopes] = useState<Record<string, "personal" | "workspace">>(
+    Object.fromEntries(selectedMCPs.filter((m) => m.serviceId && m.credentialId).map((m) => [m.serviceId!, credentials.find((credential) => credential.id === m.credentialId)?.scope ?? "personal"]))
   );
   // 本体行动选择状态
   const [selectedActions, setSelectedActions] = useState<ActionSelectionState>(() => {
@@ -136,18 +146,10 @@ export function MCPSelector({
     new Set(["TransitEvent"]) // 默认展开第一个
   );
 
-  const { state: externalServicesState, activeWorkspaceId } = useExternalServicesDemo();
-  const workspaceExternalMCPs: MCP[] = externalServicesState.connections
-    .filter((connection) => connection.enabled && (connection.ownerScope === "personal" || connection.workspaceId === activeWorkspaceId))
-    .flatMap((connection) => {
-      const service = EXTERNAL_SERVICE_CATALOG.find((item) => item.id === connection.serviceId);
-      return service ? [{
-        id: `external-${service.id}`,
-        name: service.name,
-        description: `${connection.ownerScope === "personal" ? "个人服务" : "当前工作空间服务"} · ${service.description}`,
-        icon: <Link2 className="h-5 w-5" />,
-      }] : [];
-    })
+  const workspaceExternalMCPs: MCP[] = EXTERNAL_SERVICE_CATALOG.map((service) => ({
+    id: `external-${service.id}`, serviceId: service.id, name: service.name,
+    description: service.description, icon: <Link2 className="h-5 w-5" />,
+  }));
   const currentMCPs = activeTab === "preset" ? presetMCPs : activeTab === "enterprise" ? workspaceExternalMCPs : myMCPs;
 
   const filteredMCPs = currentMCPs.filter((mcp) =>
@@ -258,7 +260,16 @@ export function MCPSelector({
       onSelect(selectedActionMCPs);
     } else {
       const allMCPs = [...presetMCPs, ...myMCPs, ...workspaceExternalMCPs];
-      const selected = allMCPs.filter((m) => selectedIds.includes(m.id));
+      const selected = allMCPs.filter((m) => selectedIds.includes(m.id)).map((m) => {
+        if (!m.serviceId) return m;
+        const available = credentials.filter((credential) => credential.mcpId === m.serviceId && canUseCredential(credential));
+        const preferredScope = selectedCredentialScopes[m.serviceId] ?? available[0]?.scope;
+        const credentialId = available.find((credential) => credential.id === selectedCredentialIds[m.serviceId])?.id
+          ?? available.find((credential) => credential.scope === preferredScope)?.id;
+        return { ...m, credentialId };
+      });
+      const missingCredential = selected.find((m) => m.serviceId && !m.credentialId);
+      if (missingCredential) { toast.error(`请为「${missingCredential.name}」选择授权来源`); return; }
       onSelect(selected);
     }
     onOpenChange(false);
@@ -274,7 +285,14 @@ export function MCPSelector({
   }, [activeTab, selectedActions, selectedIds]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(nextOpen) => {
+      if (nextOpen) {
+        setSelectedIds(selectedMCPs.map((mcp) => mcp.id));
+        setSelectedCredentialIds(Object.fromEntries(selectedMCPs.filter((mcp) => mcp.serviceId && mcp.credentialId).map((mcp) => [mcp.serviceId!, mcp.credentialId!])));
+        setSelectedCredentialScopes(Object.fromEntries(selectedMCPs.filter((mcp) => mcp.serviceId && mcp.credentialId).map((mcp) => [mcp.serviceId!, credentials.find((credential) => credential.id === mcp.credentialId)?.scope ?? "personal"])));
+      }
+      onOpenChange(nextOpen);
+    }}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="text-left">选择MCP</DialogTitle>
@@ -308,7 +326,7 @@ export function MCPSelector({
             <TabsList className="grid w-full grid-cols-4 shrink-0">
               <TabsTrigger value="preset">预置组件</TabsTrigger>
               <TabsTrigger value="my">我的组件</TabsTrigger>
-              <TabsTrigger value="enterprise">企业服务</TabsTrigger>
+              <TabsTrigger value="enterprise">第三方 MCP</TabsTrigger>
               <TabsTrigger value="ontology">本体·行动</TabsTrigger>
             </TabsList>
 
@@ -321,22 +339,19 @@ export function MCPSelector({
                 <div className="space-y-2">
                   {filteredMCPs.length === 0 ? (
                     <div className="p-8 text-center text-slate-500">
-                      {activeTab === "enterprise" ? <><div>当前 workspace 暂无已接入的外部服务</div><Link href="/mcp-management" className="mt-2 inline-block font-medium text-blue-600 hover:text-blue-700">查看外部服务</Link></> : "暂无MCP"}
+                      {activeTab === "enterprise" ? <><div>没有匹配的第三方 MCP</div><Link href="/mcp-management" className="mt-2 inline-block font-medium text-blue-600 hover:text-blue-700">管理授权</Link></> : "暂无MCP"}
                     </div>
                   ) : (
                     filteredMCPs.map((mcp) => {
                       const isSelected = selectedIds.includes(mcp.id);
+                      const availableCredentials = mcp.serviceId ? credentials.filter((credential) => credential.mcpId === mcp.serviceId && canUseCredential(credential)) : [];
+                      const rememberedSource = mcp.serviceId ? selectedCredentialScopes[mcp.serviceId] : undefined;
+                      const source = (rememberedSource && availableCredentials.some((credential) => credential.scope === rememberedSource)
+                        ? rememberedSource
+                        : availableCredentials[0]?.scope ?? "personal");
                       return (
-                        <button
-                          key={mcp.id}
-                          onClick={() => toggleSelection(mcp.id)}
-                          className={cn(
-                            "w-full flex items-center gap-3 p-3 rounded-lg border-2 transition-colors text-left",
-                            isSelected
-                              ? "border-blue-600 bg-blue-50"
-                              : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                          )}
-                        >
+                        <div key={mcp.id} className={cn("rounded-lg border-2 transition-colors", isSelected ? "border-blue-600 bg-blue-50" : "border-slate-200 hover:border-slate-300")}>
+                        <button onClick={() => toggleSelection(mcp.id)} className="w-full flex items-center gap-3 p-3 text-left">
                           <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center shrink-0 text-green-600">
                             {mcp.icon}
                           </div>
@@ -354,6 +369,10 @@ export function MCPSelector({
                             </div>
                           )}
                         </button>
+                        {isSelected && mcp.serviceId && <div className="px-3 pb-3 pl-16">
+                          {availableCredentials.length ? <div className="max-w-sm"><label className="block text-xs font-medium text-slate-600">授权来源</label><Select value={source} onValueChange={(value) => { const next = value as "personal" | "workspace"; const nextCredential = availableCredentials.find((credential) => credential.scope === next); setSelectedCredentialScopes((current) => ({ ...current, [mcp.serviceId!]: next })); setSelectedCredentialIds((current) => ({ ...current, [mcp.serviceId!]: nextCredential?.id ?? "" })); }} options={[{ value: "personal", label: "我的授权", icon: <UserRound className="size-4 text-slate-500"/>, disabled: !availableCredentials.some((credential) => credential.scope === "personal") }, { value: "workspace", label: "企业共享授权", icon: <Shield className="size-4 text-slate-500"/>, disabled: !availableCredentials.some((credential) => credential.scope === "workspace") }]} className="mt-1.5 h-9 bg-white" ariaLabel="选择本次调用的授权来源"/><p className="mt-2 text-xs leading-5 text-slate-500">选择本次调用使用的授权来源。授权由个人或 workspace 管理员配置；企业共享授权仅对有权限的成员开放。保存后，调试和后续运行均沿用此来源。</p></div> : <div className="flex items-center justify-between rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800"><span>暂无可用授权，请先在「我的授权」配置 MCP 接入信息。</span><Link href="/mcp-management" className="shrink-0 font-medium text-blue-700">前往配置</Link></div>}
+                        </div>}
+                        </div>
                       );
                     })
                   )}

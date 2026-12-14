@@ -9,6 +9,8 @@ interface SelectOption {
   value: string;
   label: string;
   icon?: React.ReactNode;
+  description?: string;
+  badge?: string;
   disabled?: boolean;
 }
 
@@ -48,7 +50,7 @@ export function Select({
         >
           <span className={cn("flex min-w-0 items-center gap-2", !selectedOption && "text-muted-foreground")}>
             {selectedOption?.icon}
-            <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
+            {selectedOption?.description ? <span className="min-w-0 text-left"><span className="block truncate">{selectedOption.label}</span><span className="block truncate text-xs font-normal text-slate-500">{selectedOption.description}</span></span> : <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>}
           </span>
           <ChevronDown className="h-4 w-4 opacity-50" />
         </button>
@@ -66,7 +68,7 @@ export function Select({
                 setOpen(false);
               }}
               className={cn(
-                "relative flex w-full select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none",
+                "relative flex w-full select-none items-center gap-2 rounded-sm px-2 py-2 text-sm outline-none",
                 option.disabled
                   ? "cursor-not-allowed text-slate-300"
                   : "cursor-pointer hover:bg-accent hover:text-accent-foreground",
@@ -75,8 +77,9 @@ export function Select({
             >
               <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
                 {option.icon}
-                <span className="truncate">{option.label}</span>
+                {option.description ? <span className="min-w-0 flex-1"><span className="block truncate">{option.label}</span><span className="block text-xs leading-5 text-slate-500">{option.description}</span></span> : <span className="truncate">{option.label}</span>}
               </span>
+              {option.badge ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-500">{option.badge}</span> : null}
               {value === option.value && !option.disabled ? (
                 <Check className="h-4 w-4 text-primary" />
               ) : null}

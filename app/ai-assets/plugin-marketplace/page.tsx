@@ -1,328 +1,125 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import {
-  Search,
-  ArrowRight,
-} from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Cable, CheckCircle2, CircleHelp } from "lucide-react";
-import {
-  EXTERNAL_SERVICE_CATALOG,
-  EXTERNAL_SERVICE_WORKSPACES,
-  useExternalServicesDemo,
-} from "@/lib/external-services-demo";
+import { ChevronLeft, ChevronRight, Plug, Puzzle, Search } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ServiceLogo } from "@/components/external-services/service-logo";
+import { EXTERNAL_SERVICE_CATALOG, type ExternalServiceDefinition } from "@/lib/external-services-demo";
+import { cn } from "@/lib/utils";
 
-interface Component {
-  id: string;
-  name: string;
-  author: string;
-  description: string;
-  tags: string[];
-  type: "plugin" | "mcp";
-  icon?: string;
-}
+type PublishedComponent = {
+  id: string; name: string; publisher: string; description: string;
+  tags: string[]; type: "mcp" | "plugin"; myOrganization?: boolean;
+};
+type PlazaItem = { kind: "published"; component: PublishedComponent } | { kind: "third_party"; service: ExternalServiceDefinition };
+type SourceFilter = "all" | "mine" | "third_party";
+type TypeFilter = "all" | "mcp" | "plugin";
 
-const MOCK_COMPONENTS: Component[] = [
-  {
-    id: "1",
-    name: "音频解析",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务"],
-    type: "plugin",
-  },
-  {
-    id: "2",
-    name: "音频解析",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务"],
-    type: "plugin",
-  },
-  {
-    id: "3",
-    name: "图片理解",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务", "效率工具", "学习教育"],
-    type: "mcp",
-  },
-  {
-    id: "4",
-    name: "音频解析",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务"],
-    type: "plugin",
-  },
-  {
-    id: "5",
-    name: "音频解析",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务"],
-    type: "plugin",
-  },
-  {
-    id: "6",
-    name: "图片理解",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务", "效率工具", "学习教育"],
-    type: "mcp",
-  },
-  {
-    id: "7",
-    name: "音频解析",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务"],
-    type: "plugin",
-  },
-  {
-    id: "8",
-    name: "音频解析",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务"],
-    type: "plugin",
-  },
-  {
-    id: "9",
-    name: "图片理解",
-    author: "@发布者",
-    description: "音频解析工具,输出长字符串,支持MP3/M4A/WAV/PCM/AMR/MPGA/OGG类别。",
-    tags: ["办公人事", "企业服务", "效率工具", "学习教育"],
-    type: "mcp",
-  },
+const PUBLISHED_COMPONENTS: PublishedComponent[] = [
+  { id: "project-management", name: "项目管理系统", publisher: "@个人发布", description: "园区数据中台建设项目的任务、里程碑、验收、风险、工时及设备上报数据查询", tags: ["流程自动化", "企业服务"], type: "mcp", myOrganization: true },
+  { id: "lys123", name: "lys123", publisher: "@个人发布", description: "", tags: ["办公人事", "产品设计"], type: "mcp" },
+  { id: "victoriatraces", name: "victoriatraces", publisher: "@个人发布", description: "victoria traces", tags: ["软件开发"], type: "mcp", myOrganization: true },
+  { id: "victorialogs", name: "victorialogs", publisher: "@个人发布", description: "victoria logs", tags: ["软件开发"], type: "mcp" },
+  { id: "zxx-test", name: "zxx测试上下架", publisher: "@个人发布", description: "", tags: ["办公人事", "产品设计"], type: "mcp" },
+  { id: "qwe", name: "qwe", publisher: "@个人发布", description: "", tags: ["办公人事", "产品设计"], type: "mcp" },
+  { id: "custom-sse", name: "自定义sse", publisher: "@个人发布", description: "判断闰年的sse协议的mcp", tags: ["办公人事"], type: "mcp", myOrganization: true },
+  { id: "test1-mcp", name: "test1", publisher: "@个人发布", description: "", tags: ["办公人事", "产品设计"], type: "mcp" },
+  { id: "day-of-week", name: "今天是周几", publisher: "@个人发布", description: "", tags: ["办公人事"], type: "mcp" },
+  { id: "test1-plugin", name: "test1", publisher: "@个人发布", description: "1", tags: ["产品设计", "流程自动化"], type: "plugin" },
+  { id: "today-thursday", name: "今天是周四", publisher: "@个人发布", description: "", tags: ["办公人事", "产品设计", "流程自动化", "科研实验", "效率工具", "项目管理"], type: "mcp" },
+  { id: "memory-rec-sum", name: "memory_rec_sum", publisher: "@个人发布", description: "Recursive summary memory (append, update, replace)", tags: [], type: "plugin" },
 ];
-
-const categories = [
-  "全部类型",
-  "办公人事",
-  "企业服务",
-  "效率工具",
-  "学习教育",
-  "营销创办",
-  "智能制造",
-  "其他",
-];
-
-const componentTypes = [
-  { value: "all", label: "全部组件" },
-];
+const CATEGORIES = ["全部类型", "办公人事", "产品设计", "科研实验", "流程自动化", "企业服务", "软件开发", "市场营销", "文本创作", "效率工具", "项目管理", "销售客情", "学习教育", "营销创办"];
+const SERVICE_TAGS: Record<string, string[]> = {
+  "bocha-search": ["效率工具"], qichacha: ["企业服务"], gamma: ["文本创作"],
+  jinshuju: ["企业服务"], "hengsheng-juyuan": ["企业服务", "科研实验"], bazhuayu: ["效率工具"],
+};
 
 export default function PluginMarketplacePage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState("all");
-  const [activeCategory, setActiveCategory] = useState("全部类型");
-  const [selectedComponentType, setSelectedComponentType] = useState("all");
-  const { state: externalServicesState, activeWorkspaceId, setActiveWorkspaceId } = useExternalServicesDemo();
+  const [query, setQuery] = useState("");
+  const [source, setSource] = useState<SourceFilter>("all");
+  const [category, setCategory] = useState("全部类型");
+  const [type, setType] = useState<TypeFilter>("all");
+  const [selected, setSelected] = useState<PlazaItem | null>(null);
+  const categoryStrip = useRef<HTMLDivElement>(null);
 
-  const filteredComponents = useMemo(() => {
-    return MOCK_COMPONENTS.filter((component) => {
-      const matchesSearch = component.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory =
-        activeCategory === "全部类型" || component.tags.includes(activeCategory);
-      const matchesType =
-        selectedComponentType === "all" || component.type === selectedComponentType;
-      return matchesSearch && matchesCategory && matchesType;
+  const items = useMemo(() => {
+    const published: PlazaItem[] = PUBLISHED_COMPONENTS.map((component) => ({ kind: "published", component }));
+    const thirdParty: PlazaItem[] = EXTERNAL_SERVICE_CATALOG.map((service) => ({ kind: "third_party", service }));
+    const combined = [...published.slice(0, 6), ...thirdParty, ...published.slice(6)];
+    const keyword = query.trim().toLowerCase();
+    return combined.filter((item) => {
+      if (source === "mine" && (item.kind !== "published" || !item.component.myOrganization)) return false;
+      if (source === "third_party" && item.kind !== "third_party") return false;
+      const itemType = item.kind === "third_party" ? "mcp" : item.component.type;
+      if (type !== "all" && itemType !== type) return false;
+      const tags = item.kind === "third_party" ? SERVICE_TAGS[item.service.id] ?? [] : item.component.tags;
+      if (category !== "全部类型" && !tags.includes(category)) return false;
+      if (!keyword) return true;
+      const haystack = item.kind === "third_party"
+        ? [item.service.name, item.service.description, item.service.vendor, ...tags].join(" ")
+        : [item.component.name, item.component.description, item.component.publisher, ...tags].join(" ");
+      return haystack.toLowerCase().includes(keyword);
     });
-  }, [searchQuery, activeCategory, selectedComponentType]);
+  }, [query, source, category, type]);
 
-  return (
-    <div className="flex-1 overflow-y-auto bg-white h-full">
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-gray-900">
-            组件广场，赋能新体验
-          </h1>
-          <span className="text-sm text-slate-500">只读分发货架 · 查看、试运行与装配</span>
-        </div>
-
-        <section className="mb-8 rounded-xl border border-slate-200 bg-slate-50 p-5">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <Cable className="h-4 w-4 text-blue-600" />
-                <h2 className="text-lg font-semibold text-slate-900">企业预置服务</h2>
-                <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">当前 workspace</span>
-              </div>
-              <p className="mt-1 text-sm text-slate-600">展示当前 workspace 已接入的服务；在智能体或工作流中装配后即可调用。</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 text-sm text-slate-600">
-                <span>当前 workspace</span>
-                <select value={activeWorkspaceId} onChange={(event) => setActiveWorkspaceId(event.target.value)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-blue-400">
-                  {EXTERNAL_SERVICE_WORKSPACES.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}
-                </select>
-              </label>
-              <Link href="/mcp-management" className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:border-blue-300 hover:text-blue-700">外部服务</Link>
-            </div>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {EXTERNAL_SERVICE_CATALOG.map((service) => {
-              const connection = externalServicesState.connections.find((item) => item.serviceId === service.id && (item.ownerScope === "personal" || item.workspaceId === activeWorkspaceId));
-              const canUse = Boolean(connection?.enabled);
-              const availabilityLabel = canUse ? connection?.ownerScope === "personal" ? "个人已接入" : "已接入" : connection ? "连接已停用" : "未接入";
-              const availabilityNote = canUse
-                ? connection?.ownerScope === "personal" ? "个人连接，可在本人可用的工具选择器中添加" : "当前 workspace 已接入，可在工具选择器中添加"
-                : connection
-                  ? "当前 workspace 连接已停用，联系管理员"
-                  : "需管理员在当前 workspace 接入";
-              return <article key={service.id} className="flex min-h-32 flex-col rounded-lg border border-slate-200 bg-white p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3"><ServiceLogo src={service.logoSrc} className="h-10 w-10 rounded-lg" /><div><h3 className="font-medium text-slate-900">{service.name}</h3><p className="mt-0.5 text-xs text-blue-600">{service.vendor}</p></div></div>
-                  <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs", canUse ? "bg-emerald-50 text-emerald-700" : connection ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600")}>{canUse ? <CheckCircle2 className="h-3.5 w-3.5" /> : <CircleHelp className="h-3.5 w-3.5" />}{availabilityLabel}</span>
-                </div>
-                <p className="mt-3 text-sm text-slate-600">{service.description}</p>
-                <div className="mt-auto flex items-center justify-between pt-3 text-xs"><span className="text-slate-500">{availabilityNote}</span>{canUse ? <span className="font-medium text-emerald-700">可在工具选择器中添加</span> : <Link href="/mcp-management" className="font-medium text-blue-600 hover:text-blue-700">查看外部服务</Link>}</div>
-              </article>;
-            })}
-          </div>
-              <p className="mt-3 text-xs text-slate-500">组件广场用于发现和查看；服务连接属于当前 workspace，在「MCP 管理 → 外部服务」中配置。</p>
-        </section>
-
-        {/* Search and Filters */}
-        <div className="mb-6 space-y-4">
-          <div className="flex items-center gap-4">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <Input
-                placeholder="搜索插件"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pr-10"
-              />
-            </div>
-            <Select
-              value={selectedComponentType}
-              onValueChange={setSelectedComponentType}
-              placeholder="全部组件"
-              options={componentTypes}
-              className="w-40"
-            />
-          </div>
-
-          {/* Tabs */}
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="bg-transparent p-0 h-auto border-b border-gray-200">
-              <TabsTrigger
-                value="all"
-                className={cn(
-                  "rounded-none border-b-2 border-transparent px-4 py-2 font-medium data-[state=active]:border-blue-600 data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:shadow-none"
-                )}
-              >
-                全部组件
-              </TabsTrigger>
-              <TabsTrigger
-                value="organization"
-                className={cn(
-                  "rounded-none border-b-2 border-transparent px-4 py-2 font-medium data-[state=active]:border-blue-600 data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:shadow-none"
-                )}
-              >
-                我的组织
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          {/* Category Filters */}
-          <div className="flex flex-wrap gap-2">
-            {categories.map((category) => (
-              <button
-                key={category}
-                onClick={() => setActiveCategory(category)}
-                className={cn(
-                  "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-                  activeCategory === category
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                )}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Component Grid */}
-        <div className="grid grid-cols-3 gap-6">
-          {filteredComponents.map((component) => (
-            <Card
-              key={component.id}
-              className="group cursor-pointer transition-all hover:shadow-md relative"
-            >
-              {/* Type Badge */}
-              <div className="absolute top-4 right-4 z-10">
-                <Badge
-                  className={cn(
-                    "text-xs font-semibold px-2 py-1",
-                    component.type === "plugin"
-                      ? "bg-purple-500 text-white"
-                      : "bg-blue-500 text-white"
-                  )}
-                >
-                  {component.type === "plugin" ? "插件" : "MCP"}
-                </Badge>
-              </div>
-
-              <div className="p-5">
-                {/* Icon */}
-                <div className="mb-4">
-                  <div
-                    className={cn(
-                      "w-16 h-16 rounded-lg flex items-center justify-center text-2xl font-bold text-white",
-                      component.type === "plugin"
-                        ? "bg-blue-400"
-                        : "bg-orange-400"
-                    )}
-                  >
-                    {component.type === "plugin" ? "A" : ">>"}
-                  </div>
-                </div>
-
-                {/* Title and Author */}
-                <h3 className="text-xl font-bold text-gray-900 mb-1">
-                  {component.name}
-                </h3>
-                <p className="text-sm text-gray-500 mb-3">{component.author}</p>
-
-                {/* Description */}
-                <p className="text-sm text-gray-600 mb-4 line-clamp-2">
-                  {component.description}
-                </p>
-
-                {/* Tags */}
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {component.tags.map((tag) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="bg-gray-50 text-gray-700 border-gray-200 text-xs"
-                    >
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-
-                {/* Arrow */}
-                <div className="flex justify-end">
-                  <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-blue-600 transition-colors" />
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+  return <div className="min-h-full bg-[#f8f9fc] px-5 pb-12 pt-9 lg:px-10">
+    <div className="mx-auto max-w-[1440px]">
+      <h1 className="text-[34px] font-bold leading-tight tracking-[0.01em] text-[#252d43]"><span className="text-[#3ba5ff]">组件</span>聚广场，赋能新体验</h1>
+      <div className="mt-7 flex flex-wrap items-center gap-2">
+        <label className="relative block w-[220px]"><span className="sr-only">搜索组件</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索组件" className="h-8 w-full rounded border border-[#bac4d5] bg-white pl-3 pr-8 text-[13px] outline-none placeholder:text-[#9aa7bd] focus:border-blue-500" /><Search className="pointer-events-none absolute right-2.5 top-2 size-4 text-[#334057]" /></label>
+        <label><span className="sr-only">组件类型</span><select value={type} onChange={(event) => setType(event.target.value as TypeFilter)} className="h-8 min-w-[120px] rounded border border-[#bac4d5] bg-white px-3 text-[13px] text-[#303a50] outline-none focus:border-blue-500"><option value="all">全部组件</option><option value="mcp">MCP</option><option value="plugin">插件</option></select></label>
       </div>
+      <div className="mt-3 flex items-center gap-3 text-[13px]">
+        {([{ id: "all", label: "全部组件" }, { id: "mine", label: "我的组织" }, { id: "third_party", label: "第三方服务" }] as const).map((tab) => <button key={tab.id} type="button" onClick={() => setSource(tab.id)} aria-pressed={source === tab.id} className={cn("rounded-full px-4 py-1.5 transition-colors", source === tab.id ? "bg-[#e9f3ff] font-semibold text-[#2468f3]" : "text-[#374158] hover:text-blue-600")}>{tab.label}</button>)}
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <button type="button" aria-label="向左滚动分类" onClick={() => categoryStrip.current?.scrollBy({ left: -320, behavior: "smooth" })} className="hidden shrink-0 text-[#a1afc3] hover:text-blue-600 lg:block"><ChevronLeft className="size-4" /></button>
+        <div ref={categoryStrip} className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="业务分类">
+          {CATEGORIES.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] hover:text-blue-600", category === item ? "bg-[#e9f3ff] font-semibold text-[#2468f3]" : "text-[#303a50]")}>{item}</button>)}
+        </div>
+        <button type="button" aria-label="向右滚动分类" onClick={() => categoryStrip.current?.scrollBy({ left: 320, behavior: "smooth" })} className="hidden shrink-0 text-[#303a50] hover:text-blue-600 lg:block"><ChevronRight className="size-4" /></button>
+      </div>
+      {items.length ? <section className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="组件列表">
+        {items.map((item) => {
+          const service = item.kind === "third_party" ? item.service : null;
+          const component = item.kind === "published" ? item.component : null;
+          const id = service ? "service-" + service.id : "published-" + component?.id;
+          const name = service?.name ?? component?.name ?? "";
+          const description = service?.description ?? component?.description ?? "";
+          const tags = service ? SERVICE_TAGS[service.id] ?? [] : component?.tags ?? [];
+          const itemType = service ? "mcp" : component?.type;
+          return <button key={id} type="button" onClick={() => setSelected(item)} className="group relative flex min-h-[190px] flex-col overflow-hidden rounded-xl border border-[#d8e0ed] bg-white p-6 text-left transition-colors hover:border-[#a9c9f9] hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
+            <span className={cn("absolute right-0 top-0 rounded-bl-xl px-2 py-1 text-[12px] leading-4", itemType === "mcp" ? "bg-[#cfedf9] text-[#16628b]" : "bg-[#dcd5fa] text-[#4832ac]")}>{itemType === "mcp" ? "MCP" : "插件"}</span>
+            <span className="flex items-start gap-3 pr-10">
+              {service ? <ServiceLogo src={service.logoSrc} className="size-12 shrink-0 rounded-lg" /> : <span className={cn("grid size-12 shrink-0 place-items-center rounded-lg", itemType === "mcp" ? "bg-[#fff9ed] text-[#f5a135]" : "bg-[#44cba9] text-white")}>{itemType === "mcp" ? <Puzzle className="size-6 fill-current stroke-white" /> : <Plug className="size-6 fill-current stroke-white" />}</span>}
+              <span className="min-w-0 pt-1"><span className="block truncate text-[15px] font-semibold leading-5 text-[#1e283a]">{name}</span><span className="mt-0.5 block text-xs text-[#74839c]">{service ? "@平台预置 · 第三方服务" : component?.publisher}</span></span>
+            </span>
+            <span className="mt-4 line-clamp-2 min-h-10 text-[13px] leading-5 text-[#65758f]">{description || "\u00a0"}</span>
+            <span className="mt-auto flex flex-wrap gap-1.5 pt-3">{tags.map((tag) => <span key={tag} className="rounded-sm bg-[#f0f2f5] px-2 py-1 text-[11px] leading-4 text-[#738199]">{tag}</span>)}</span>
+          </button>;
+        })}
+      </section> : <div className="mt-8 rounded-xl border border-dashed border-[#cbd5e1] bg-white p-14 text-center text-sm text-slate-500">没有找到匹配的组件</div>}
     </div>
-  );
+    <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+      <DialogContent className="sm:max-w-[620px]">
+        {selected ? <>
+          <DialogHeader>
+            <div className="flex items-start gap-3 pr-8">
+              {selected.kind === "third_party" ? <ServiceLogo src={selected.service.logoSrc} className="size-12 shrink-0 rounded-lg" /> : <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-[#fff9ed] text-[#f5a135]"><Puzzle className="size-6" /></span>}
+              <div><DialogTitle className="text-xl">{selected.kind === "third_party" ? selected.service.name : selected.component.name}</DialogTitle><DialogDescription className="mt-1 text-left">{selected.kind === "third_party" ? "@平台预置 · 第三方服务" : selected.component.publisher}</DialogDescription></div>
+            </div>
+          </DialogHeader>
+          <p className="text-sm leading-6 text-[#526179]">{selected.kind === "third_party" ? selected.service.description : selected.component.description || "暂无描述"}</p>
+          {selected.kind === "third_party" ? <>
+            <div className="grid gap-4 border-y border-slate-100 py-4 text-sm sm:grid-cols-3"><div><span className="text-slate-400">组件类型</span><p className="mt-1 font-medium">MCP</p></div><div><span className="text-slate-400">业务分类</span><p className="mt-1 font-medium">{(SERVICE_TAGS[selected.service.id] ?? []).join("、")}</p></div><div><span className="text-slate-400">服务商</span><p className="mt-1 font-medium">{selected.service.name}</p></div></div>
+            <div className="rounded-lg bg-slate-50 px-4 py-3 text-sm"><p className="font-medium text-slate-800">平台支持的第三方 MCP</p><p className="mt-1 leading-5 text-slate-500">服务可先添加到应用或工作流，再为当前配置选择授权凭证；凭证由「MCP 管理 → 授权凭证」统一管理。</p></div>
+            <div><h3 className="text-sm font-semibold text-slate-800">可用能力</h3><ul className="mt-2 space-y-2 text-sm text-slate-600">{selected.service.capabilities.map((capability) => <li key={capability}>• {capability}</li>)}</ul></div>
+          </> : <div className="flex flex-wrap gap-2">{selected.component.tags.map((tag) => <span key={tag} className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">{tag}</span>)}</div>}
+          <DialogFooter><button type="button" onClick={() => setSelected(null)} className="h-9 rounded-md border border-slate-200 px-4 text-sm text-slate-700 hover:bg-slate-50">关闭</button>{selected.kind === "third_party" ? <Link href="/mcp-management" className="inline-flex h-9 items-center rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">管理授权凭证</Link> : null}</DialogFooter>
+        </> : null}
+      </DialogContent>
+    </Dialog>
+  </div>;
 }

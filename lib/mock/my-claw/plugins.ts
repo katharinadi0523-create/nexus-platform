@@ -26,6 +26,28 @@ export type PluginMarketTone =
   | "violet"
   | "blue";
 
+export type PersonalOpenApiParam = {
+  name: string;
+  description: string;
+  location: "path" | "query" | "header" | "body";
+  required: boolean;
+};
+
+export type PersonalOpenApiTool = {
+  id: string;
+  name: string;
+  description: string;
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  path: string;
+  params: PersonalOpenApiParam[];
+  responseExample: string;
+  debugStatus: "untested" | "success" | "failed";
+  debuggedAt?: string;
+  debugInputs?: Record<string, string>;
+  debugResult?: string;
+  enabled: boolean;
+};
+
 export interface MinePluginItem {
   id: string;
   name: string;
@@ -49,6 +71,11 @@ export interface MinePluginItem {
   marketplaceId?: string;
   addedOrder?: number;
   personalCreated?: boolean;
+  personalOpenApiTools?: PersonalOpenApiTool[];
+  /** Demo-only choice for a preset service; it never contains a credential. */
+  selectedConnectionSource?: { kind: "personal" } | { kind: "workspace"; workspaceId: string };
+  personalConnectionConfigured?: boolean;
+  personalAuthModeId?: string;
   detail?: {
     businessCategories?: string[];
     publishedAt?: string;
@@ -337,9 +364,21 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
     creator: "我",
     updatedAt: "2026-11-07 10:15:00",
     personalCreated: true,
+    personalOpenApiTools: [{
+      id: "personal-search-web-tool",
+      name: "search_web",
+      description: "根据关键词搜索网页并返回摘要。",
+      method: "GET",
+      path: "/search",
+      params: [{ name: "query", description: "搜索关键词", location: "query", required: true }],
+      responseExample: '{"results": [{"title": "示例结果", "url": "https://example.com"}]}',
+      debugStatus: "success",
+      debuggedAt: "2026-11-07 10:15:00",
+      enabled: true,
+    }],
     personalConfig: {
       pluginUrl: "https://search.example.com/v1",
-      headers: [{ name: "X-API-Key", value: "demo-api-key" }],
+      headers: [],
       auth: "token",
       authLocation: "header",
       authParamName: "X-API-Key",
@@ -349,6 +388,66 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
       businessCategories: ["效率工具"],
       overview: "通过个人 API Key 调用搜索服务，返回网页摘要和来源链接。",
       tools: [{ name: "search_web", description: "根据关键词搜索网页并返回摘要。" }],
+    },
+  },
+  {
+    id: "personal-weather-openapi-demo",
+    name: "天气预报 API 示例",
+    description: "查询城市当前天气与未来预报，展示自定义 OpenAPI 从基础配置、工具定义到调试启用的完整流程。",
+    enabled: true,
+    badge: "个人创建",
+    meta: "OpenAPI",
+    kind: "plugin",
+    origin: "claw",
+    publisherScope: "personal",
+    creator: "我",
+    updatedAt: "2026-12-03 14:00:00",
+    personalCreated: true,
+    personalOpenApiTools: [
+      {
+        id: "personal-weather-current-tool",
+        name: "查询城市天气",
+        description: "根据城市名称查询当前天气、温度和湿度。",
+        method: "GET",
+        path: "/current",
+        params: [{ name: "city", description: "城市名称，例如 Shanghai", location: "query", required: true }],
+        responseExample: '{\n  "city": "Shanghai",\n  "temperature": 22,\n  "condition": "晴",\n  "humidity": 45\n}',
+        debugStatus: "success",
+        debuggedAt: "2026-12-03 14:00:00",
+        debugInputs: { "query:city": "Shanghai" },
+        debugResult: '{\n  "city": "Shanghai",\n  "temperature": 22,\n  "condition": "晴",\n  "humidity": 45\n}',
+        enabled: true,
+      },
+      {
+        id: "personal-weather-forecast-tool",
+        name: "查询未来天气",
+        description: "根据城市名称和天数查询未来天气预报。",
+        method: "GET",
+        path: "/forecast",
+        params: [
+          { name: "city", description: "城市名称，例如 Shanghai", location: "query", required: true },
+          { name: "days", description: "预报天数，默认 7 天", location: "query", required: false },
+        ],
+        responseExample: '{\n  "city": "Shanghai",\n  "forecast": [\n    { "date": "2026-12-04", "condition": "晴", "high": 23, "low": 16 },\n    { "date": "2026-12-05", "condition": "多云", "high": 21, "low": 15 }\n  ]\n}',
+        debugStatus: "success",
+        debuggedAt: "2026-12-03 14:00:00",
+        debugInputs: { "query:city": "Shanghai", "query:days": "7" },
+        debugResult: '{\n  "city": "Shanghai",\n  "forecast": [\n    { "date": "2026-12-04", "condition": "晴", "high": 23, "low": 16 },\n    { "date": "2026-12-05", "condition": "多云", "high": 21, "low": 15 }\n  ]\n}',
+        enabled: true,
+      },
+    ],
+    personalConfig: {
+      pluginUrl: "https://api.example.com/weather",
+      headers: [],
+      auth: "none",
+    },
+    detail: {
+      businessCategories: ["生活服务"],
+      overview: "通过天气服务查询城市实时天气及未来预报。",
+      tools: [
+        { name: "查询城市天气", description: "根据城市名称查询当前天气、温度和湿度。" },
+        { name: "查询未来天气", description: "根据城市名称和天数查询未来天气预报。" },
+      ],
     },
   },
   {

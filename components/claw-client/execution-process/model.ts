@@ -63,6 +63,12 @@ export interface DeliveryCard {
   task?: AutomationTask;
 }
 
+export interface BrowserPageCard {
+  url: string;
+  title: string;
+  image?: string;
+}
+
 export type RawItem =
   | { kind: "thinking"; id: string; seconds: number; text: string; at?: number; note?: string }
   | { kind: "narration"; id: string; text: string; at?: number; note?: string }
@@ -77,6 +83,11 @@ export type RawItem =
       detail?: EventDetail;
       /** 写入类：可预览的文件，写入完成前不可点击。 */
       preview?: { file: string; content: string };
+      /** 可选：将连续事件归入指定流程分组。 */
+      segmentLabel?: string;
+      runningSegmentLabel?: string;
+      /** 浏览器打开网页事件下展示的网页卡片。 */
+      browserCard?: BrowserPageCard;
       at?: number;
       note?: string;
     }
@@ -124,6 +135,9 @@ export interface ProjectedEvent {
   category: EventCategory;
   details: Array<{ tool: string; detail?: EventDetail }>;
   preview?: { file: string; content: string };
+  segmentLabel?: string;
+  runningSegmentLabel?: string;
+  browserCard?: BrowserPageCard;
 }
 
 export type ThinkingBlock = { type: "thinking"; key: string; seconds: number; text: string; running: boolean };
@@ -161,6 +175,11 @@ export const THINKING_MIN_SECONDS = 5;
 
 /** Header 只数 Event，段内思考不计入。 */
 function segmentHeader(events: ProjectedEvent[], running: boolean): string {
+  const segmentLabel = events[0]?.segmentLabel;
+  if (segmentLabel && events.every((event) => event.segmentLabel === segmentLabel)) {
+    if (running) return [...events].reverse().find((event) => event.running)?.runningSegmentLabel ?? segmentLabel;
+    return segmentLabel;
+  }
   if (running) {
     const last = events[events.length - 1];
     if (!last || !last.running) return "正在思考";
@@ -266,6 +285,9 @@ export function projectTurn(items: RawItem[], runningId: string | null): Project
           category: item.category,
           details: [{ tool: item.tool, detail: item.detail }],
           preview: item.preview,
+          segmentLabel: item.segmentLabel,
+          runningSegmentLabel: item.runningSegmentLabel,
+          browserCard: item.browserCard,
         };
         pushEvent(target, projected);
         target.tailOk = item.ok;

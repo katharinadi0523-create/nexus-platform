@@ -8,6 +8,7 @@ import { VariableSelector } from "../variable-selector";
 import { Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAllActions } from "@/lib/mock/mock-mcp-actions";
+import { useAuthorizationCredentialsDemo } from "@/lib/authorization-credentials-demo";
 
 interface MCPNodeData {
   description?: string;
@@ -126,6 +127,7 @@ export function MCPNodeConfig({
   const [description, setDescription] = useState(nodeData?.description || "");
   const [mcpSelectorOpen, setMcpSelectorOpen] = useState(false);
   const selectedMCP = nodeData?.selectedMCP;
+  const { credentials: authorizationCredentials } = useAuthorizationCredentialsDemo();
 
   // 获取 MCP 的输入输出 schema
   const mcpSchema = useMemo(() => {
@@ -224,6 +226,7 @@ export function MCPNodeConfig({
               {selectedMCP.description && (
                 <div className="text-xs text-slate-500 mt-0.5">{selectedMCP.description}</div>
               )}
+              {selectedMCP.serviceId && <div className="text-xs text-blue-700 mt-1">授权来源：{(() => { const credential = authorizationCredentials.find((item) => item.id === selectedMCP.credentialId); return credential ? (credential.scope === "personal" ? "我的授权" : "企业共享授权") : "未选择"; })()}</div>}
             </div>
           </div>
         ) : (

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { toast } from "sonner";
 import {
   Bot,
+  Globe2,
   Brain,
   Wrench,
   Check,
@@ -59,8 +60,10 @@ import { FileGlyph } from "@/components/skillhub-v2/shared";
 import { entryName } from "@/components/skillhub-v2/skill-file-ops";
 import { SkillFilesTab, type SkillFilesTabHandle } from "@/components/skillhub-v2/skill-files-tab";
 import { skillFileBaseName } from "@/components/workspace-1/workspaceFileQuote";
+import { BrowserSidePanelDemo } from "./browser-side-panel-demo";
+import type { BrowserActivityEvent, BrowserOpenRequest } from "./live-browser-surface";
 
-export type PersonalPanelView = "summary" | "execution" | "collaboration" | "files" | "workspace" | "file";
+export type PersonalPanelView = "summary" | "execution" | "collaboration" | "browser" | "files" | "workspace" | "file";
 
 export type ConversationPanelFile = {
   id: string;
@@ -242,6 +245,9 @@ type PersonalConversationSidePanelProps = {
   leadAgentStatus?: string;
   conversationTitle?: string;
   historicalMaterials?: PersonalChatAttachment[];
+  browserOpenRequest?: BrowserOpenRequest;
+  onBrowserActivity?: (event: BrowserActivityEvent) => void;
+  recordBrowserPageRead?: boolean;
 };
 
 function flattenLegacyFiles(folder: WorkspaceFolderItem, parentPath = ""): WorkspaceFile[] {
@@ -420,6 +426,9 @@ export function PersonalConversationSidePanel({
   leadAgentName,
   leadAgentStatus,
   historicalMaterials = [],
+  browserOpenRequest,
+  onBrowserActivity,
+  recordBrowserPageRead = false,
 }: PersonalConversationSidePanelProps) {
   const context = usePersonalChatContext();
   const catalog = useOptionalWorkspaceCatalog();
@@ -746,24 +755,14 @@ export function PersonalConversationSidePanel({
 
   return (
     <>
-      {open ? (
-        <div
-          className="fixed inset-0 z-30 bg-slate-900/20 min-[1440px]:hidden"
-          onClick={closePanel}
-          aria-hidden="true"
-        />
-      ) : null}
       <aside
         className={cn(
           "relative min-h-0 shrink-0 flex-col bg-white",
           open ? "flex" : "hidden",
-          open && !isFullscreen && "min-[1440px]:-mt-12 min-[1440px]:h-[calc(100%+3rem)]",
+          open && !isFullscreen && "-mt-12 h-[calc(100%+3rem)]",
           isFullscreen
             ? "fixed inset-0 z-[60] h-screen w-screen min-w-0 border-0 shadow-2xl"
-            : cn(
-                "border-l border-slate-200",
-                "max-[1439px]:fixed max-[1439px]:inset-y-0 max-[1439px]:right-0 max-[1439px]:z-40 max-[1439px]:shadow-2xl"
-              )
+            : "border-l border-slate-200"
         )}
         style={!isFullscreen ? { width: panelWidth } : undefined}
         aria-label="会话右侧区域"
@@ -809,6 +808,7 @@ export function PersonalConversationSidePanel({
             <div role="tablist" aria-label="会话侧栏内容" className="flex shrink-0 items-center gap-1">
               {([
                 { id: "collaboration", label: "协作", Icon: Users },
+                { id: "browser", label: "浏览器", Icon: Globe2 },
                 { id: "files", label: "产物", Icon: Files },
                 { id: "workspace", label: "工作空间", Icon: Folder },
               ] as const).map(({ id, label, Icon }) => (
@@ -879,6 +879,8 @@ export function PersonalConversationSidePanel({
             </button>
           </div>
         </div>
+
+        {personalMode ? <div className={cn("flex min-h-0 flex-1 flex-col", view !== "browser" && "hidden")}><BrowserSidePanelDemo openRequest={browserOpenRequest} onActivity={onBrowserActivity} readAfterOpen={recordBrowserPageRead} /></div> : null}
 
         {view === "summary" || view === "execution" || view === "collaboration" || view === "files" ? (
           <div

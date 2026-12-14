@@ -33,6 +33,7 @@ import { ClarifyStatusCapsule } from "@/components/claw-client/clarify/clarify-s
 import { getMyClawSession } from "@/lib/mock/my-claw/sessions";
 import { QueueDemoSessionPanel } from "@/components/claw-client/queue-demo-session-panel";
 import { ProcessDemoSessionPanel } from "@/components/claw-client/execution-process/process-demo-session-panel";
+import { BrowserDemoSessionPanel } from "@/components/claw-client/browser-demo-session-panel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -387,6 +388,8 @@ export function ClawClientWorkbench({ tab: rawTab, sessionId, messageId }: { tab
   let content: React.ReactNode;
   const chatSession = tab === "chat" && sessionId ? getMyClawSession(sessionId) : undefined;
   if (chatSession?.kind === "clarify_demo") content = <ClarifyDemoSessionPanel key={chatSession.id} session={chatSession} />;
+  else if (chatSession?.kind === "browser_demo") content = <BrowserDemoSessionPanel key={chatSession.id} session={chatSession} />;
+  else if (chatSession?.kind === "browser_auth_demo") content = <BrowserDemoSessionPanel key={chatSession.id} session={chatSession} />;
   else if (chatSession?.kind === "queue_demo") content = <QueueDemoSessionPanel key={chatSession.id} session={chatSession} />;
   else if (chatSession?.kind === "process_demo") content = <ProcessDemoSessionPanel key={chatSession.id} session={chatSession} />;
   else if (tab === "chat") content = (

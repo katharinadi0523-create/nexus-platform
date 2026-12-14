@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AppWindow, Box, Puzzle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GlobalHeader } from "@/components/layout/global-header";
+import { AFComponentPlazaShell } from "@/components/af-component-plaza/af-component-plaza-shell";
 import { Toaster } from "sonner";
 
 const navItems = [
@@ -30,6 +31,10 @@ const navItems = [
 ];
 
 export default function AIAssetsLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (pathname === "/ai-assets/plugin-marketplace") {
+    return <><AFComponentPlazaShell>{children}</AFComponentPlazaShell><Toaster position="top-center" /></>;
+  }
   return (
     <>
       <GlobalHeader />

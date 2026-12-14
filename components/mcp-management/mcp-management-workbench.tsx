@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Cable, ChevronDown, CircleDot, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { ExternalServicesWorkbench } from "@/components/external-services/external-services-workbench";
+import { AuthorizationCredentialsWorkbench } from "@/components/mcp-management/authorization-credentials-workbench";
 
 type MCPStatus = "已上架" | "未上架" | "审核中";
 
@@ -36,6 +36,8 @@ export function MCPManagementWorkbench({ activeTab }: { activeTab: "custom" | "e
     toast.success(status === "未上架" ? `「${name}」已下架` : `「${name}」已上架`);
   };
 
+  if (activeTab === "external") return <AuthorizationCredentialsWorkbench />;
+
   return (
     <div className="min-h-full bg-white">
       <div className="border-b border-slate-200 bg-white px-6 py-5 lg:px-8">
@@ -46,8 +48,8 @@ export function MCPManagementWorkbench({ activeTab }: { activeTab: "custom" | "e
 
         <div className="border-b border-slate-200">
           <nav aria-label="MCP 服务类型" className="flex gap-7">
-            <Link href="/mcp-management" aria-current={activeTab === "external" ? "page" : undefined} className={cn("relative -mb-px inline-flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium transition-colors", activeTab === "external" ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
-              外部服务 <Cable className="h-3.5 w-3.5" />
+            <Link href="/mcp-management" className="relative -mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-1 pb-3 text-sm font-medium text-slate-500 transition-colors hover:text-slate-800">
+              授权凭证 <Cable className="h-3.5 w-3.5" />
             </Link>
             <Link href="/mcp-management/custom" aria-current={activeTab === "custom" ? "page" : undefined} className={cn("relative -mb-px inline-flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium transition-colors", activeTab === "custom" ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
               自建服务 <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">{services.length}</span>
@@ -55,7 +57,7 @@ export function MCPManagementWorkbench({ activeTab }: { activeTab: "custom" | "e
           </nav>
         </div>
 
-        {activeTab === "external" ? <ExternalServicesWorkbench embedded /> : <>
+        {<>
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
