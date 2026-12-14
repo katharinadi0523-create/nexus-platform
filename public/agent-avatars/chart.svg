@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg-chart" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2f7ff" />
+      <stop offset="100%" stop-color="#dbeafe" />
+    </linearGradient>
+    <pattern id="grid-chart" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#bfdbfe" stroke-width="0.45" stroke-opacity="0.45" />
+    </pattern>
+    <radialGradient id="glow-chart" cx="50%" cy="55%" r="42%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="plate-chart" x1="14" y1="42" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.95" />
+    </linearGradient>
+    <linearGradient id="bar1-chart" x1="19" y1="31" x2="19" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93c5fd" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+    <linearGradient id="bar2-chart" x1="30" y1="23" x2="30" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="bar3-chart" x1="41" y1="16" x2="41" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-chart)" />
+  <rect width="64" height="64" rx="14" fill="url(#grid-chart)" />
+  <circle cx="32" cy="34" r="24" fill="url(#glow-chart)" />
+  <ellipse cx="32" cy="52" rx="19" ry="3.5" fill="#1d4ed8" fill-opacity="0.16" />
+  <rect x="13" y="42" width="38" height="7" rx="3.5" fill="url(#plate-chart)" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.9" />
+  <rect x="18" y="30" width="7.5" height="15" rx="2.5" fill="url(#bar1-chart)" stroke="#ffffff" stroke-opacity="0.8" stroke-width="0.9" />
+  <rect x="28.25" y="23" width="7.5" height="22" rx="2.5" fill="url(#bar2-chart)" stroke="#ffffff" stroke-opacity="0.85" stroke-width="0.9" />
+  <rect x="38.5" y="16" width="7.5" height="29" rx="2.5" fill="url(#bar3-chart)" stroke="#ffffff" stroke-opacity="0.9" stroke-width="0.9" />
+  <path d="M17 24.5C22.5 23.5 26 20.5 31 18.5C35.5 16.7 39.5 14 45 12.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="45.5" cy="12.5" r="2.6" fill="#38bdf8" stroke="#ffffff" stroke-width="1.2" />
+</svg>

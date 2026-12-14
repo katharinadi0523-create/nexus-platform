@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg-shield" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2f7ff" />
+      <stop offset="100%" stop-color="#dbeafe" />
+    </linearGradient>
+    <pattern id="grid-shield" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#bfdbfe" stroke-width="0.45" stroke-opacity="0.45" />
+    </pattern>
+    <radialGradient id="glow-shield" cx="50%" cy="52%" r="42%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="body-shield" x1="16" y1="13" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="glass-shield" x1="20" y1="17" x2="44" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.82" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-shield)" />
+  <rect width="64" height="64" rx="14" fill="url(#grid-shield)" />
+  <circle cx="32" cy="33" r="24" fill="url(#glow-shield)" />
+  <ellipse cx="32" cy="52.5" rx="15" ry="3" fill="#1d4ed8" fill-opacity="0.16" />
+  <path d="M32 13L47 18.8V30.5C47 39.8 40.5 46.8 32 50C23.5 46.8 17 39.8 17 30.5V18.8L32 13Z" fill="url(#body-shield)" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.2" />
+  <path d="M32 17.5L42.5 21.6V30.3C42.5 37.3 37.9 42.6 32 45.2C26.1 42.6 21.5 37.3 21.5 30.3V21.6L32 17.5Z" fill="url(#glass-shield)" />
+  <path d="M27.2 31.2L30.6 34.5L37.2 27.6" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

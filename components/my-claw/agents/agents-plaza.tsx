@@ -71,29 +71,24 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
   };
 
   return (
-    <div className={cn("flex h-full min-h-0 flex-col", embedded ? "bg-white" : "bg-[#f8fafc]")}>
+    <div className="flex h-full min-h-0 flex-col bg-white">
       <div className="flex-1 overflow-y-auto">
-        <section className={cn("mx-auto grid w-full gap-5 px-6 md:px-8", embedded ? "max-w-[1040px] py-4" : "max-w-[1320px] py-5")}>
+        <section className={cn("mx-auto grid w-full gap-5 px-6 md:px-8", embedded ? "max-w-[1040px] py-4" : "max-w-[1320px] py-6")}>
           <header className="flex flex-wrap items-center justify-between gap-4">
             {!embedded ? (
-              <div>
-                <h1 className="text-[22px] font-semibold leading-7 tracking-normal text-slate-900">
-                  智能体广场
-                </h1>
-                <p className="mt-1 text-[13px] leading-5 text-slate-500">
-                  按来源与分类浏览企业智能体，调用后进入当前会话。
-                </p>
-              </div>
+              <h1 className="text-[22px] font-semibold leading-7 tracking-normal text-slate-900">
+                智能体广场
+              </h1>
             ) : <div />}
 
-            <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 lg:w-auto">
-              <label className="relative flex w-full min-w-[220px] max-w-[320px] flex-1 items-center">
-                <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#2773ff]" />
+            <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2.5 lg:w-auto">
+              <label className="relative flex w-full min-w-[220px] max-w-[300px] flex-1 items-center">
+                <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
                 <Input
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="输入智能体名称检索"
+                  placeholder="搜索智能体名称"
                   autoComplete="off"
                   className="h-9 rounded-md border-slate-200 bg-white pl-9 text-[13px] shadow-none"
                 />
@@ -106,13 +101,13 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
                   { value: "latest", label: "最新发布" },
                   { value: "hot", label: "最热" },
                 ]}
-                className="h-9 w-[120px] shrink-0 rounded-md border-slate-200 bg-white px-2.5 text-[13px] shadow-none"
+                className="h-9 w-[112px] shrink-0 rounded-md border-slate-200 bg-white px-2.5 text-[13px] shadow-none"
               />
             </div>
           </header>
 
-          <div className="space-y-2">
-            <nav className="flex flex-wrap items-center gap-0.5" aria-label="智能体来源筛选">
+          <div className="space-y-2.5">
+            <nav className="flex flex-wrap items-center gap-1.5" aria-label="智能体来源筛选">
               {ENTERPRISE_AGENT_SOURCE_SCOPE_TABS.map((tab) => (
                 <button
                   key={tab.id}
@@ -120,7 +115,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
                   aria-pressed={sourceScope === tab.id}
                   onClick={() => setSourceScope(tab.id)}
                   className={cn(
-                    "shrink-0 rounded-full px-3 py-1 text-[13px] leading-6 transition-colors",
+                    "shrink-0 rounded-full px-3 py-1 text-[13px] leading-5 transition-colors",
                     sourceScope === tab.id
                       ? "bg-[#eaf2ff] font-medium text-[#2773ff]"
                       : "text-[#334155] hover:text-[#2773ff]"
@@ -131,7 +126,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
               ))}
             </nav>
 
-            <nav className="flex flex-wrap items-center gap-0.5" aria-label="智能体类别筛选">
+            <nav className="flex flex-wrap items-center gap-1.5" aria-label="智能体类别筛选">
               {ENTERPRISE_AGENT_CATEGORY_TABS.map((tab) => (
                 <button
                   key={tab.id}
@@ -139,7 +134,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
                   aria-pressed={category === tab.id}
                   onClick={() => setCategory(tab.id)}
                   className={cn(
-                    "shrink-0 rounded-full px-3 py-1 text-[13px] leading-6 transition-colors",
+                    "shrink-0 rounded-full px-3 py-1 text-[13px] leading-5 transition-colors",
                     category === tab.id
                       ? "bg-[#eaf2ff] font-medium text-[#2773ff]"
                       : "text-[#334155] hover:text-[#2773ff]"

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg-globe" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2f7ff" />
+      <stop offset="100%" stop-color="#dbeafe" />
+    </linearGradient>
+    <pattern id="grid-globe" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#bfdbfe" stroke-width="0.45" stroke-opacity="0.45" />
+    </pattern>
+    <radialGradient id="glow-globe" cx="50%" cy="52%" r="42%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="sphere-globe" cx="38%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#e0f2fe" />
+      <stop offset="45%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-globe)" />
+  <rect width="64" height="64" rx="14" fill="url(#grid-globe)" />
+  <circle cx="32" cy="32" r="24" fill="url(#glow-globe)" />
+  <ellipse cx="32" cy="52.5" rx="16" ry="3" fill="#1d4ed8" fill-opacity="0.16" />
+  <circle cx="32" cy="31" r="16" fill="url(#sphere-globe)" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.2" />
+  <ellipse cx="32" cy="31" rx="7.5" ry="15.6" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" />
+  <path d="M17.2 26.5H46.8" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" />
+  <path d="M17.2 35.5H46.8" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" />
+  <ellipse cx="32" cy="31" rx="22" ry="6.2" transform="rotate(-18 32 31)" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.5" />
+  <circle cx="48.5" cy="25.5" r="2.8" fill="#38bdf8" stroke="#ffffff" stroke-width="1.2" />
+</svg>

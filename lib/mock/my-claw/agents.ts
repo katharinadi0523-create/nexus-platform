@@ -32,6 +32,7 @@ export interface EnterpriseAgentRaw {
   shareCount?: number;
   sourceType?: EnterpriseAgentSourceType;
   isFavorite?: boolean;
+  author?: string;
   chatFlowKey?: string;
   suggestedPrompts?: string[];
   /** 绑定的本体场景名（管控端绑定 OF 后发布上架） */
@@ -54,6 +55,7 @@ export interface EnterpriseAgent extends Required<
     | "isFavorite"
   >
 > {
+  author?: string;
   researchMultiAgent?: boolean;
   chatFlowKey?: string;
   suggestedPrompts?: string[];
@@ -262,6 +264,17 @@ function buildTags(agent: EnterpriseAgentRaw): string[] {
   return tags;
 }
 
+const AGENT_AUTHORS = [
+  "王小宝",
+  "李华",
+  "张伟",
+  "刘洋",
+  "陈刚",
+  "周敏",
+  "赵磊",
+  "孙悦",
+];
+
 function enrichAgent(agent: EnterpriseAgentRaw, index: number): EnterpriseAgent {
   const seed = [...agent.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
   const day = String(5 + (seed % 20)).padStart(2, "0");
@@ -269,6 +282,7 @@ function enrichAgent(agent: EnterpriseAgentRaw, index: number): EnterpriseAgent 
 
   return {
     ...agent,
+    author: agent.author ?? AGENT_AUTHORS[seed % AGENT_AUTHORS.length],
     publishedAt: agent.publishedAt || `2026-${month}-${day}`,
     usageCount: agent.usageCount ?? 900 + (seed % 4100),
     favoriteCount: agent.favoriteCount ?? 35 + (seed % 360),
@@ -423,6 +437,46 @@ export function getAgentAvatarInitial(name: string): string {
   const trimmed = name.trim();
   if (!trimmed) return "智";
   return trimmed.slice(0, 1);
+}
+
+const AGENT_AVATAR_POOL = [
+  "/agent-avatars/doc.svg",
+  "/agent-avatars/chart.svg",
+  "/agent-avatars/chat.svg",
+  "/agent-avatars/gear.svg",
+  "/agent-avatars/search.svg",
+  "/agent-avatars/bulb.svg",
+  "/agent-avatars/shield.svg",
+  "/agent-avatars/globe.svg",
+] as const;
+
+const AGENT_AVATAR_BY_ID: Record<string, string> = {
+  "order-fulfillment-claw": "/agent-avatars/globe.svg",
+  "research-claw": "/agent-avatars/bulb.svg",
+  "cloud-factory-ops": "/agent-avatars/gear.svg",
+  "prd-writer": "/agent-avatars/doc.svg",
+  "product-planning": "/agent-avatars/chart.svg",
+  "market-insight": "/agent-avatars/search.svg",
+  "vibe-coder": "/agent-avatars/bulb.svg",
+  architect: "/agent-avatars/gear.svg",
+  "content-creator": "/icons/智能写作.png",
+  "senior-dev": "/agent-avatars/gear.svg",
+  "ml-engineer": "/agent-avatars/chart.svg",
+  "ui-designer": "/agent-avatars/bulb.svg",
+  "pm-senior": "/agent-avatars/doc.svg",
+  "agent-orchestrator": "/agent-avatars/chat.svg",
+  security: "/agent-avatars/shield.svg",
+  strategy: "/agent-avatars/globe.svg",
+  sdet: "/agent-avatars/shield.svg",
+};
+
+export function getAgentAvatarSrc(agentId: string): string | undefined {
+  const trimmed = agentId.trim();
+  if (!trimmed) return undefined;
+  const direct = AGENT_AVATAR_BY_ID[trimmed];
+  if (direct) return direct;
+  const seed = [...trimmed].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  return AGENT_AVATAR_POOL[seed % AGENT_AVATAR_POOL.length];
 }
 
 /** Compatibility alias for category / source tab shapes. */

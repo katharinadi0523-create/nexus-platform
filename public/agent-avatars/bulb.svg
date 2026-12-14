@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg-bulb" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2f7ff" />
+      <stop offset="100%" stop-color="#dbeafe" />
+    </linearGradient>
+    <pattern id="grid-bulb" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#bfdbfe" stroke-width="0.45" stroke-opacity="0.45" />
+    </pattern>
+    <radialGradient id="glow-bulb" cx="50%" cy="44%" r="42%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="glass-bulb" x1="20" y1="13" x2="44" y2="41" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+      <stop offset="55%" stop-color="#bae6fd" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.85" />
+    </linearGradient>
+    <linearGradient id="base-bulb" x1="25" y1="40" x2="39" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-bulb)" />
+  <rect width="64" height="64" rx="14" fill="url(#grid-bulb)" />
+  <circle cx="32" cy="28" r="24" fill="url(#glow-bulb)" />
+  <ellipse cx="32" cy="52.5" rx="14" ry="3" fill="#1d4ed8" fill-opacity="0.16" />
+  <path d="M32 13C24.268 13 18 19.268 18 27C18 32.02 20.64 36.42 24.6 38.9C25.55 39.5 26.2 40.5 26.35 41.6L26.5 42.5H37.5L37.65 41.6C37.8 40.5 38.45 39.5 39.4 38.9C43.36 36.42 46 32.02 46 27C46 19.268 39.732 13 32 13Z" fill="url(#glass-bulb)" stroke="#ffffff" stroke-width="1.3" />
+  <path d="M27.5 28.5C29 26.2 30.8 26.2 32 28.5C33.2 26.2 35 26.2 36.5 28.5" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M32 28.5V37" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" />
+  <rect x="25.5" y="41.5" width="13" height="7" rx="3" fill="url(#base-bulb)" stroke="#ffffff" stroke-opacity="0.8" stroke-width="0.9" />
+  <line x1="27.5" y1="45" x2="36.5" y2="45" stroke="#bfdbfe" stroke-width="1.2" stroke-linecap="round" />
+  <path d="M24 21C25.2 18.8 27.3 17.3 29.8 16.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+</svg>
