@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { CURRENT_USER_ID, GROUP_NAME_MAX } from "./group-chat-data";
 import { useGroupChats } from "./group-chat-store";
-import { PeoplePicker, PublishedClawPicker, type DutyMap } from "./group-chat-ui";
+import { PeoplePicker, PublishedAgentPicker, type DutyMap } from "./group-chat-ui";
 
 export function GroupCreatePage() {
   const router = useRouter();
@@ -54,7 +54,7 @@ export function GroupCreatePage() {
             description="成员的个人 Claw 会随本人自动进群；Claw 会参考群分工协作完成任务"
           />
 
-          <PublishedClawPicker selected={claws} onChange={setClaws} />
+          <PublishedAgentPicker selected={claws} onChange={setClaws} />
         </div>
       </div>
       <div className="flex shrink-0 justify-center border-t border-[#ebeef5] bg-white py-4">

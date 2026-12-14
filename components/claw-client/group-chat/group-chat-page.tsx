@@ -7,37 +7,46 @@ import {
   AtSign,
   Bot,
   Check,
-  FileSpreadsheet,
+  ChevronRight,
+  FileText,
+  Folder,
   FolderOpen,
+  MoreHorizontal,
+  Quote,
+  RefreshCw,
   Pencil,
   Plus,
   Search,
-  Upload,
   UserPlus,
   Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { CURRENT_USER_ID, GROUP_AVATAR_COLORS, GROUP_NAME_MAX, PUBLISHED_CLAWS, getUser } from "./group-chat-data";
+import { CURRENT_USER_ID, GROUP_AVATAR_COLORS, GROUP_NAME_MAX, getPublishedAgent, getUser } from "./group-chat-data";
 import {
-  clawName,
+  agentKindLabel,
+  agentName,
   personalClawName,
   useGroupChats,
   userName,
   type ChatGroup,
+  type GroupFile,
   type GroupMessage,
   type MentionTarget,
 } from "./group-chat-store";
 import {
+  AgentKindTag,
   GroupAvatar,
   PeoplePicker,
   PersonAvatar,
   PersonalClawAvatar,
-  PublishedClawAvatar,
-  PublishedClawPicker,
+  PublishedAgentAvatar,
+  PublishedAgentPicker,
   Tag,
   type DutyMap,
 } from "./group-chat-ui";
@@ -57,7 +66,7 @@ function formatTime(at: number) {
 function mentionLabel(target: MentionTarget) {
   if (target.type === "person") return userName(target.userId);
   if (target.type === "personal-claw") return personalClawName(target.userId);
-  return clawName(target.clawId);
+  return agentName(target.agentId);
 }
 
 function agentCount(group: ChatGroup) {
@@ -70,7 +79,7 @@ function MessageText({ text, group }: { text: string; group: ChatGroup }) {
   const labels = useMemo(() => {
     const list = [
       ...group.people.flatMap((item) => [personalClawName(item.userId), userName(item.userId)]),
-      ...group.claws.map((item) => clawName(item.clawId)),
+      ...group.claws.map((item) => agentName(item.clawId)),
     ];
     return Array.from(new Set(list)).sort((a, b) => b.length - a.length);
   }, [group]);
@@ -117,11 +126,11 @@ function MessageItem({ message, group }: { message: GroupMessage; group: ChatGro
   const isAgent = message.kind === "agent";
   const name = isAgent
     ? message.agentType === "published"
-      ? clawName(message.authorId ?? "")
+      ? agentName(message.authorId ?? "")
       : personalClawName(message.authorId ?? "")
     : userName(message.authorId ?? "");
   const avatar = isAgent ? (
-    message.agentType === "published" ? <PublishedClawAvatar size={28} /> : <PersonalClawAvatar size={28} />
+    message.agentType === "published" ? <PublishedAgentAvatar agentId={message.authorId} size={28} /> : <PersonalClawAvatar size={28} />
   ) : (
     <PersonAvatar userId={message.authorId ?? ""} size={28} />
   );
@@ -146,7 +155,8 @@ function MessageItem({ message, group }: { message: GroupMessage; group: ChatGro
         {avatar}
         <span className="text-[#292f42]">{name}</span>
         {isAgent ? <Bot className="h-4 w-4 text-[#292f42]" strokeWidth={1.75} aria-label="Agent" /> : null}
-        {isAgent && message.agentType === "published" ? <Tag>已发布</Tag> : null}
+        {isAgent && message.agentType === "published" ? <AgentKindTag agentId={message.authorId} /> : null}
+        {isAgent && message.agentType === "personal" ? <Tag>个人 Claw</Tag> : null}
         <span className="text-[#9ca3b8]">{formatTime(message.at)}</span>
       </div>
       <div className="ml-9 max-w-[80%] whitespace-pre-wrap rounded-[8px] border border-[#dfe2eb] bg-white px-4 py-2 text-[14px] leading-[22px] text-[#292f42]">
@@ -171,7 +181,8 @@ function buildMentionOptions(group: ChatGroup): MentionOption[] {
       options.push({ key: `p-${item.userId}`, target: { type: "person", userId: item.userId }, label: userName(item.userId), section: "成员", avatar: <PersonAvatar userId={item.userId} size={24} />, hint: getUser(item.userId)?.hasClaw ? item.userId : undefined });
     });
   group.claws.forEach((item) => {
-    options.push({ key: `c-${item.clawId}`, target: { type: "published-claw", clawId: item.clawId }, label: clawName(item.clawId), section: "已发布 Claw", avatar: <PublishedClawAvatar size={24} /> });
+    const multi = getPublishedAgent(item.clawId)?.kind === "multi";
+    options.push({ key: `c-${item.clawId}`, target: { type: "published-agent", agentId: item.clawId }, label: agentName(item.clawId), section: multi ? "已发布多智能体" : "已发布 Claw", avatar: <PublishedAgentAvatar agentId={item.clawId} size={24} /> });
   });
   return options;
 }
@@ -211,16 +222,16 @@ function MentionMenu({
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => onPick({ type: "personal-claw", userId: item.hint! })}
-                    className="hidden h-[22px] shrink-0 items-center rounded-[4px] border border-[#dfe2eb] bg-white px-1.5 text-[12px] text-[#292f42] hover:border-[#184ff2] hover:text-[#184ff2] group-hover:inline-flex"
+                    className="inline-flex h-[22px] shrink-0 items-center rounded-[4px] border border-[#dfe2eb] bg-white px-1.5 text-[12px] text-[#646c85] hover:border-[#184ff2] hover:text-[#184ff2]"
                   >
-                    @他的 Claw
+                    @TA 的 Claw
                   </button>
                 ) : null}
               </div>
             ))}
         </div>
       ))}
-      {!filtered.length ? <p className="px-3 py-4 text-center text-[13px] text-[#9ca3b8]">没有匹配的成员或 Claw</p> : null}
+      {!filtered.length ? <p className="px-3 py-4 text-center text-[13px] text-[#9ca3b8]">没有匹配的成员或智能体</p> : null}
     </div>
   );
 }
@@ -232,6 +243,16 @@ function GroupComposer({ group }: { group: ChatGroup }) {
   const [menu, setMenu] = useState<{ start: number; query: string } | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
   const options = useMemo(() => buildMentionOptions(group), [group]);
+
+  useEffect(() => {
+    const onQuote = (event: Event) => {
+      const name = (event as CustomEvent<string>).detail;
+      setText((current) => `${current}${current && !/\s$/.test(current) ? " " : ""}「${name}」`);
+      window.requestAnimationFrame(() => ref.current?.focus());
+    };
+    window.addEventListener(QUOTE_EVENT, onQuote);
+    return () => window.removeEventListener(QUOTE_EVENT, onQuote);
+  }, []);
 
   const updateMenu = (value: string, caret: number) => {
     const before = value.slice(0, caret);
@@ -304,14 +325,14 @@ function GroupComposer({ group }: { group: ChatGroup }) {
           }
         }}
         onBlur={() => window.setTimeout(() => setMenu(null), 120)}
-        placeholder="输入消息，@ 成员或 Claw 让它干活"
+        placeholder="输入消息，@ 成员、Claw 或多智能体让它干活"
         className="block w-full resize-none bg-transparent px-4 pt-3 text-[14px] leading-[22px] text-[#292f42] outline-none placeholder:text-[#9ca3b8]"
       />
       <div className="flex items-center gap-2 px-3 pb-3 pt-1">
-        <button type="button" onClick={() => toast.message("原型：上传的文件会放进群工作空间")} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#dfe2eb] text-[#292f42] hover:bg-[#f5f7fc]" aria-label="上传文件" title="上传文件">
+        <button type="button" onClick={() => toast.message("原型：上传的文件会放进群资料库")} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#dfe2eb] text-[#292f42] hover:bg-[#f5f7fc]" aria-label="上传文件" title="上传文件">
           <Plus className="h-4 w-4" />
         </button>
-        <button type="button" onClick={openMenuByButton} className="flex h-8 items-center gap-1 rounded-full border border-[#dfe2eb] px-3 text-[13px] text-[#292f42] hover:bg-[#f5f7fc]" aria-label="@ 成员或 Claw">
+        <button type="button" onClick={openMenuByButton} className="flex h-8 items-center gap-1 rounded-full border border-[#dfe2eb] px-3 text-[13px] text-[#292f42] hover:bg-[#f5f7fc]" aria-label="@ 成员或智能体">
           <AtSign className="h-3.5 w-3.5" />
           提及
         </button>
@@ -402,7 +423,7 @@ function AddMembersBody({ group, onDone }: { group: ChatGroup; onDone: () => voi
           lockedIds={group.people.map((item) => item.userId)}
           description="群里的所有成员都可以拉人；新成员的个人 Claw 会随本人一起进群"
         />
-        <PublishedClawPicker selected={claws} onChange={setClaws} lockedIds={group.claws.map((item) => item.clawId)} />
+        <PublishedAgentPicker selected={claws} onChange={setClaws} lockedIds={group.claws.map((item) => item.clawId)} />
       </div>
       <DialogFooter className="border-t border-[#ebeef5] px-6 py-3 sm:justify-end">
         <button type="button" onClick={onDone} className="h-8 rounded-[8px] border border-[#dfe2eb] px-4 text-[14px] text-[#292f42] hover:bg-[#f5f7fc]">取消</button>
@@ -427,7 +448,7 @@ function AddMembersBody({ group, onDone }: { group: ChatGroup; onDone: () => voi
   );
 }
 
-function InlineEdit({ value, maxLength, onSave, onCancel }: { value: string; maxLength: number; onSave: (value: string) => void; onCancel: () => void }) {
+function InlineEdit({ value, maxLength, onSave, onCancel, selectBaseName }: { value: string; maxLength: number; onSave: (value: string) => void; onCancel: () => void; selectBaseName?: boolean }) {
   const [draft, setDraft] = useState(value);
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1">
@@ -435,6 +456,11 @@ function InlineEdit({ value, maxLength, onSave, onCancel }: { value: string; max
         autoFocus
         value={draft}
         maxLength={maxLength}
+        onFocus={(event) => {
+          if (!selectBaseName) return;
+          const dot = event.currentTarget.value.lastIndexOf(".");
+          event.currentTarget.setSelectionRange(0, dot > 0 ? dot : event.currentTarget.value.length);
+        }}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") onSave(draft.trim());
@@ -462,16 +488,17 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
   const people = [...group.people]
     .sort((a, b) => (a.userId === group.ownerId ? -1 : b.userId === group.ownerId ? 1 : a.userId === CURRENT_USER_ID ? -1 : b.userId === CURRENT_USER_ID ? 1 : 0))
     .filter((item) => !q || userName(item.userId).toLowerCase().includes(q));
-  const claws = group.claws.filter((item) => !q || clawName(item.clawId).toLowerCase().includes(q));
+  const claws = group.claws.filter((item) => !q || agentName(item.clawId).toLowerCase().includes(q));
 
   return (
-    <aside className="flex h-full w-[400px] shrink-0 flex-col border-l border-[#ebeef5] bg-white">
+    <aside className="flex h-full w-[400px] shrink-0 flex-col border-l border-[#ebeef5] bg-white max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:w-full max-md:max-w-full">
       <div className="bg-[linear-gradient(200deg,rgba(166,192,254,0.35)_0%,rgba(255,255,255,0)_55%)] px-6 pb-5 pt-4">
         <div className="flex items-center justify-between">
           <h2 className="text-[18px] font-semibold text-[#0f131f]">群聊详情</h2>
           <button type="button" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#292f42] hover:bg-[rgba(15,19,31,0.05)]" aria-label="关闭群聊详情"><X className="h-4 w-4" /></button>
         </div>
         <div className="mt-3 flex flex-col items-center">
+          {!isOwner ? <GroupAvatar name={group.name} color={group.avatarColor} size={64} /> : (
           <Popover>
             <PopoverTrigger asChild>
               <button type="button" className="rounded-full ring-offset-2 hover:ring-2 hover:ring-[#c3c7d4]" title="更换群头像" aria-label="更换群头像">
@@ -489,6 +516,7 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
               </div>
             </PopoverContent>
           </Popover>
+          )}
           <div className="mt-3 flex w-full items-center justify-center gap-1">
             {editingName ? (
               <InlineEdit
@@ -542,7 +570,6 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
                   {me ? <Tag tone="blue">我</Tag> : null}
                   {item.userId === group.ownerId ? <Tag>群主</Tag> : null}
                 </div>
-                <div className="mt-0.5 truncate text-[12px] text-[#9ca3b8]">{user?.hasClaw ? "个人 Claw 随行" : "未开通 Claw"}</div>
               </div>
               {editingDuty === item.userId ? (
                 <InlineEdit
@@ -572,16 +599,17 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
           );
         })}
 
-        {claws.length ? <div className="pb-1 pt-4 text-[12px] text-[#9ca3b8]">已发布 Claw</div> : null}
+        {claws.length ? <div className="pb-1 pt-4 text-[12px] text-[#9ca3b8]">已发布智能体</div> : null}
         {claws.map((item) => (
           <div key={item.clawId} className="group flex min-h-[64px] items-center gap-3 border-b border-[#ebeef5] py-3">
-            <PublishedClawAvatar size={32} />
+            <PublishedAgentAvatar agentId={item.clawId} size={32} />
             <div className="min-w-0 w-[150px] shrink-0">
               <div className="flex items-center gap-1.5">
-                <span className="truncate text-[14px] text-[#292f42]">{clawName(item.clawId)}</span>
-                <Tag>已发布</Tag>
+                <span className="truncate text-[14px] text-[#292f42]">{agentName(item.clawId)}</span>
+                <AgentKindTag agentId={item.clawId} />
               </div>
-              <div className="mt-0.5 truncate text-[12px] text-[#9ca3b8]">{PUBLISHED_CLAWS.find((claw) => claw.id === item.clawId)?.org}</div>
+              <div className="mt-0.5 truncate text-[12px] text-[#9ca3b8]">已发布{agentKindLabel(item.clawId)}</div>
+              <div className="mt-0.5 text-[11px] leading-4 text-[#646c85]">只使用群资料库</div>
             </div>
             {editingDuty === item.clawId ? (
               <InlineEdit
@@ -599,7 +627,7 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
                 {isOwner ? (
                   <span className="hidden shrink-0 items-center gap-1 group-hover:flex">
                     <button type="button" onClick={() => setEditingDuty(item.clawId)} className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[#646c85] hover:bg-[rgba(15,19,31,0.05)]" aria-label="编辑群分工"><Pencil className="h-3.5 w-3.5" /></button>
-                    <button type="button" onClick={() => setConfirm({ title: "移出群聊", description: `把 ${clawName(item.clawId)} 移出群聊？它已经放进群里的产物保留。`, confirmText: "移出", danger: true, run: () => store.removeClaw(group.id, item.clawId) })} className="h-6 rounded-[4px] px-1.5 text-[12px] text-[#e52e2d] hover:bg-[#fdecec]">移出</button>
+                    <button type="button" onClick={() => setConfirm({ title: "移出群聊", description: `把 ${agentName(item.clawId)} 移出群聊？它已经放进群里的产物保留。`, confirmText: "移出", danger: true, run: () => store.removeClaw(group.id, item.clawId) })} className="h-6 rounded-[4px] px-1.5 text-[12px] text-[#e52e2d] hover:bg-[#fdecec]">移出</button>
                   </span>
                 ) : null}
               </div>
@@ -626,7 +654,7 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
         {isOwner ? (
           <button
             type="button"
-            onClick={() => setConfirm({ title: "解散群聊", description: "解散后群消息和群工作空间一并删除（软删除，可找回）。", confirmText: "解散", danger: true, run: () => { store.dissolveGroup(group.id); router.push("/claw-client"); } })}
+            onClick={() => setConfirm({ title: "解散群聊", description: "解散后群消息和群资料库一并删除（软删除，可找回）。", confirmText: "解散", danger: true, run: () => { store.dissolveGroup(group.id); router.push("/claw-client"); } })}
             className="h-8 rounded-[8px] border border-[#f5c2c2] px-3 text-[14px] text-[#e52e2d] hover:bg-[#fdecec]"
           >
             解散群聊
@@ -648,39 +676,169 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
   );
 }
 
-/* ---------- 右侧：群工作空间 ---------- */
+/* ---------- 右侧：群资料库 ---------- */
+
+/** 引用文件：通知输入框插入文件名。 */
+const QUOTE_EVENT = "group-chat:quote-file";
+
+function FileRow({ group, file }: { group: ChatGroup; file: GroupFile }) {
+  const { renameFile, removeFile } = useGroupChats();
+  const [renaming, setRenaming] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  if (renaming) {
+    return (
+      <div className="flex h-8 items-center gap-1 pl-[42px] pr-1">
+        <InlineEdit
+          value={file.name}
+          maxLength={60}
+          selectBaseName
+          onCancel={() => setRenaming(false)}
+          onSave={(value) => {
+            if (value && value !== file.name) renameFile(group.id, file.id, value);
+            setRenaming(false);
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <Tooltip delayDuration={400} open={menuOpen || confirmDelete ? false : undefined}>
+      <TooltipTrigger asChild>
+        <div
+          className={cn(
+            "group/file flex h-8 items-center gap-2 rounded-[6px] pl-[42px] pr-1 text-[14px] text-[#292f42] transition-colors hover:bg-[#f0f4ff] hover:text-[#184ff2]",
+            menuOpen && "bg-[#f0f4ff] text-[#184ff2]",
+          )}
+        >
+          <FileText className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+          <span className="min-w-0 flex-1 truncate">{file.name}</span>
+          <span className={cn("shrink-0 items-center gap-0.5 group-hover/file:flex max-md:flex", menuOpen ? "flex" : "hidden")}>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent(QUOTE_EVENT, { detail: file.name }))}
+              className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[#292f42] hover:bg-[rgba(15,19,31,0.06)]"
+              aria-label={`引用 ${file.name}`}
+              title="引用到输入框"
+            >
+              <Quote className="h-3.5 w-3.5" />
+            </button>
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="flex h-6 w-6 items-center justify-center rounded-[4px] text-[#292f42] hover:bg-[rgba(15,19,31,0.06)]" aria-label={`更多操作 ${file.name}`}>
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[160px] rounded-[8px] p-1" onCloseAutoFocus={(event) => event.preventDefault()}>
+                <DropdownMenuItem onSelect={() => toast.success(`已开始下载「${file.name}」（原型演示）`)}>下载</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => toast.success(`已存一份「${file.name}」到你的个人资料库（原型演示）`)}>存到我的资料库</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setRenaming(true)}>重命名</DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setConfirmDelete(true)}
+                  className="text-[#e52e2d] focus:text-[#e52e2d]"
+                >
+                  删除
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent side="left" className="text-[12px]">更新于 {formatTime(file.at)}</TooltipContent>
+      <ConfirmDialog
+        open={confirmDelete}
+        title="删除文件"
+        description={`从群资料库删除「${file.name}」？删除后群里所有人和 Agent 都看不到这个文件。`}
+        confirmText="删除"
+        danger
+        onConfirm={() => {
+          removeFile(group.id, file.id);
+          toast.success(`已删除「${file.name}」`);
+        }}
+        onOpenChange={setConfirmDelete}
+      />
+    </Tooltip>
+  );
+}
+
+function FolderNode({ group, label, files, defaultOpen }: { group: ChatGroup; label: string; files: GroupFile[]; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(Boolean(defaultOpen));
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex h-8 w-full items-center gap-2 rounded-[6px] pl-2 pr-1 text-left text-[14px] text-[#292f42] hover:bg-[#f5f7fc]"
+      >
+        <ChevronRight className={cn("h-3.5 w-3.5 shrink-0 text-[#646c85] transition-transform", open && "rotate-90")} />
+        {open ? <FolderOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} /> : <Folder className="h-4 w-4 shrink-0" strokeWidth={1.75} />}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="shrink-0 pr-1 text-[#646c85]">{files.length}</span>
+      </button>
+      {open ? files.map((file) => <FileRow key={file.id} group={group} file={file} />) : null}
+    </div>
+  );
+}
 
 function GroupWorkspacePanel({ group, onClose }: { group: ChatGroup; onClose: () => void }) {
-  const files = group.files ?? [];
+  const { addFile } = useGroupChats();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const all = [...(group.files ?? [])].sort((a, b) => b.at - a.at);
+  const files = q ? all.filter((file) => file.name.toLowerCase().includes(q)) : all;
+  // 成员上传的、从个人资料库拷进来的都算“上传文件”；Agent 产出的算“产物文件”。
+  const uploads = files.filter((file) => file.source !== "agent");
+  const outputs = files.filter((file) => file.source === "agent");
+  const iconButton = "flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#dfe2eb] text-[#292f42] hover:border-[#184ff2] hover:text-[#184ff2]";
+
   return (
-    <aside className="flex h-full w-[400px] shrink-0 flex-col border-l border-[#ebeef5] bg-white">
-      <div className="flex h-[52px] shrink-0 items-center justify-between px-5">
-        <h2 className="text-[16px] font-semibold text-[#0f131f]">群工作空间</h2>
-        <button type="button" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#292f42] hover:bg-[rgba(15,19,31,0.05)]" aria-label="关闭群工作空间"><X className="h-4 w-4" /></button>
+    <aside className="flex h-full w-[400px] shrink-0 flex-col border-l border-[#ebeef5] bg-white max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:w-full max-md:max-w-full">
+      <div className="flex h-[56px] shrink-0 items-center justify-between px-5">
+        <h2 className="text-[18px] font-semibold text-[#0f131f]">群资料库</h2>
+        <button type="button" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#292f42] hover:bg-[rgba(15,19,31,0.05)]" aria-label="关闭群资料库"><X className="h-4 w-4" /></button>
       </div>
-      <div className="flex gap-2 px-5">
-        <button type="button" onClick={() => toast.message("原型：上传的文件进入群工作空间，来源记为「上传」")} className="flex h-8 items-center gap-1.5 rounded-[8px] border border-[#dfe2eb] px-3 text-[13px] text-[#292f42] hover:bg-[#f5f7fc]"><Upload className="h-3.5 w-3.5" />上传文件</button>
-        <button type="button" onClick={() => toast.message("原型：从你的个人工作空间复制一份快照进群，只有你本人能操作")} className="flex h-8 items-center gap-1.5 rounded-[8px] border border-[#dfe2eb] px-3 text-[13px] text-[#292f42] hover:bg-[#f5f7fc]"><FolderOpen className="h-3.5 w-3.5" />从我的工作空间添加</button>
+      <div className="flex items-center gap-2 px-5">
+        <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-[#cbd5e1] px-3 focus-within:border-[#184ff2]">
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索文件名称" className="min-w-0 flex-1 bg-transparent text-[14px] text-[#292f42] outline-none placeholder:text-[#9ca3b8]" />
+          <Search className="h-3.5 w-3.5 shrink-0 text-[#292f42]" />
+        </div>
+        <button type="button" onClick={() => toast.success("已刷新")} className={iconButton} aria-label="刷新" title="刷新"><RefreshCw className="h-3.5 w-3.5" /></button>
+        <button
+          type="button"
+          onClick={() => {
+            const now = new Date();
+            addFile(group.id, { name: `会议纪要-${now.getMonth() + 1}月${now.getDate()}日.docx`, source: "upload", by: userName(CURRENT_USER_ID) });
+            toast.success("已上传到群资料库（原型演示）");
+          }}
+          className={iconButton}
+          aria-label="上传文件"
+          title="上传文件"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
-        {files.length ? (
-          files.map((file) => (
-            <div key={file.id} className="flex items-center gap-3 rounded-[8px] px-2 py-2.5 hover:bg-[#f5f7fc]">
-              <FileSpreadsheet className="h-5 w-5 shrink-0 text-[#0cbf92]" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[14px] text-[#292f42]">{file.name}</div>
-                <div className="text-[12px] text-[#9ca3b8]">{file.source === "agent" ? "Agent 产出" : file.source === "personal" ? "个人工作空间快照" : "上传"} · {file.by} · {formatTime(file.at)}</div>
-              </div>
+      <TooltipProvider>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+          {all.length ? (
+            files.length ? (
+              <>
+                <FolderNode key={`u-${q}`} group={group} label="上传文件" files={uploads} defaultOpen />
+                <FolderNode key={`o-${q}`} group={group} label="产物文件" files={outputs} defaultOpen />
+              </>
+            ) : (
+              <p className="py-8 text-center text-[13px] text-[#9ca3b8]">没有匹配的文件</p>
+            )
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <FolderOpen className="h-8 w-8 text-[#c3c7d4]" />
+              <p className="mt-3 text-[14px] text-[#646c85]">群资料库还是空的</p>
             </div>
-          ))
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center text-center">
-            <FolderOpen className="h-8 w-8 text-[#c3c7d4]" />
-            <p className="mt-3 text-[14px] text-[#646c85]">群工作空间还是空的</p>
-            <p className="mt-1 max-w-[260px] text-[12px] leading-5 text-[#9ca3b8]">群里上传的文件和 Agent 的产物都会放在这里，群里所有人和所有 Claw 都能读写。</p>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      </TooltipProvider>
     </aside>
   );
 }
@@ -708,7 +866,7 @@ export function GroupChatPage({ groupId }: { groupId: string | null }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 bg-white">
+    <div className="relative flex h-full min-h-0 bg-white">
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-[52px] shrink-0 items-center gap-3 px-4">
           <h1 className="min-w-0 truncate text-[14px] font-semibold text-[#292f42]">{group.name}</h1>
@@ -730,13 +888,13 @@ export function GroupChatPage({ groupId }: { groupId: string | null }) {
         </div>
       </div>
 
-      {panel === "detail" ? <GroupDetailPanel group={group} onClose={() => setPanel(null)} /> : null}
-      {panel === "workspace" ? <GroupWorkspacePanel group={group} onClose={() => setPanel(null)} /> : null}
-
       <div className="flex w-12 shrink-0 flex-col items-center gap-2 border-l border-[#ebeef5] py-3">
-        <button type="button" onClick={() => setPanel(panel === "workspace" ? null : "workspace")} className={cn("flex h-8 w-8 items-center justify-center rounded-[8px] text-[#292f42] hover:bg-[rgba(15,19,31,0.05)]", panel === "workspace" && "bg-[rgba(15,19,31,0.06)]")} aria-label="群工作空间" title="群工作空间"><FolderOpen className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setPanel(panel === "workspace" ? null : "workspace")} className={cn("flex h-8 w-8 items-center justify-center rounded-[8px] text-[#292f42] hover:bg-[rgba(15,19,31,0.05)]", panel === "workspace" && "bg-[rgba(15,19,31,0.06)]")} aria-label="群资料库" title="群资料库"><FolderOpen className="h-4 w-4" /></button>
         <button type="button" onClick={() => setPanel(panel === "detail" ? null : "detail")} className={cn("flex h-8 w-8 items-center justify-center rounded-[8px] text-[#292f42] hover:bg-[rgba(15,19,31,0.05)]", panel === "detail" && "bg-[rgba(15,19,31,0.06)]")} aria-label="群聊详情" title="群聊详情"><Users className="h-4 w-4" /></button>
       </div>
+
+      {panel === "detail" ? <GroupDetailPanel group={group} onClose={() => setPanel(null)} /> : null}
+      {panel === "workspace" ? <GroupWorkspacePanel group={group} onClose={() => setPanel(null)} /> : null}
     </div>
   );
 }
