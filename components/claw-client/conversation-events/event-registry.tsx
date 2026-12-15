@@ -3,6 +3,7 @@
 import type { ComponentType, ReactNode } from "react";
 import {
   Activity,
+  AppWindow,
   Atom,
   BookOpen,
   BookText,
@@ -241,8 +242,8 @@ export const EVENT_META: Record<ConversationEventCategory, EventMetaEntry> = {
     unitFormatter: (n) => `查看 ${n} 个网页`,
   },
   browser: {
-    label: "网页操作",
-    icon: Globe,
+    label: "浏览器操作",
+    icon: AppWindow,
     unitFormatter: (n) => `网页操作 ${n} 次`,
   },
   deliver: {

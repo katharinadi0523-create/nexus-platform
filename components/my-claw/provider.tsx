@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import {
   INITIAL_AUTOMATION_TASKS,
   CLAW_CLIENT_PROCESS_DEMO_SESSIONS,
+  CLAW_CLIENT_BROWSER_DEMO_SESSIONS,
   CLAW_CLIENT_QUEUE_DEMO_SESSION,
   MY_CLAW_SESSIONS,
   RESEARCH_CLAW_ID,
@@ -84,7 +85,8 @@ export function MyClawProvider({
       ...(navigationBasePath === "/claw-client"
         ? [
             // 基础形态仅保留按最新规范升级的历史会话，覆盖全部会话事件与会话状态。
-            ...CLAW_CLIENT_PROCESS_DEMO_SESSIONS,
+            ...CLAW_CLIENT_BROWSER_DEMO_SESSIONS,
+          ...CLAW_CLIENT_PROCESS_DEMO_SESSIONS,
             CLAW_CLIENT_QUEUE_DEMO_SESSION,
           ]
         : MY_CLAW_SESSIONS),

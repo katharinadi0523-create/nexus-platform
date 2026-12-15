@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import type { BrowserActivityEvent, BrowserOpenRequest } from "./live-browser-surface";
 import { PanelRightOpen } from "lucide-react";
 import {
   PersonalChatContext,
@@ -79,6 +80,17 @@ export interface PersonalConversationShellProps {
   leadAgentName?: string;
   leadAgentStatus?: string;
   historicalMaterials?: PersonalChatAttachment[];
+  browserPanel?: {
+    open: boolean;
+    view: PersonalPanelView;
+    width: number;
+    openRequest?: BrowserOpenRequest;
+    onOpenChange: (open: boolean) => void;
+    onViewChange: (view: PersonalPanelView) => void;
+    onWidthChange: (width: number) => void;
+    onActivity?: (event: BrowserActivityEvent) => void;
+    readAfterOpen?: boolean;
+  };
 }
 
 /**
@@ -100,10 +112,17 @@ export function PersonalConversationShell({
   leadAgentName,
   leadAgentStatus,
   historicalMaterials = [],
+  browserPanel,
 }: PersonalConversationShellProps) {
-  const [panelOpen, setPanelOpen] = useState(defaultOpen);
-  const [panelView, setPanelView] = useState<PersonalPanelView>(initialView);
-  const [panelWidth, setPanelWidth] = useState(460);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const [internalView, setInternalView] = useState<PersonalPanelView>(initialView);
+  const [internalWidth, setInternalWidth] = useState(460);
+  const panelOpen = browserPanel?.open ?? internalOpen;
+  const panelView = browserPanel?.view ?? internalView;
+  const panelWidth = browserPanel?.width ?? internalWidth;
+  const setPanelOpen = browserPanel?.onOpenChange ?? setInternalOpen;
+  const setPanelView = browserPanel?.onViewChange ?? setInternalView;
+  const setPanelWidth = browserPanel?.onWidthChange ?? setInternalWidth;
   const [attachments, setAttachments] = useState<PersonalChatAttachment[]>([]);
   const [incomingDraft, setIncomingDraft] = useState(seedDraft);
   const [agentDetailRequest, setAgentDetailRequest] = useState<{ taskId: string; requestId: number } | null>(null);
@@ -213,6 +232,9 @@ export function PersonalConversationShell({
           leadAgentStatus={leadAgentStatus}
           conversationTitle={title}
           historicalMaterials={historicalMaterials}
+          browserOpenRequest={browserPanel?.openRequest}
+          onBrowserActivity={browserPanel?.onActivity}
+          recordBrowserPageRead={browserPanel?.readAfterOpen}
         />
       </div>
     </PersonalChatContext.Provider>

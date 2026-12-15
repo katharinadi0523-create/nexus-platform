@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   FileText,
+  Globe2,
   LoaderCircle,
   LocateFixed,
   Maximize2,
@@ -56,6 +57,7 @@ import {
   AttachmentFileBadge,
   UserMessageEvent,
 } from "@/components/claw-client/conversation-events";
+import { LiveBrowserSurface, type BrowserActivityEvent, type BrowserOpenRequest } from "./live-browser-surface";
 import { ExecutionTurn } from "@/components/claw-client/execution-process/execution-turn";
 import type { RawItem, TurnState } from "@/components/claw-client/execution-process/model";
 import {
@@ -74,7 +76,7 @@ import { entryName } from "@/components/skillhub-v2/skill-file-ops";
 import { SkillFilesTab, type SkillFilesTabHandle } from "@/components/skillhub-v2/skill-files-tab";
 import { skillFileBaseName } from "@/components/workspace-1/workspaceFileQuote";
 
-export type PersonalPanelView = "summary" | "execution" | "collaboration" | "files" | "workspace" | "file";
+export type PersonalPanelView = "summary" | "execution" | "collaboration" | "browser" | "files" | "workspace" | "file";
 
 export type ConversationPanelFile = {
   id: string;
@@ -334,6 +336,9 @@ type PersonalConversationSidePanelProps = {
   leadAgentStatus?: string;
   conversationTitle?: string;
   historicalMaterials?: PersonalChatAttachment[];
+  browserOpenRequest?: BrowserOpenRequest;
+  onBrowserActivity?: (event: BrowserActivityEvent) => void;
+  recordBrowserPageRead?: boolean;
 };
 
 function flattenLegacyFiles(folder: WorkspaceFolderItem, parentPath = ""): WorkspaceFile[] {
@@ -1046,6 +1051,9 @@ export function PersonalConversationSidePanel({
   leadAgentName,
   leadAgentStatus,
   historicalMaterials = [],
+  browserOpenRequest,
+  onBrowserActivity,
+  recordBrowserPageRead = false,
 }: PersonalConversationSidePanelProps) {
   const context = usePersonalChatContext();
   const catalog = useOptionalWorkspaceCatalog();
@@ -1592,6 +1600,18 @@ export function PersonalConversationSidePanel({
             <button
               type="button"
               role="tab"
+              aria-label="浏览器"
+              aria-selected={activePrimaryView === "browser"}
+              title="浏览器"
+              onClick={() => selectPrimaryView("browser")}
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184ff2]",
+                activePrimaryView === "browser" ? "bg-[rgba(15,19,31,0.06)] text-[#0f131f]" : "text-[#4a5169] hover:bg-[rgba(15,19,31,0.04)]",
+              )}
+            ><Globe2 className="h-4 w-4" strokeWidth={1.5} /></button>
+            <button
+              type="button"
+              role="tab"
               aria-label="资料库"
               aria-selected={activePrimaryView === "workspace"}
               title="资料库"
@@ -1754,6 +1774,11 @@ export function PersonalConversationSidePanel({
             </div>
           </div>
 
+          {personalMode ? (
+            <div className={cn("min-h-0 flex-1 flex-col", effectiveView === "browser" ? "flex" : "hidden")}>
+              <LiveBrowserSurface openRequest={browserOpenRequest} onActivity={onBrowserActivity} readAfterOpen={recordBrowserPageRead} />
+            </div>
+          ) : null}
           {/* 协作（子智能体）/ 产物 / 摘要列表视图 */}
           {effectiveView === "summary" || effectiveView === "execution" || effectiveView === "collaboration" || effectiveView === "files" ? (
             <div

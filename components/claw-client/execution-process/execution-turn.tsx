@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { AppWindow, Check, LoaderCircle, X } from "lucide-react";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
 import {
   ArtifactDeliveryEvent,
   AutomationDeliveryCard,
@@ -52,6 +54,9 @@ export interface ExecutionTurnProps {
   onRetry?: () => void;
   onOpenFile?: (file: SidebarFileRequest) => void;
   onOpenSubAgent?: (agentName: string) => void;
+  onOpenBrowser?: (url?: string) => void;
+  browserCardState?: "preview" | "opening" | "open" | "failed" | "hidden";
+  browserTaskStatus?: string;
 }
 
 export function ExecutionTurn({
@@ -66,6 +71,9 @@ export function ExecutionTurn({
   onRetry,
   onOpenFile,
   onOpenSubAgent,
+  onOpenBrowser,
+  browserCardState = "hidden",
+  browserTaskStatus = "任务进行中",
 }: ExecutionTurnProps) {
   const personalChat = usePersonalChatContext();
   const projected = useMemo(() => projectTurn(items, runningId), [items, runningId]);
@@ -139,16 +147,38 @@ export function ExecutionTurn({
                     icon={block.icon}
                     running={block.running}
                     defaultOpen={block.running}
+                    afterHeader={(() => {
+                      const card = block.events.find((event) => event.browserCard)?.browserCard;
+                      return card && browserCardState !== "hidden" ? (
+                        <section className="mb-2 ml-6 w-[calc(100%_-_1.5rem)] max-w-lg overflow-hidden rounded-2xl border border-[#dfe2eb] bg-white shadow-sm" aria-label="浏览器任务卡片">
+                          <header className="flex items-center gap-3 px-4 py-3">
+                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><AppWindow className="h-5 w-5" /></span>
+                            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#0f131f]">使用了浏览器</span><span className="block truncate text-xs text-[#646c85]">打开网页 · {card.url.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</span></span>
+                            {browserTaskStatus === "任务进行中" ? <LoaderCircle className="h-4 w-4 animate-spin text-blue-600" /> : browserTaskStatus === "任务失败" ? <X className="h-4 w-4 text-red-600" /> : <Check className="h-4 w-4 text-emerald-600" />}
+                          </header>
+                          {browserCardState === "open" ? (
+                            <div className="mx-4 flex min-h-28 items-center justify-center gap-2 rounded-xl bg-[#f5f6fa] text-sm text-[#646c85]"><AppWindow className="h-4 w-4" />浏览器已在侧边面板中打开</div>
+                          ) : browserCardState === "preview" ? (
+                            <div className="border-y border-[#ebeef5] bg-[#f5f6fa]"><div className="flex h-52 items-center justify-center p-3">{card.image ? <Image src={card.image} alt={card.title} width={640} height={360} unoptimized className="max-h-full w-full object-contain" /> : <span className="text-xs text-[#646c85]">最近页面预览</span>}</div><div className="truncate px-4 pb-2 text-xs text-[#646c85]">{card.title}</div></div>
+                          ) : <div className="mx-4 flex min-h-24 items-center justify-center rounded-xl bg-[#f5f6fa] text-sm text-[#646c85]">{browserCardState === "opening" ? "正在打开网页" : "网页打开失败"}</div>}
+                          <footer className="px-4 py-3"><button type="button" onClick={() => onOpenBrowser?.(card.url)} className={cn("inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium", browserCardState === "open" ? "bg-[#f5f6fa] text-[#646c85]" : "bg-[#0f131f] text-white")}><AppWindow className="h-4 w-4" />{browserCardState === "open" ? "侧栏中查看" : "打开浏览器"}</button></footer>
+                        </section>
+                      ) : null;
+                    })()}
                   >
                     {block.rows.map((row, rowIdx) =>
                       row.type === "event" ? (
-                        <ConversationEventRenderer
-                          key={row.event.key}
-                          event={row.event}
-                          showConnector={rowIdx < block.rows.length - 1}
-                          onPreview={(file) => openFile({ name: file.file, content: file.content })}
-                          onOpenSubAgent={openSubAgent}
-                        />
+                        <div key={row.event.key}>
+                          <ConversationEventRenderer
+                            event={row.event}
+                            showConnector={rowIdx < block.rows.length - 1}
+                            onPreview={(file) => openFile({ name: file.file, content: file.content })}
+                            onOpenSubAgent={openSubAgent}
+                          />
+                          {row.event.browserCard && !row.event.running && onOpenBrowser ? (
+                            <button type="button" className="ml-7 text-xs text-[#184ff2] hover:underline" onClick={() => onOpenBrowser(row.event.browserCard?.url)}>在侧栏打开</button>
+                          ) : null}
+                        </div>
                       ) : (
                         <ThinkingEvent
                           key={row.key}

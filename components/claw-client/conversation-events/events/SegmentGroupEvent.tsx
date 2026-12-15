@@ -12,6 +12,7 @@ export interface SegmentGroupEventProps {
   running: boolean;
   defaultOpen?: boolean;
   children: ReactNode;
+  afterHeader?: ReactNode;
 }
 
 export function SegmentGroupEvent({
@@ -21,6 +22,7 @@ export function SegmentGroupEvent({
   running,
   defaultOpen = false,
   children,
+  afterHeader,
 }: SegmentGroupEventProps) {
   const [open, setOpen] = useState(defaultOpen);
 
@@ -48,6 +50,7 @@ export function SegmentGroupEvent({
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#9ca3b8]" />
         )}
       </button>
+      {afterHeader}
       {open ? <div className="mt-0.5 space-y-0.5 pl-7">{children}</div> : null}
     </div>
   );
