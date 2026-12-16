@@ -21,8 +21,7 @@ export const CLAW_CLIENT_QUEUE_DEMO_SESSION: MyClawSessionListItem = {
 };
 
 export const CLAW_CLIENT_BROWSER_DEMO_SESSIONS: MyClawSessionListItem[] = [
-  { id: "browser-collaboration-demo", title: "浏览器示例 1：搜索并打开网页", kind: "browser_demo", pinned: true, updatedAt: "2026-12-07T00:00:00.000Z", preview: "展示网页搜索与内置浏览器操作的会话调用层级。" },
-  { id: "browser-authorization-demo", title: "浏览器示例 2：许可与确认", kind: "browser_auth_demo", pinned: true, updatedAt: "2026-12-10T00:00:00.000Z", preview: "展示浏览器访问与操作的许可情形。" },
+  { id: "browser-collaboration-demo", title: "浏览器示例：搜索并打开网页", kind: "browser_demo", pinned: true, updatedAt: "2026-12-07T00:00:00.000Z", preview: "展示网页搜索与内置浏览器操作的会话调用层级。" },
 ];
 
 /**

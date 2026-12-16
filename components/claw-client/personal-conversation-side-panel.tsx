@@ -1199,15 +1199,14 @@ export function PersonalConversationSidePanel({
 
   const activeFile = openFiles.find((file) => file.id === activeFileId) ?? openFiles[0];
 
-  // personalMode 下严格归一化视图：默认“资料库”，没有子智能体不展示协作，没有产物不展示产物。
+  // personalMode 下固定展示四个主入口；无内容时进入对应空状态。
   const effectiveView: PersonalPanelView = useMemo(() => {
     if (!personalMode) return view;
     if (view === "file") {
       if (openFiles.length > 0) return "file";
       return "workspace";
     }
-    if (view === "collaboration") return hasSubAgents ? "collaboration" : "workspace";
-    if (view === "files") return hasArtifacts ? "files" : "workspace";
+    if (view === "collaboration" || view === "files") return view;
     if (view === "summary" || view === "execution") return "workspace";
     return view;
   }, [hasArtifacts, hasSubAgents, openFiles.length, personalMode, view]);
@@ -1489,6 +1488,8 @@ export function PersonalConversationSidePanel({
   const headerTitleText =
     effectiveView === "workspace"
       ? "资料库"
+      : effectiveView === "browser"
+        ? "浏览器"
       : effectiveView === "files"
         ? "产物"
         : effectiveView === "collaboration"
@@ -1545,7 +1546,7 @@ export function PersonalConversationSidePanel({
           </div>
         ) : null}
 
-        {/* Figma 4213:97941 左侧 48px 竖向图标栏（条件显隐：默认仅资料库；召唤子智能体才显示子智能体；产生产物才显示产物+角标） */}
+        {/* Figma 4213:97941 左侧 48px 竖向图标栏：固定展示子智能体、产物、浏览器和资料库入口。 */}
         {personalMode ? (
           <div
             role="tablist"
@@ -1553,8 +1554,7 @@ export function PersonalConversationSidePanel({
             aria-label="会话侧栏内容"
             className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-r border-[#ebeef5] bg-white py-2.5"
           >
-            {hasSubAgents ? (
-              <button
+            <button
                 type="button"
                 role="tab"
                 aria-label="子智能体"
@@ -1572,11 +1572,9 @@ export function PersonalConversationSidePanel({
                 {hasRunningSubAgent ? (
                   <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#184ff2]" aria-hidden="true" />
                 ) : null}
-              </button>
-            ) : null}
+            </button>
 
-            {hasArtifacts ? (
-              <button
+            <button
                 type="button"
                 role="tab"
                 aria-label={`产物 (${availableOutputs.length})`}
@@ -1591,11 +1589,12 @@ export function PersonalConversationSidePanel({
                 )}
               >
                 <FileText className="h-4 w-4" strokeWidth={1.5} />
-                <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#184ff2] px-1 text-[10px] font-medium leading-none text-white">
-                  {availableOutputs.length}
-                </span>
-              </button>
-            ) : null}
+                {availableOutputs.length > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#184ff2] px-1 text-[10px] font-medium leading-none text-white">
+                    {availableOutputs.length}
+                  </span>
+                ) : null}
+            </button>
 
             <button
               type="button"

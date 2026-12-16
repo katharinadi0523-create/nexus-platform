@@ -10,7 +10,7 @@ export type DemoSession = { context: BrowserContext; page: Page; tabs: Map<strin
 type DemoRuntime = { browser?: Promise<Browser>; sessions: Map<string, DemoSession> };
 
 const runtime: DemoRuntime = (globalThis as typeof globalThis & { __clawBrowserDemo?: DemoRuntime }).__clawBrowserDemo ??= { sessions: new Map<string, DemoSession>() };
-export const BROWSER_DEMO_VIEWPORT = { width: 560, height: 820 };
+export const BROWSER_DEMO_VIEWPORT = { width: 1280, height: 720 };
 const IDLE_MS = 20 * 60 * 1000;
 
 function isPrivateIp(address: string) {
