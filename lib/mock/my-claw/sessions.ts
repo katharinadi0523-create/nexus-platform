@@ -20,11 +20,16 @@ export const CLAW_CLIENT_QUEUE_DEMO_SESSION: MyClawSessionListItem = {
   preview: "体验排队、引导、暂停恢复和队列管理。",
 };
 
+export const CLAW_CLIENT_BROWSER_DEMO_SESSIONS: MyClawSessionListItem[] = [
+  { id: "browser-collaboration-demo", title: "浏览器示例：搜索并打开网页", kind: "browser_demo", pinned: true, updatedAt: "2026-12-07T00:00:00.000Z", preview: "展示网页搜索与内置浏览器操作的会话调用层级。" },
+];
+
 /**
  * Session list seeds ported from 会话交互 `data.js` → `recentTasks`,
  * plus a research multi-agent session for the scientific flow.
  */
 export const MY_CLAW_SESSIONS: MyClawSessionListItem[] = [
+  ...CLAW_CLIENT_BROWSER_DEMO_SESSIONS,
   {
     id: "task-001",
     title: "上海出差报销",

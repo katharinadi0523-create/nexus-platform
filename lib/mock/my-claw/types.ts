@@ -14,6 +14,8 @@ export type MyClawSessionKind =
   | "research_multi_agent"
   | "clarify_demo"
   | "queue_demo"
+  | "browser_demo"
+  | "browser_auth_demo"
   | "process_demo"
   | "ontology_demo"
   | "blank";

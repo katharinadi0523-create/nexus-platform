@@ -13,6 +13,7 @@ import {
 import { PersonalConversationShell } from "@/components/claw-client/personal-conversation-shell";
 import { UserMessageEvent } from "@/components/claw-client/conversation-events";
 import { type PersonalPanelView } from "@/components/claw-client/personal-conversation-side-panel";
+import { BrowserDemoSessionPanel } from "@/components/claw-client/browser-demo-session-panel";
 import { ProcessDemoSessionPanel } from "@/components/claw-client/execution-process/process-demo-session-panel";
 import { QueueDemoSessionPanel } from "@/components/claw-client/queue-demo-session-panel";
 import { ClarifyDemoSessionPanel } from "@/components/claw-client/clarify/clarify-demo-session-panel";
@@ -433,6 +434,9 @@ export function ChatWorkspace({ sessionId, messageId, personalMode = false, mode
           />
         </PersonalConversationShell>
       );
+    }
+    if (session.kind === "browser_demo" || session.kind === "browser_auth_demo") {
+      return <BrowserDemoSessionPanel key={session.id} session={session} />;
     }
     if (session.kind === "process_demo") {
       return <ProcessDemoSessionPanel key={session.id} session={session} />;

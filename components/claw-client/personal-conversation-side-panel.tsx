@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   FileText,
+  Globe2,
   LoaderCircle,
   LocateFixed,
   Maximize2,
@@ -56,6 +57,7 @@ import {
   AttachmentFileBadge,
   UserMessageEvent,
 } from "@/components/claw-client/conversation-events";
+import { LiveBrowserSurface, type BrowserActivityEvent, type BrowserOpenRequest } from "./live-browser-surface";
 import { ExecutionTurn } from "@/components/claw-client/execution-process/execution-turn";
 import type { RawItem, TurnState } from "@/components/claw-client/execution-process/model";
 import {
@@ -74,7 +76,7 @@ import { entryName } from "@/components/skillhub-v2/skill-file-ops";
 import { SkillFilesTab, type SkillFilesTabHandle } from "@/components/skillhub-v2/skill-files-tab";
 import { skillFileBaseName } from "@/components/workspace-1/workspaceFileQuote";
 
-export type PersonalPanelView = "summary" | "execution" | "collaboration" | "files" | "workspace" | "file";
+export type PersonalPanelView = "summary" | "execution" | "collaboration" | "browser" | "files" | "workspace" | "file";
 
 export type ConversationPanelFile = {
   id: string;
@@ -334,6 +336,9 @@ type PersonalConversationSidePanelProps = {
   leadAgentStatus?: string;
   conversationTitle?: string;
   historicalMaterials?: PersonalChatAttachment[];
+  browserOpenRequest?: BrowserOpenRequest;
+  onBrowserActivity?: (event: BrowserActivityEvent) => void;
+  recordBrowserPageRead?: boolean;
 };
 
 function flattenLegacyFiles(folder: WorkspaceFolderItem, parentPath = ""): WorkspaceFile[] {
@@ -1046,6 +1051,9 @@ export function PersonalConversationSidePanel({
   leadAgentName,
   leadAgentStatus,
   historicalMaterials = [],
+  browserOpenRequest,
+  onBrowserActivity,
+  recordBrowserPageRead = false,
 }: PersonalConversationSidePanelProps) {
   const context = usePersonalChatContext();
   const catalog = useOptionalWorkspaceCatalog();
@@ -1191,15 +1199,14 @@ export function PersonalConversationSidePanel({
 
   const activeFile = openFiles.find((file) => file.id === activeFileId) ?? openFiles[0];
 
-  // personalMode 下严格归一化视图：默认“资料库”，没有子智能体不展示协作，没有产物不展示产物。
+  // personalMode 下固定展示四个主入口；无内容时进入对应空状态。
   const effectiveView: PersonalPanelView = useMemo(() => {
     if (!personalMode) return view;
     if (view === "file") {
       if (openFiles.length > 0) return "file";
       return "workspace";
     }
-    if (view === "collaboration") return hasSubAgents ? "collaboration" : "workspace";
-    if (view === "files") return hasArtifacts ? "files" : "workspace";
+    if (view === "collaboration" || view === "files") return view;
     if (view === "summary" || view === "execution") return "workspace";
     return view;
   }, [hasArtifacts, hasSubAgents, openFiles.length, personalMode, view]);
@@ -1481,6 +1488,8 @@ export function PersonalConversationSidePanel({
   const headerTitleText =
     effectiveView === "workspace"
       ? "资料库"
+      : effectiveView === "browser"
+        ? "浏览器"
       : effectiveView === "files"
         ? "产物"
         : effectiveView === "collaboration"
@@ -1537,7 +1546,7 @@ export function PersonalConversationSidePanel({
           </div>
         ) : null}
 
-        {/* Figma 4213:97941 左侧 48px 竖向图标栏（条件显隐：默认仅资料库；召唤子智能体才显示子智能体；产生产物才显示产物+角标） */}
+        {/* Figma 4213:97941 左侧 48px 竖向图标栏：固定展示子智能体、产物、浏览器和资料库入口。 */}
         {personalMode ? (
           <div
             role="tablist"
@@ -1545,8 +1554,7 @@ export function PersonalConversationSidePanel({
             aria-label="会话侧栏内容"
             className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-r border-[#ebeef5] bg-white py-2.5"
           >
-            {hasSubAgents ? (
-              <button
+            <button
                 type="button"
                 role="tab"
                 aria-label="子智能体"
@@ -1564,11 +1572,9 @@ export function PersonalConversationSidePanel({
                 {hasRunningSubAgent ? (
                   <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#184ff2]" aria-hidden="true" />
                 ) : null}
-              </button>
-            ) : null}
+            </button>
 
-            {hasArtifacts ? (
-              <button
+            <button
                 type="button"
                 role="tab"
                 aria-label={`产物 (${availableOutputs.length})`}
@@ -1583,12 +1589,25 @@ export function PersonalConversationSidePanel({
                 )}
               >
                 <FileText className="h-4 w-4" strokeWidth={1.5} />
-                <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#184ff2] px-1 text-[10px] font-medium leading-none text-white">
-                  {availableOutputs.length}
-                </span>
-              </button>
-            ) : null}
+                {availableOutputs.length > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#184ff2] px-1 text-[10px] font-medium leading-none text-white">
+                    {availableOutputs.length}
+                  </span>
+                ) : null}
+            </button>
 
+            <button
+              type="button"
+              role="tab"
+              aria-label="浏览器"
+              aria-selected={activePrimaryView === "browser"}
+              title="浏览器"
+              onClick={() => selectPrimaryView("browser")}
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184ff2]",
+                activePrimaryView === "browser" ? "bg-[rgba(15,19,31,0.06)] text-[#0f131f]" : "text-[#4a5169] hover:bg-[rgba(15,19,31,0.04)]",
+              )}
+            ><Globe2 className="h-4 w-4" strokeWidth={1.5} /></button>
             <button
               type="button"
               role="tab"
@@ -1754,6 +1773,11 @@ export function PersonalConversationSidePanel({
             </div>
           </div>
 
+          {personalMode ? (
+            <div className={cn("min-h-0 flex-1 flex-col", effectiveView === "browser" ? "flex" : "hidden")}>
+              <LiveBrowserSurface openRequest={browserOpenRequest} onActivity={onBrowserActivity} readAfterOpen={recordBrowserPageRead} />
+            </div>
+          ) : null}
           {/* 协作（子智能体）/ 产物 / 摘要列表视图 */}
           {effectiveView === "summary" || effectiveView === "execution" || effectiveView === "collaboration" || effectiveView === "files" ? (
             <div

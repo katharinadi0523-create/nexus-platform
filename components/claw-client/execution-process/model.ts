@@ -29,6 +29,12 @@ export interface DeliveryCard {
   task?: AutomationTask;
 }
 
+export interface BrowserPageCard {
+  url: string;
+  title: string;
+  image?: string;
+}
+
 export type RawItem =
   | { kind: "thinking"; id: string; seconds: number; text: string; at?: number; note?: string }
   | { kind: "narration"; id: string; text: string; at?: number; note?: string }
@@ -44,6 +50,7 @@ export type RawItem =
       /** 写入类：可预览的文件，写入完成前不可点击。 */
       preview?: { file: string; content: string };
       meta?: ProjectedEventData["meta"];
+      browserCard?: BrowserPageCard;
       at?: number;
       note?: string;
     }
@@ -92,6 +99,7 @@ export interface ProjectedEvent extends ProjectedEventData {
   details: Array<{ tool: string; detail?: EventDetail }>;
   preview?: { file: string; content: string };
   meta?: ProjectedEventData["meta"];
+  browserCard?: BrowserPageCard;
 }
 
 export type ThinkingBlock = { type: "thinking"; key: string; seconds: number; text: string; running: boolean };
@@ -129,6 +137,9 @@ export const THINKING_MIN_SECONDS = 5;
 
 /** Header 只数 Event，段内思考不计入。 */
 function segmentHeader(events: ProjectedEvent[], running: boolean): string {
+  if (events.length > 0 && events.every((event) => event.category === "browser")) {
+    return running ? "正在使用浏览器" : "使用了浏览器";
+  }
   if (running) {
     const last = events[events.length - 1];
     if (!last || !last.running) return "正在思考";
@@ -238,6 +249,7 @@ export function projectTurn(items: RawItem[], runningId: string | null): Project
           details: [{ tool: item.tool, detail: item.detail }],
           preview: item.preview,
           meta: item.meta,
+          browserCard: item.browserCard,
         };
         pushEvent(target, projected);
         target.tailOk = item.ok;
