@@ -1,4 +1,6 @@
 "use client";
+import { DebugConversation } from "@/components/conversation-trace/debug-conversation";
+import { DebugRunScope } from "@/components/conversation-trace/turn-run-footer";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -635,6 +637,9 @@ export function ClawDetailWorkbench({
     [entityLabel]
   );
   const [debugOpen, setDebugOpen] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("debug") === "1") setDebugOpen(true);
+  }, []);
   const [configCollapsed, setConfigCollapsed] = useState(false);
   const [orchestrationTreeCollapsed, setOrchestrationTreeCollapsed] = useState(false);
   const [selectedOrchestrationNodeId, setSelectedOrchestrationNodeId] =
@@ -2028,7 +2033,7 @@ export function ClawDetailWorkbench({
         }}
         className="min-h-0 flex-1 gap-0 overflow-hidden"
       >
-        <div ref={splitContainerRef} className="flex min-h-0 flex-1 overflow-hidden">
+        <div ref={splitContainerRef} data-trace-workspace className="flex min-h-0 flex-1 overflow-hidden">
           <div
             className={cn(
               "flex min-h-0 min-w-0 overflow-hidden",
@@ -3482,18 +3487,14 @@ export function ClawDetailWorkbench({
                   </div>
                 </div>
                 <div className="min-h-0 flex-1 overflow-hidden">
+                  <DebugRunScope>
                   {detail.overview.id === "claw-scientific-research" ||
                   isMultiAgentMode ? (
-                    <ResearchMultiAgentDebugPanel key={`research-debug-${debugPanelKey}`} detail={detail} inspectorMode={debugInspectorMode} />
+                    <ResearchMultiAgentDebugPanel key={`research-debug-${debugPanelKey}`} detail={detail} inspectorMode={debugInspectorMode} conversation={<DebugConversation key={`conversation-${debugPanelKey}`} multiAgent={isMultiAgentMode} detail={detail} fresh={debugFreshSession} />} />
                   ) : (
-                    <ClawInteractiveChatPanel
-                      key={`debug-${debugPanelKey}`}
-                      detail={detail}
-                      session={debugFreshSession ? undefined : currentSession}
-                      run={debugFreshSession ? undefined : matchedConversationRun}
-                      inspectorMode={debugInspectorMode}
-                    />
+                    <ClawInteractiveChatPanel key={`debug-${debugPanelKey}`} detail={detail} session={debugFreshSession ? undefined : currentSession} run={debugFreshSession ? undefined : matchedConversationRun} inspectorMode={debugInspectorMode} conversation={<DebugConversation detail={detail} fresh={debugFreshSession} />} />
                   )}
+                  </DebugRunScope>
                 </div>
               </section>
             </>

@@ -697,21 +697,25 @@ export function ResearchMultiAgentProcessMonitor({
 export function ResearchMultiAgentDebugPanel({
   detail,
   inspectorMode = "auto",
+  conversation,
 }: {
   detail: ClawDetailData;
   inspectorMode?: "auto" | "open" | "closed";
+  conversation?: ReactNode;
 }) {
   return (
     <ResearchMultiAgentSessionProvider detail={detail}>
-      <ResearchMultiAgentDebugPanelInner inspectorMode={inspectorMode} />
+      <ResearchMultiAgentDebugPanelInner inspectorMode={inspectorMode} conversation={conversation} />
     </ResearchMultiAgentSessionProvider>
   );
 }
 
 function ResearchMultiAgentDebugPanelInner({
   inspectorMode,
+  conversation,
 }: {
   inspectorMode: "auto" | "open" | "closed";
+  conversation?: ReactNode;
 }) {
   const { selectedAgent } = useResearchMultiAgentSession();
   const [rightPanelWidth, setRightPanelWidth] = useState(RIGHT_PANEL_DEFAULT_WIDTH);
@@ -781,7 +785,7 @@ function ResearchMultiAgentDebugPanelInner({
           : "minmax(0,1fr)",
       }}
     >
-      <ResearchMultiAgentChatPane />
+      {conversation ?? <ResearchMultiAgentChatPane />}
 
       {showRightPanel ? (
         <div

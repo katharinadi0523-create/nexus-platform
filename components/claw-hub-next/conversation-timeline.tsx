@@ -1,4 +1,5 @@
 "use client";
+import { DebugRunFooter } from "@/components/conversation-trace/turn-run-footer";
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -144,9 +145,11 @@ export function ClawAgentAction({
 export function ClawAgentOutput({
   item,
   onViewAllArtifacts,
+  runComplete = true,
 }: {
   item: Extract<ConversationTimelineItem, { type: "output" }>;
   onViewAllArtifacts?: () => void;
+  runComplete?: boolean;
 }) {
   return (
     <div className="px-1">
@@ -164,6 +167,7 @@ export function ClawAgentOutput({
           ))}
         </div>
       ) : null}
+      {runComplete && <DebugRunFooter id={item.message.id} agent={item.message.sender} />}
       {onViewAllArtifacts ? (
         <button
           type="button"
