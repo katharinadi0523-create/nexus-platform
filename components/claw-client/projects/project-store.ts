@@ -143,6 +143,9 @@ function tickProject(project: Project, agents: WorkAgent[]): Project {
   return next;
 }
 
+/** 调试时开的不算，不进项目列表，也不计入运行记录。 */
+const isReal = (project: Project) => !project.trialOf;
+
 /** 有没有不等人就能往前走的事。 */
 function canMove(project: Project) {
   if (project.paused) return false;
@@ -161,7 +164,7 @@ export function useProjectProgress() {
         const next = current.map((project) => tickProject(project, agents));
         return next.some((project, index) => project !== current[index]) ? next : current;
       });
-      reportFinished("项目", before.flatMap(projectRuns), store.get().flatMap(projectRuns), agents);
+      reportFinished("项目", before.filter(isReal).flatMap(projectRuns), store.get().filter(isReal).flatMap(projectRuns), agents);
     }, STEP_MS);
     return () => window.clearInterval(timer);
   }, [agents, moving]);
@@ -200,16 +203,17 @@ function moveIn(project: Project, chat: WorkThread): { project: Project; taskId:
   return { project: addMessage({ ...project, members, tasks: [...project.tasks, task] }, { id: uid("msg"), at: Date.now(), kind: "event", text: `从对话移入“${chat.title}”`, taskId: task.id }), taskId: task.id };
 }
 
-export type ProjectInput = Pick<Project, "title" | "goal" | "leadId" | "members" | "files">;
+export type ProjectInput = Pick<Project, "title" | "goal" | "leadId" | "members" | "files"> & Partial<Pick<Project, "instructions" | "trialOf">>;
 
 export function useProjects() {
-  const projects = store.use();
+  const all = store.use();
+  const projects = useMemo(() => all.filter(isReal), [all]);
   const agents = useWorkAgents();
   const actions = useMemo(
     () => ({
       createProject(input: ProjectInput, chat?: WorkThread) {
         const id = uid("project");
-        const empty: Project = { ...input, id, instructions: "", memories: [], schedules: [], messages: [], tasks: [], paused: false, updatedAt: Date.now() };
+        const empty: Project = { instructions: "", ...input, id, memories: [], schedules: [], messages: [], tasks: [], paused: false, updatedAt: Date.now() };
         const base = chat ? moveIn(empty, chat).project : empty;
         store.set((current) => [addMessage(base, leadMessage(base, agents, "", "default", openProject(base))), ...current]);
         return id;
@@ -285,5 +289,5 @@ export function useProjects() {
     }),
     [agents],
   );
-  return { projects, agents, ...actions };
+  return { projects, trials: all, agents, ...actions };
 }
