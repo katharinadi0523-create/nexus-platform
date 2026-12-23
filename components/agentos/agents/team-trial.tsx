@@ -5,6 +5,8 @@ import { Button } from "@arco-design/web-react";
 import { ProjectConversation } from "@/components/claw-client/projects/project-conversation";
 import { ProjectPanel, type PanelView } from "@/components/claw-client/projects/project-panel";
 import { useProjectProgress, useProjects } from "@/components/claw-client/projects/project-store";
+import { SplitPane } from "@/components/claw-client/projects/split-pane";
+import { ORCHESTRATOR } from "@/components/claw-client/work/work-agents";
 import type { AgentTeam } from "@/lib/mock/agentos/agent-details";
 import type { AgentRecord } from "@/lib/mock/agentos/agents";
 
@@ -18,7 +20,7 @@ export function TeamTrial({ agent, team }: { agent: AgentRecord; team: AgentTeam
   const start = () => {
     if (project) removeProject(project.id);
     setView({ tab: "tasks" });
-    createProject({ title: `试运行：${agent.name}`, goal: team.goal, instructions: team.instructions, leadId: team.leadId, members: team.members, files: team.files, trialOf: agent.id });
+    createProject({ title: `试运行：${agent.name}`, goal: team.goal, instructions: team.instructions, leadId: ORCHESTRATOR.id, members: team.members, files: team.files, trialOf: agent.id });
   };
 
   if (!project) {
@@ -46,19 +48,14 @@ export function TeamTrial({ agent, team }: { agent: AgentRecord; team: AgentTeam
         </Button>
       </div>
       <div className="flex min-h-0 flex-1 overflow-hidden rounded-[4px] border border-[color:var(--color-border-2)]">
-        {expanded ? null : (
-          <div className="min-w-0 flex-1">
-            <ProjectConversation
-              project={project}
-              onOpenTask={(taskId) => setView({ tab: "tasks", taskId })}
-              onOpenFile={(file) => setView({ ...view, expanded: false, file })}
-              onOpenFiles={() => setView({ tab: "files" })}
-            />
-          </div>
-        )}
-        <aside aria-label="任务和资料" className={expanded ? "min-w-0 flex-1" : "w-[360px] shrink-0 border-l border-[color:var(--color-border-2)]"}>
-          <ProjectPanel project={project} view={view} onChange={setView} />
-        </aside>
+        <SplitPane side={<ProjectPanel project={project} view={view} onChange={setView} />} sideLabel="任务和资料" defaultWidth={360} full={expanded}>
+          <ProjectConversation
+            project={project}
+            onOpenTask={(taskId) => setView({ tab: "tasks", taskId })}
+            onOpenFile={(file) => setView({ ...view, expanded: false, file })}
+            onOpenFiles={() => setView({ tab: "files" })}
+          />
+        </SplitPane>
       </div>
     </div>
   );

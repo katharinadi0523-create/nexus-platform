@@ -6,6 +6,7 @@ import { Button, Input, Select } from "@arco-design/web-react";
 import { X } from "lucide-react";
 import { AttachmentFileBadge } from "@/components/claw-client/conversation-events";
 import { mergeFiles } from "@/components/claw-client/work/run-engine";
+import { ORCHESTRATOR } from "@/components/claw-client/work/work-agents";
 import { useWork } from "@/components/claw-client/work/work-store";
 import { LEAD_CLAW_ID, type WorkFile } from "@/components/claw-client/work/work-types";
 import { useAgentDetails, useAgents } from "@/lib/agentos/agent-store";
@@ -65,7 +66,7 @@ function ProjectCreateForm({ fromChatId, teamId: initialTeamId }: CreateProps) {
   const [goal, setGoal] = useState(initialTeam?.goal ?? "");
   const [instructions, setInstructions] = useState(initialTeam?.instructions ?? "");
   const [files, setFiles] = useState<WorkFile[]>(initialTeam?.files ?? []);
-  const [leadId, setLeadId] = useState(initialTeam?.leadId ?? LEAD_CLAW_ID);
+  const [leadId, setLeadId] = useState(initialTeam ? ORCHESTRATOR.id : LEAD_CLAW_ID);
   const [members, setMembers] = useState<ProjectMember[]>(initialTeam?.members ?? []);
 
   const pickTeam = (id?: string) => {
@@ -75,7 +76,7 @@ function ProjectCreateForm({ fromChatId, teamId: initialTeamId }: CreateProps) {
     setGoal(team?.goal ?? "");
     setInstructions(team?.instructions ?? "");
     setFiles((current) => mergeFiles(current.filter((file) => !previous?.files.some((item) => item.id === file.id)), team?.files ?? []));
-    setLeadId(team?.leadId ?? LEAD_CLAW_ID);
+    setLeadId(team ? ORCHESTRATOR.id : LEAD_CLAW_ID);
     setMembers(team?.members ?? []);
   };
 
@@ -122,16 +123,18 @@ function ProjectCreateForm({ fromChatId, teamId: initialTeamId }: CreateProps) {
               </ul>
             ) : null}
           </Field>
-          <Field label="主智能体" hint="只能是 Claw。">
-            <LeadField
-              agents={agents}
-              value={leadId}
-              onChange={(id) => {
-                setLeadId(id);
-                setMembers(members.filter((member) => member.agentId !== id));
-              }}
-            />
-          </Field>
+          {teamId ? null : (
+            <Field label="主智能体" hint="只能是 Claw。">
+              <LeadField
+                agents={agents}
+                value={leadId}
+                onChange={(id) => {
+                  setLeadId(id);
+                  setMembers(members.filter((member) => member.agentId !== id));
+                }}
+              />
+            </Field>
+          )}
           <Field label="成员智能体" optional hint="主智能体按分工把任务派给它们。没有合适的成员时，它自己做。">
             <MemberFields agents={agents} leadId={leadId} value={members} onChange={setMembers} />
           </Field>

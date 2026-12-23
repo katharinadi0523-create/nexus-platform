@@ -74,7 +74,7 @@ const DEFAULT_DUTY: Record<string, string> = {
 export const defaultDuty = (agentId: string) => DEFAULT_DUTY[agentId] ?? "";
 
 /** 在平台上运行的能读项目资料和记忆，本机和外部的只拿到说明和点到的文件。 */
-export const readsProject = (agent: WorkAgent) => agent.kind === "personal" || agent.kind === "claw" || agent.kind === "hosted";
+export const readsProject = (agent: WorkAgent) => ["personal", "orchestrator", "claw", "hosted"].includes(agent.kind);
 
 interface TeamMember extends WorkAgent {
   duty: string;

@@ -205,9 +205,8 @@ export function configFromDetail(detail: (typeof agentDetails)[string] | undefin
   if (detail.team) {
     const nameOf = (id: string) => findAgent(id)?.name ?? id;
     return [
-      { label: "主智能体", value: nameOf(detail.team.leadId) },
-      { label: "成员", value: list(detail.team.members.map((member) => `${nameOf(member.agentId)}（${member.duty}）`)) },
-      { label: "目标", value: detail.team.goal },
+      { label: "成员", value: list(detail.team.members.map((member) => (member.duty ? `${nameOf(member.agentId)}（${member.duty}）` : nameOf(member.agentId)))) },
+      { label: "目标", value: detail.team.goal || "—" },
       { label: "说明", value: detail.team.instructions || "—" },
       { label: "文件", value: list(detail.team.files.map((file) => file.name)) },
     ];

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Form, Input, Modal, Select } from "@arco-design/web-react";
+import { AgentKindIcon } from "@/components/agentos/shared/agent-fields";
 import { OptionCards } from "@/components/agentos/shared/option-cards";
 import { FORM_PAGE_ARCO_CLASS, FORM_PAGE_FORM_STYLE } from "@/components/aiux/patterns/formPageLayout";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
@@ -22,6 +23,7 @@ const KIND_OPTIONS = (Object.keys(AGENT_KINDS) as AgentKind[])
     value: kind,
     title: AGENT_KINDS[kind].label,
     description: AGENT_KINDS[kind].description,
+    icon: <AgentKindIcon kind={kind} />,
     disabled: !AGENT_KINDS[kind].available,
     badge: AGENT_KINDS[kind].available ? undefined : "后续支持",
   }));
@@ -95,13 +97,13 @@ export function CreateAgentModal({ visible, onClose }: { visible: boolean; onClo
       onOk={() => void submit()}
       okText={configPage ? "创建" : "下一步"}
       cancelText="取消"
-      style={{ width: 688 }}
+      style={{ width: 920 }}
       unmountOnExit
     >
       <OptionCards
         ariaLabel="智能体类别"
         options={KIND_OPTIONS}
-        columns={2}
+        columns={3}
         value={kind}
         onChange={(value) => setKind(value as AgentKind)}
       />

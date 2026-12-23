@@ -12,7 +12,7 @@ import { LEAD_CLAW_ID } from "./work-types";
 export interface WorkAgent {
   id: string;
   name: string;
-  kind: AgentKind | "personal";
+  kind: AgentKind | "personal" | "orchestrator";
   /** 框架或类型，加上运行位置，如“DSH · MacBook Pro”；离线时写在最后 */
   note: string;
   /** 在哪里运行：平台、外部服务，或某台机器 */
@@ -32,6 +32,18 @@ export const PERSONAL_CLAW: WorkAgent = {
   note: "平台",
   location: "平台",
   description: "日常办公助手，也可以替你把活派给其他智能体",
+  online: true,
+  group: "我的",
+};
+
+/** Team Agent 的主智能体。平台默认提供，不用配置，也不出现在选择列表里。 */
+export const ORCHESTRATOR: WorkAgent = {
+  id: "orchestrator",
+  name: "主智能体",
+  kind: "orchestrator",
+  note: "平台默认，不用配置",
+  location: "平台",
+  description: "按分工派任务，汇总结果",
   online: true,
   group: "我的",
 };
@@ -84,6 +96,7 @@ export function useWorkAgents(): WorkAgent[] {
 }
 
 export function findWorkAgent(agents: WorkAgent[], id: string): WorkAgent {
+  if (id === ORCHESTRATOR.id) return ORCHESTRATOR;
   return agents.find((agent) => agent.id === id) ?? { ...PERSONAL_CLAW, id, name: "已下架的智能体", note: "不可用", location: "", description: undefined, online: false };
 }
 

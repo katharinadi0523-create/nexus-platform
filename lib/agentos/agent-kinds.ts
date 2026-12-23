@@ -31,7 +31,7 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindMeta> = {
     label: "Team Agent",
     color: "orange",
     entry: "create",
-    description: "一个 Claw 牵头，按分工把任务派给其他智能体，适合长期推进的事",
+    description: "默认的主智能体牵头，按分工把任务派给其他智能体，适合长期推进的事",
     available: true,
   },
   multi: {

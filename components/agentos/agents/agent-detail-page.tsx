@@ -12,7 +12,7 @@ import { AgentHealthDot } from "@/components/agentos/shared/agent-fields";
 import { AgentSecurityPanel } from "@/components/agentos/security/agent-security-panel";
 import { PageHeader } from "@/components/agentos/shared/page-header";
 import { PageLevelEmpty } from "@/components/aiux/components/PageLevelEmpty";
-import { AGENT_KINDS, projectFromTeamHref } from "@/lib/agentos/agent-kinds";
+import { AGENT_KINDS } from "@/lib/agentos/agent-kinds";
 import { useAgent } from "@/lib/agentos/agent-store";
 
 const LIST_PATH = "/agents";
@@ -56,11 +56,6 @@ export function AgentDetailPage({ id }: { id: string }) {
             <Button type="secondary" onClick={() => confirmRemove(agent, () => router.push(LIST_PATH))}>
               {connected ? "解除纳管" : "删除"}
             </Button>
-            {detail.team && agent.publish === "published" ? (
-              <Button type="secondary" onClick={() => window.open(projectFromTeamHref(agent.id), "_blank", "noopener")}>
-                用它新建项目
-              </Button>
-            ) : null}
             {agent.publish === "published" ? (
               <Button type="secondary" onClick={() => router.push(releaseHref(agent))}>
                 版本与发布

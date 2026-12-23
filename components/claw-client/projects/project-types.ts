@@ -98,7 +98,7 @@ export interface Project {
   title: string;
   goal: string;
   instructions: string;
-  /** 主 Agent，有且只有一个，只能是 Claw */
+  /** 主 Agent，有且只有一个：一个 Claw，或者 Team Agent 默认的主智能体 */
   leadId: string;
   members: ProjectMember[];
   files: WorkFile[];
