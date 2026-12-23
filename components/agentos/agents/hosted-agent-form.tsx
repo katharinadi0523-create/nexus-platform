@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Form, Grid, Input, InputNumber, Select } from "@arco-design/web-react";
+import { Form, Grid, Input, Select } from "@arco-design/web-react";
+import { EnvironmentSelect, requireEnvironment, type EnvironmentChoice } from "@/components/agentos/environments/environment-select";
 import { CredentialSelect } from "@/components/agentos/shared/credential-select";
 import { FormPage, FormSection } from "@/components/agentos/shared/form-page";
 import { FORM_PAGE_ARCO_CLASS, FORM_PAGE_FORM_STYLE } from "@/components/aiux/patterns/formPageLayout";
@@ -10,6 +11,7 @@ import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { AGENT_KINDS } from "@/lib/agentos/agent-kinds";
 import { addAgent, currentTimestamp, CURRENT_USER } from "@/lib/agentos/agent-store";
 import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
+import { bindEnvironment } from "@/lib/mock/agentos/environments";
 import { useCredentialVault } from "@/lib/mock/credential-vault";
 
 interface HostedAgentValues {
@@ -21,9 +23,7 @@ interface HostedAgentValues {
   prompt: string;
   skills: string[];
   connectors: string[];
-  spec: string;
-  idleMinutes: number;
-  storage: string;
+  environment: EnvironmentChoice;
 }
 
 const FRAMEWORKS = AGENT_KINDS.hosted.frameworks ?? [];
@@ -31,8 +31,6 @@ const VERSIONS = [
   { value: "0.9.2", label: "0.9.2（推荐）" },
   { value: "0.9.1", label: "0.9.1" },
 ];
-const SPECS = ["1 核 2 GB", "2 核 4 GB", "4 核 8 GB", "8 核 16 GB"];
-const STORAGE = ["10 GB", "20 GB", "40 GB", "100 GB"];
 const SKILLS = ["标书合规检查", "文档解析", "测试用例生成", "代码仓库检索", "weather-forecast"];
 const CONNECTORS = ["企业资质查询", "工单系统", "代码仓库", "OA 审批"];
 
@@ -74,10 +72,11 @@ export function HostedAgentForm() {
         skills: values.skills ?? [],
         connectors: values.connectors ?? [],
         credentials: credential ? [credential.name] : [],
-        runtime: { version: values.version, spec: values.spec, idleMinutes: values.idleMinutes, storage: values.storage },
+        runtime: { version: values.version },
         memberOf: [],
       }
     );
+    bindEnvironment({ agentId: id, ...values.environment });
     globalMessage.ok("创建");
     router.push(`/agents/${id}`);
   };
@@ -96,9 +95,7 @@ export function HostedAgentForm() {
           model: PRESET_MODEL_IDS[0],
           skills: [],
           connectors: [],
-          spec: SPECS[1],
-          idleMinutes: 30,
-          storage: STORAGE[1],
+          environment: { environmentId: "env-general", version: "latest" },
         }}
       >
         <FormSection title="基本信息">
@@ -146,24 +143,10 @@ export function HostedAgentForm() {
             <CredentialSelect value={credentialId} onChange={setCredentialId} />
           </Form.Item>
         </FormSection>
-        <FormSection title="运行资源">
-          <Grid.Row gutter={16}>
-            <Grid.Col span={8}>
-              <Form.Item label="规格" field="spec" rules={[{ required: true }]}>
-                <Select options={SPECS} />
-              </Form.Item>
-            </Grid.Col>
-            <Grid.Col span={8}>
-              <Form.Item label="空闲多久后回收" field="idleMinutes" rules={[{ required: true }]}>
-                <InputNumber min={5} max={1440} suffix="分钟" />
-              </Form.Item>
-            </Grid.Col>
-            <Grid.Col span={8}>
-              <Form.Item label="存储" field="storage" rules={[{ required: true }]}>
-                <Select options={STORAGE} />
-              </Form.Item>
-            </Grid.Col>
-          </Grid.Row>
+        <FormSection title="执行环境" description="规格、存储、依赖和能访问的网络都在环境里定。每个会话单独起一个沙箱。">
+          <Form.Item label="环境" field="environment" rules={[{ validator: requireEnvironment }]}>
+            <EnvironmentSelect />
+          </Form.Item>
         </FormSection>
       </Form>
     </FormPage>

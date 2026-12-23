@@ -571,6 +571,7 @@ interface ClawClientWorkbenchProps {
   projectId?: string | null;
   taskId?: string | null;
   fromChatId?: string | null;
+  teamId?: string | null;
   /** 新对话里预先选好的 Agent */
   agentId?: string | null;
   settings?: string | null;
@@ -584,7 +585,7 @@ export function ClawClientWorkbench(props: ClawClientWorkbenchProps) {
   );
 }
 
-function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId, projectId, taskId, fromChatId, agentId, settings }: ClawClientWorkbenchProps) {
+function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId, projectId, taskId, fromChatId, teamId, agentId, settings }: ClawClientWorkbenchProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { threads, startChat } = useWork();
@@ -643,7 +644,7 @@ function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId, 
   else if (tab === "knowledge") content = <ClawClientKnowledgePage />;
   else if (tab === "group-new") content = <GroupCreatePage />;
   else if (tab === "group") content = <GroupChatPage key={groupId ?? "none"} groupId={groupId ?? null} />;
-  else if (tab === "project-new") content = <ProjectCreatePage key={fromChatId ?? "new"} fromChatId={fromChatId} />;
+  else if (tab === "project-new") content = <ProjectCreatePage key={fromChatId ?? teamId ?? "new"} fromChatId={fromChatId} teamId={teamId} />;
   else content = <ProjectPage key={projectId ?? "none"} projectId={projectId ?? null} initialTaskId={taskId} />;
 
   return (

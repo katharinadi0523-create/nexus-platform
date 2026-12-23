@@ -1,6 +1,6 @@
 /** Agent 的类别和框架。以后支持新的类别或框架，只在这里加一条。 */
 
-export type AgentKind = "claw" | "multi" | "workflow" | "hosted" | "local-cli" | "a2a" | "api" | "legacy";
+export type AgentKind = "claw" | "team" | "multi" | "workflow" | "hosted" | "local-cli" | "a2a" | "api" | "legacy";
 
 export interface AgentFramework {
   key: string;
@@ -15,7 +15,7 @@ export interface AgentKindMeta {
   description: string;
   available: boolean;
   /** 类型徽标的颜色 */
-  color: "blue" | "indigo" | "green" | "purple" | "teal" | "pink" | "amber" | "gray";
+  color: "blue" | "indigo" | "green" | "purple" | "teal" | "pink" | "amber" | "gray" | "orange";
   frameworks?: AgentFramework[];
 }
 
@@ -25,6 +25,13 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindMeta> = {
     color: "blue",
     entry: "create",
     description: "平台自研的 Agent，配置好就能用",
+    available: true,
+  },
+  team: {
+    label: "Team Agent",
+    color: "orange",
+    entry: "create",
+    description: "一个 Claw 牵头，按分工把任务派给其他智能体，适合长期推进的事",
     available: true,
   },
   multi: {
@@ -89,3 +96,6 @@ export function frameworkLabel(kind: AgentKind, framework?: string) {
   if (!framework) return undefined;
   return AGENT_KINDS[kind].frameworks?.find((item) => item.key === framework)?.label;
 }
+
+/** 在使用端用 Team Agent 新建项目。 */
+export const projectFromTeamHref = (id: string) => `/claw-client?tab=project-new&team=${encodeURIComponent(id)}`;
