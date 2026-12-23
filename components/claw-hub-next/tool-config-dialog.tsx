@@ -85,7 +85,7 @@ const TOOL_KIND_META: Record<
   },
 };
 
-const TOOL_TAB_ORDER: ToolConfigKind[] = ["mcp", "plugin", "workflow", "ontology_action"];
+const TOOL_TAB_ORDER: ToolConfigKind[] = ["mcp", "workflow", "ontology_action"];
 
 const TOOL_TAB_LABELS: Record<ToolConfigKind, string> = {
   mcp: "MCP",

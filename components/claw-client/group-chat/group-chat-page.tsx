@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   ArrowUp,
@@ -27,6 +28,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { pendingGroupApprovals } from "./group-approval";
+import { GroupApprovalCard } from "./group-approval-card";
 import { CURRENT_USER_ID, GROUP_AVATAR_COLORS, GROUP_NAME_MAX, getPublishedAgent, getUser } from "./group-chat-data";
 import {
   agentKindLabel,
@@ -125,9 +128,7 @@ function MessageItem({ message, group }: { message: GroupMessage; group: ChatGro
   const mine = message.kind === "user" && message.authorId === CURRENT_USER_ID;
   const isAgent = message.kind === "agent";
   const name = isAgent
-    ? message.agentType === "published"
-      ? agentName(message.authorId ?? "")
-      : personalClawName(message.authorId ?? "")
+    ? agentLabel(message)
     : userName(message.authorId ?? "");
   const avatar = isAgent ? (
     message.agentType === "published" ? <PublishedAgentAvatar agentId={message.authorId} size={28} /> : <PersonalClawAvatar size={28} />
@@ -160,10 +161,32 @@ function MessageItem({ message, group }: { message: GroupMessage; group: ChatGro
         <span className="text-[#9ca3b8]">{formatTime(message.at)}</span>
       </div>
       <div className="ml-9 max-w-[80%] whitespace-pre-wrap rounded-[8px] border border-[#dfe2eb] bg-white px-4 py-2 text-[14px] leading-[22px] text-[#292f42]">
-        <MessageText text={message.text} group={group} />
+        {isAgent ? <AgentReply message={message} group={group} /> : <MessageText text={message.text} group={group} />}
       </div>
     </div>
   );
+}
+
+/** Agent 的回复。要审批的，先显示等待，答复后再显示结果。 */
+function AgentReply({ message, group }: { message: GroupMessage; group: ChatGroup }) {
+  const { approval } = message;
+  if (message.queued) return <span className="text-[#646c85]">排队中，做完前一件再开始</span>;
+  if (!approval) return <MessageText text={message.text} group={group} />;
+  if (approval.status === "waiting") return <span className="text-[#646c85]">等待批准...</span>;
+  const actions = approval.asks.map((ask) => ask.action).join("、");
+  const allowed = approval.status === "allowed";
+  return (
+    <>
+      <span className="mb-1 block text-[12px] leading-[18px] text-[#646c85]">
+        {allowed ? `${userName(approval.askedBy)} 已允许 · ${actions}` : `已拒绝 · ${actions}${approval.status === "expired" ? "（3 分钟没有答复）" : ""}`}
+      </span>
+      <MessageText text={allowed ? message.text : approval.deniedText} group={group} />
+    </>
+  );
+}
+
+function agentLabel(message: GroupMessage) {
+  return message.agentType === "published" ? agentName(message.authorId ?? "") : personalClawName(message.authorId ?? "");
 }
 
 /* ---------- 输入框与 @ 选择器 ---------- */
@@ -272,26 +295,26 @@ function GroupComposer({ group }: { group: ChatGroup }) {
     const start = menu ? menu.start : caret;
     const end = menu ? menu.start + 1 + menu.query.length : caret;
     const next = `${text.slice(0, start)}@${label} ${text.slice(end)}`;
-    setText(next);
-    setMentions((current) => [...current.filter((item) => mentionLabel(item) !== label), target]);
-    setMenu(null);
-    window.requestAnimationFrame(() => {
-      const pos = start + label.length + 2;
-      el?.focus();
-      el?.setSelectionRange(pos, pos);
+    flushSync(() => {
+      setText(next);
+      setMentions((current) => [...current.filter((item) => mentionLabel(item) !== label), target]);
+      setMenu(null);
     });
+    const pos = start + label.length + 2;
+    el?.focus();
+    el?.setSelectionRange(pos, pos);
   };
 
   const openMenuByButton = () => {
     const el = ref.current;
     const caret = el?.selectionStart ?? text.length;
     const next = `${text.slice(0, caret)}@${text.slice(caret)}`;
-    setText(next);
-    setMenu({ start: caret, query: "" });
-    window.requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(caret + 1, caret + 1);
+    flushSync(() => {
+      setText(next);
+      setMenu({ start: caret, query: "" });
     });
+    el?.focus();
+    el?.setSelectionRange(caret + 1, caret + 1);
   };
 
   const send = () => {
@@ -846,7 +869,7 @@ function GroupWorkspacePanel({ group, onClose }: { group: ChatGroup; onClose: ()
 /* ---------- 页面 ---------- */
 
 export function GroupChatPage({ groupId }: { groupId: string | null }) {
-  const { getGroup } = useGroupChats();
+  const { getGroup, decideApproval } = useGroupChats();
   const group = getGroup(groupId);
   const [panel, setPanel] = useState<PanelView>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -865,6 +888,9 @@ export function GroupChatPage({ groupId }: { groupId: string | null }) {
     );
   }
 
+  const approvals = pendingGroupApprovals(group, CURRENT_USER_ID);
+  const current = approvals[0];
+
   return (
     <div className="relative flex h-full min-h-0 bg-white">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -882,6 +908,11 @@ export function GroupChatPage({ groupId }: { groupId: string | null }) {
         </div>
         <div className="shrink-0 px-6 pb-2">
           <div className="mx-auto w-full max-w-[800px]">
+            {current?.approval ? (
+              <div className="mb-3">
+                <GroupApprovalCard key={current.id} agentName={agentLabel(current)} approval={current.approval} rest={approvals.length - 1} onDecide={(decision) => decideApproval(group.id, current.id, decision)} />
+              </div>
+            ) : null}
             <GroupComposer group={group} />
             <p className="py-1.5 text-center text-[12px] text-[#9ca3b8]">内容由 AI 生成，仅供参考</p>
           </div>

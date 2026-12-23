@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   BookOpen,
   Clock,
+  FolderKanban,
   LayoutGrid,
   Loader2,
   LogOut,
@@ -18,15 +19,19 @@ import {
   Search,
   Settings,
   UserRound,
-  Workflow,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
 import { ChatWorkspace } from "@/components/my-claw/chat/chat-workspace";
 import { MyClawCapabilitiesPage } from "@/components/claw-client/capabilities-page";
 import { MyClawAutomationWorkbench } from "@/components/my-claw/automation/automation-workbench";
-import { ClawClientSettingsPage, type SettingsSection } from "@/components/claw-client/settings-page";
-import { ClawClientSettingsDialog } from "@/components/claw-client/settings-dialog";
+import { ClawClientSettingsPage, parseSettingsSection, type SettingsSection } from "@/components/claw-client/settings-page";
+import { ProjectCreatePage } from "@/components/claw-client/projects/project-create-page";
+import { ProjectPage } from "@/components/claw-client/projects/project-page";
+import { useProjectProgress, useProjects } from "@/components/claw-client/projects/project-store";
+import { projectSignal } from "@/components/claw-client/projects/project-types";
+import { WorkChatPage } from "@/components/claw-client/work/work-chat-page";
+import { useWork, useWorkProgress } from "@/components/claw-client/work/work-store";
+import { pendingApprovals, threadRuns } from "@/components/claw-client/work/work-types";
 import { OPEN_PERSONAL_MODEL_SETTINGS_EVENT } from "@/components/claw-client/personal-model-demo-store";
 import type { PersonalModelType } from "@/components/claw-client/personal-model-demo-store";
 import { ClawClientWorkspacePage } from "@/components/claw-client/workspace-page";
@@ -36,18 +41,10 @@ import { ClarifyStatusCapsule } from "@/components/claw-client/clarify/clarify-s
 import { GroupChatProvider, useGroupChats } from "@/components/claw-client/group-chat/group-chat-store";
 import { GroupCreatePage } from "@/components/claw-client/group-chat/group-create-page";
 import { GroupChatPage } from "@/components/claw-client/group-chat/group-chat-page";
+import { CURRENT_USER_ID } from "@/components/claw-client/group-chat/group-chat-data";
+import { pendingGroupApprovals } from "@/components/claw-client/group-chat/group-approval";
 import { GroupAvatar } from "@/components/claw-client/group-chat/group-chat-ui";
 import { useClarifyRuntime } from "@/components/claw-client/clarify/clarify-runtime";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,12 +68,11 @@ type ClientTab =
   | "plugins"
   | "knowledge"
   | "automation"
-  | "account"
-  | "channels"
   | "files"
   | "group"
   | "group-new"
-  | "settings";
+  | "project"
+  | "project-new";
 
 const MAIN_NAV: Array<{
   key: ClientTab;
@@ -89,62 +85,27 @@ const MAIN_NAV: Array<{
   { key: "automation", label: "自动化", icon: Clock },
 ];
 
-const ACCOUNT_NAV: Array<{
-  key: Extract<ClientTab, "settings" | "channels" | "account">;
-  label: string;
-  icon: typeof Settings;
-}> = [
-  { key: "settings", label: "Claw 配置", icon: Settings },
-  { key: "channels", label: "接入渠道", icon: Workflow },
-  { key: "account", label: "我的账号", icon: UserRound },
-];
-
 function normalizeTab(tab: string | null): ClientTab {
   if (tab === "agents" || tab === "skills" || tab === "plugins" || tab === "ontology") {
     return "capabilities";
   }
   if (tab === "files" || tab === "library") return "workspace";
   if (tab === "knowledge") return "knowledge";
-  if (tab === "group" || tab === "group-new") return tab;
-  return MAIN_NAV.some((item) => item.key === tab) ||
-    ACCOUNT_NAV.some((item) => item.key === tab)
-    ? (tab as ClientTab)
-    : "chat";
+  if (tab === "group" || tab === "group-new" || tab === "project" || tab === "project-new") return tab;
+  return MAIN_NAV.some((item) => item.key === tab) ? (tab as ClientTab) : "chat";
 }
+
+/** 以前单独成页的几个地址，现在都在设置里。 */
+const LEGACY_SETTINGS_TABS: Record<string, SettingsSection> = { settings: "general", channels: "channels", account: "account" };
 
 function hrefFor(tab: ClientTab, sessionId?: string | null) {
   const params = new URLSearchParams();
   if (tab !== "chat") params.set("tab", tab);
   if (tab === "chat" && sessionId) params.set("sessionId", sessionId);
   if (tab === "group" && sessionId) params.set("groupId", sessionId);
+  if (tab === "project" && sessionId) params.set("projectId", sessionId);
   const query = params.toString();
   return `/claw-client${query ? `?${query}` : ""}`;
-}
-
-function VersionSwitch({ children }: { children: React.ReactNode }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-52">
-        <DropdownMenuItem asChild>
-          <Link href="/claw-client" className="cursor-pointer bg-[#f5f7fc]">
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-medium text-[#0f131f]">基础形态</span>
-              <span className="text-[11px] font-normal text-[#646c85]">个人会话与能力管理</span>
-            </span>
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/my-claw/chat" className="cursor-pointer">
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-medium text-[#0f131f]">项目协作形态</span>
-              <span className="text-[11px] font-normal text-[#646c85]">Project、事项与多人协作</span>
-            </span>
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
 }
 
 function SessionStatusIndicator({
@@ -185,6 +146,60 @@ function SessionStatusIndicator({
   return null;
 }
 
+/** 对话或项目的状态点：等人处理优先，其次是正在执行。 */
+function WorkStatusDot({ waiting, running }: { waiting?: string; running: boolean }) {
+  if (waiting) return <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f18619]" title={waiting} />;
+  if (running) return <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#184ff2]" aria-label="进行中" />;
+  return null;
+}
+
+function ProjectList({ activeProjectId, creating }: { activeProjectId?: string | null; creating: boolean }) {
+  const { projects: all } = useProjects();
+  const projects = useMemo(() => [...all].sort((a, b) => b.updatedAt - a.updatedAt), [all]);
+  return (
+    <div className="shrink-0 px-3 pb-1">
+      <div className="flex items-center justify-between px-2 pb-1.5 pt-2">
+        <span className="text-[12px] font-normal text-[#646c85]">项目</span>
+        <Link
+          href={hrefFor("project-new")}
+          className={cn(
+            "flex h-6 w-6 items-center justify-center rounded-[6px] text-[#646c85] transition-colors hover:bg-[rgba(15,19,31,0.05)] hover:text-[#0f131f]",
+            creating && "bg-[rgba(15,19,31,0.06)] text-[#0f131f]",
+          )}
+          aria-label="新建项目"
+          title="新建项目"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+        </Link>
+      </div>
+      <div className="max-h-[156px] space-y-0.5 overflow-y-auto">
+        {projects.map((project) => (
+          <Link
+            key={project.id}
+            href={hrefFor("project", project.id)}
+            className={cn(
+              "flex h-8 items-center gap-2 rounded-[8px] px-2 text-[13px] transition-colors",
+              project.id === activeProjectId
+                ? "bg-[rgba(15,19,31,0.06)] font-medium text-[#0f131f]"
+                : "text-[#292f42] hover:bg-[rgba(15,19,31,0.04)] hover:text-[#0f131f]",
+            )}
+            title={project.title}
+          >
+            <FolderKanban className="h-4 w-4 shrink-0 text-[#646c85]" strokeWidth={1.75} />
+            <span className="min-w-0 flex-1 truncate">{project.title}</span>
+            <WorkStatusDot waiting={projectSignal(project) === "attention" ? "等你处理" : undefined} running={projectSignal(project) === "running"} />
+          </Link>
+        ))}
+        {!projects.length ? (
+          <Link href={hrefFor("project-new")} className="block px-2 py-1.5 text-[12px] text-[#646c85] hover:text-[#184ff2]">
+            还没有项目，点 + 新建
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function GroupList({ activeGroupId, creating }: { activeGroupId?: string | null; creating: boolean }) {
   const { groups } = useGroupChats();
   const ordered = useMemo(() => [...groups].sort((a, b) => b.updatedAt - a.updatedAt), [groups]);
@@ -222,6 +237,7 @@ function GroupList({ activeGroupId, creating }: { activeGroupId?: string | null;
               >
                 <GroupAvatar name={group.name} color={group.avatarColor} size={18} />
                 <span className="min-w-0 flex-1 truncate">{group.name}</span>
+                {pendingGroupApprovals(group, CURRENT_USER_ID).length ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f18619]" title="等你批准" /> : null}
               </Link>
             );
           })
@@ -244,6 +260,9 @@ function BasicSessionList({
 }) {
   const { sessions, setActiveSession } = useMyClaw();
   const clarifyRuntime = useClarifyRuntime();
+  const { threads } = useWork();
+  const query = searchQuery.trim().toLowerCase();
+  const chats = threads.filter((thread) => thread.title.toLowerCase().includes(query)).sort((a, b) => b.updatedAt - a.updatedAt);
   const orderedSessions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = q ? sessions.filter((item) => item.title.toLowerCase().includes(q)) : sessions;
@@ -254,6 +273,22 @@ function BasicSessionList({
     <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1">
       <div className="px-2 pb-1.5 pt-2 text-[12px] font-normal text-[#646c85]">历史会话</div>
       <div className="space-y-0.5">
+        {chats.map((chat) => (
+          <Link
+            key={chat.id}
+            href={hrefFor("chat", chat.id)}
+            className={cn(
+              "flex h-8 items-center gap-2 rounded-[8px] px-2 text-[13px] transition-colors",
+              chat.id === activeSessionId
+                ? "bg-[rgba(15,19,31,0.06)] font-medium text-[#0f131f]"
+                : "text-[#292f42] hover:bg-[rgba(15,19,31,0.04)] hover:text-[#0f131f]",
+            )}
+            title={chat.title}
+          >
+            <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+            <WorkStatusDot waiting={pendingApprovals(chat).length ? "等你批准" : undefined} running={threadRuns(chat).some((run) => run.status === "running")} />
+          </Link>
+        ))}
         {orderedSessions.length > 0 ? (
           orderedSessions.map((session) => {
             const selected = session.id === activeSessionId;
@@ -291,99 +326,10 @@ function BasicSessionList({
               </Link>
             );
           })
-        ) : (
+        ) : !chats.length ? (
           <p className="px-2 py-4 text-center text-xs text-[#9ca3b8]">无匹配会话</p>
-        )}
+        ) : null}
       </div>
-    </div>
-  );
-}
-
-function AccountPage() {
-  return (
-    <div className="h-full overflow-y-auto bg-[#f7f8fa] px-6 py-7 lg:px-10">
-      <div className="mx-auto max-w-[920px]">
-        <h1 className="text-xl font-semibold text-slate-900">我的账号</h1>
-        <div className="mt-5 border border-slate-200 bg-white">
-          <dl className="divide-y divide-slate-100 text-sm">
-            <div className="grid grid-cols-[120px_1fr] px-5 py-4"><dt className="text-slate-500">账号</dt><dd className="font-medium text-slate-800">{MY_CLAW_USER_DISPLAY_NAME}</dd></div>
-            <div className="grid grid-cols-[120px_1fr] px-5 py-4"><dt className="text-slate-500">账号角色</dt><dd className="text-slate-700">个人 Claw 使用者</dd></div>
-          </dl>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type Channel = "飞书" | "企业微信" | "钉钉";
-
-const CHANNELS: Array<{ name: Channel; code: string; icon: string }> = [
-  { name: "飞书", code: "feishu", icon: "/icons/飞书.png" },
-  { name: "企业微信", code: "wechat", icon: "/icons/企业微信.png" },
-  { name: "钉钉", code: "dingtalk", icon: "/icons/钉钉.png" },
-];
-
-function ChannelsPage() {
-  const [target, setTarget] = useState<Channel | null>(null);
-  const [appId, setAppId] = useState("");
-  const [appSecret, setAppSecret] = useState("");
-  const targetCode = CHANNELS.find((channel) => channel.name === target)?.code;
-
-  const closeDialog = () => {
-    setTarget(null);
-    setAppId("");
-    setAppSecret("");
-  };
-
-  return (
-    <div className="h-full overflow-y-auto bg-[#f7f8fa] px-6 py-7 lg:px-10">
-      <div className="mx-auto max-w-[1080px]">
-        <h1 className="text-xl font-semibold text-slate-900">接入渠道</h1>
-        <p className="mt-2 text-sm text-slate-500">将个人 Claw 接入协作渠道，在已有会话之外接收和回复消息。</p>
-        <div className="mt-5 grid max-w-4xl gap-4 md:grid-cols-3">
-          {CHANNELS.map((channel) => (
-            <article key={channel.code} className="border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-              <div className="flex items-start justify-between">
-                <Image src={channel.icon} alt={channel.name} width={40} height={40} className="h-10 w-10 rounded-md object-contain" />
-                <span className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-500">未接入</span>
-              </div>
-              <h2 className="mt-4 text-base font-medium text-slate-800">{channel.name}</h2>
-              <p className="mt-1 text-xs text-slate-400">{channel.code}</p>
-              <Button className="mt-5 h-8 w-full rounded-[4px] bg-[#2773ff] text-xs hover:bg-[#1f63e0]" onClick={() => setTarget(channel.name)}>
-                接入
-              </Button>
-            </article>
-          ))}
-        </div>
-      </div>
-
-      <Dialog open={Boolean(target)} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent className="gap-0 rounded-md border-slate-200 p-0 sm:max-w-[560px]" showCloseButton={false}>
-          <DialogHeader className="border-b border-slate-100 px-6 py-5">
-            <DialogTitle className="text-base">接入{target}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-5 px-6 py-5">
-            <div className="space-y-2">
-              <Label htmlFor="channel-app-id">APP ID</Label>
-              <Input id="channel-app-id" value={appId} maxLength={64} onChange={(event) => setAppId(event.target.value)} placeholder="请输入 APP ID" className="rounded-[4px]" />
-              <p className="text-right text-[11px] text-slate-400">{appId.length} / 64</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="channel-app-secret">APP Secret</Label>
-              <Input id="channel-app-secret" type="password" value={appSecret} maxLength={256} onChange={(event) => setAppSecret(event.target.value)} placeholder="请输入 APP Secret" className="rounded-[4px]" />
-              <p className="text-right text-[11px] text-slate-400">{appSecret.length} / 256</p>
-            </div>
-            <div className="bg-[#f8fafc] px-4 py-3 text-xs leading-6 text-slate-500">
-              请在{target}开放平台完成应用创建、机器人能力和权限配置，再将凭据填写至此处。正式接入前还需完成平台侧审核和回调配置。
-              <span className="mt-2 block font-medium text-[#2773ff]">渠道标识：{targetCode}</span>
-            </div>
-          </div>
-          <DialogFooter className="border-t border-slate-100 px-6 py-4 sm:justify-end">
-            <Button variant="outline" className="rounded-[4px]" onClick={closeDialog}>取消</Button>
-            <Button className="rounded-[4px] bg-[#2773ff] hover:bg-[#1f63e0]" onClick={() => { toast.success(`${target} 接入信息已保存`); closeDialog(); }}>确定</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -392,12 +338,14 @@ function ClientSidebar({
   tab,
   sessionId,
   groupId,
+  projectId,
   onOpenSettings,
   onLogout,
 }: {
   tab: ClientTab;
   sessionId?: string | null;
   groupId?: string | null;
+  projectId?: string | null;
   onOpenSettings: (section: SettingsSection) => void;
   onLogout: () => void;
 }) {
@@ -437,12 +385,7 @@ function ClientSidebar({
     >
       <div className={cn("flex h-14 items-center px-3 pt-1", collapsed ? "justify-center" : "justify-between gap-1")}>
         {!collapsed ? (
-          <VersionSwitch>
-            <button
-              type="button"
-              className="flex min-w-0 items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors hover:bg-[rgba(15,19,31,0.04)]"
-              title="切换 Claw 使用形态"
-            >
+            <span className="flex min-w-0 items-center gap-2 px-1.5 py-1">
               <Image
                 src={MY_CLAW_BRAND_ICON_SRC}
                 alt={MY_CLAW_PRODUCT_NAME}
@@ -454,8 +397,7 @@ function ClientSidebar({
               <span className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#0f131f]">
                 {MY_CLAW_PRODUCT_NAME}
               </span>
-            </button>
-          </VersionSwitch>
+            </span>
         ) : null}
         <div className="flex items-center gap-0.5">
           {!collapsed ? (
@@ -539,6 +481,7 @@ function ClientSidebar({
 
       {!collapsed ? (
         <>
+          <ProjectList activeProjectId={tab === "project" ? projectId : null} creating={tab === "project-new"} />
           <GroupList activeGroupId={tab === "group" ? groupId : null} creating={tab === "group-new"} />
           <BasicSessionList activeSessionId={tab === "chat" ? sessionId : null} searchQuery={searchQuery} />
         </>
@@ -592,14 +535,14 @@ function ClientSidebar({
             </div>
             <DropdownMenuSeparator className="my-1 bg-[#ebeef5]" />
             <DropdownMenuItem
-              onClick={() => onOpenSettings("账号")}
+              onClick={() => onOpenSettings("account")}
               className="h-8 cursor-pointer rounded-[6px] px-2 text-[13px] text-[#292f42]"
             >
               <UserRound className="h-4 w-4 text-[#646c85]" />
               我的账号
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => onOpenSettings("设定")}
+              onClick={() => onOpenSettings("general")}
               className="h-8 cursor-pointer rounded-[6px] px-2 text-[13px] text-[#292f42]"
             >
               <Settings className="h-4 w-4 text-[#646c85]" />
@@ -620,7 +563,20 @@ function ClientSidebar({
   );
 }
 
-export function ClawClientWorkbench(props: { tab: string | null; sessionId?: string | null; messageId?: string | null; groupId?: string | null }) {
+interface ClawClientWorkbenchProps {
+  tab: string | null;
+  sessionId?: string | null;
+  messageId?: string | null;
+  groupId?: string | null;
+  projectId?: string | null;
+  taskId?: string | null;
+  fromChatId?: string | null;
+  /** 新对话里预先选好的 Agent */
+  agentId?: string | null;
+  settings?: string | null;
+}
+
+export function ClawClientWorkbench(props: ClawClientWorkbenchProps) {
   return (
     <GroupChatProvider>
       <ClawClientWorkbenchInner {...props} />
@@ -628,36 +584,52 @@ export function ClawClientWorkbench(props: { tab: string | null; sessionId?: str
   );
 }
 
-function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId }: { tab: string | null; sessionId?: string | null; messageId?: string | null; groupId?: string | null }) {
+function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId, projectId, taskId, fromChatId, agentId, settings }: ClawClientWorkbenchProps) {
   const router = useRouter();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsEntry, setSettingsEntry] = useState<{
-    id: number;
-    section: SettingsSection;
-    modelView: "list" | "add";
-    modelType: PersonalModelType;
-  }>({ id: 0, section: "设定", modelView: "list", modelType: "chat" });
+  const searchParams = useSearchParams();
+  const { threads, startChat } = useWork();
+  useWorkProgress();
+  useProjectProgress();
+  const [modelEntry, setModelEntry] = useState<{ id: number; view: "list" | "add"; type: PersonalModelType }>({ id: 0, view: "list", type: "chat" });
   const [loggingOut, setLoggingOut] = useState(false);
+  const settingsSection = parseSettingsSection(settings) ?? LEGACY_SETTINGS_TABS[rawTab ?? ""] ?? null;
+
+  /** 设置盖在当前页面上，返回时地址里只去掉 settings。 */
+  const showSettings = useCallback(
+    (section: SettingsSection | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (LEGACY_SETTINGS_TABS[params.get("tab") ?? ""]) params.delete("tab");
+      if (section) params.set("settings", section);
+      else params.delete("settings");
+      const query = params.toString();
+      router.push(`/claw-client${query ? `?${query}` : ""}`);
+    },
+    [router, searchParams],
+  );
+
   useEffect(() => {
     function openModelSettings(event: Event) {
       const detail = (event as CustomEvent<{ view?: "list" | "add"; modelType?: PersonalModelType }>).detail;
-      const view = detail?.view === "add" ? "add" : "list";
-      const modelType = detail?.modelType ?? "chat";
-      setSettingsEntry((current) => ({ id: current.id + 1, section: "模型", modelView: view, modelType }));
-      setSettingsOpen(true);
+      setModelEntry((current) => ({ id: current.id + 1, view: detail?.view === "add" ? "add" : "list", type: detail?.modelType ?? "chat" }));
+      showSettings("models");
     }
     window.addEventListener(OPEN_PERSONAL_MODEL_SETTINGS_EVENT, openModelSettings);
     return () => window.removeEventListener(OPEN_PERSONAL_MODEL_SETTINGS_EVENT, openModelSettings);
-  }, []);
+  }, [showSettings]);
+
   const tab = normalizeTab(rawTab);
+  const thread = tab === "chat" ? threads.find((item) => item.id === sessionId) : undefined;
   let content: React.ReactNode;
-  if (tab === "chat") {
+  if (thread) content = <WorkChatPage key={thread.id} thread={thread} />;
+  else if (tab === "chat") {
     content = (
       <ChatWorkspace
         sessionId={sessionId}
         messageId={messageId}
         personalMode
         modelErrorDemo={sessionId === "model-fallback-demo" ? "unavailable" : sessionId === "model-retired-demo" ? "retired" : undefined}
+        onStartChat={(input) => router.push(hrefFor("chat", startChat(input)))}
+        initialAgentId={agentId}
       />
     );
   }
@@ -669,11 +641,10 @@ function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId }
   }
   else if (tab === "automation") content = <MyClawAutomationWorkbench chatBasePath="/claw-client" />;
   else if (tab === "knowledge") content = <ClawClientKnowledgePage />;
-  else if (tab === "channels") content = <ChannelsPage />;
-  else if (tab === "settings") content = <ClawClientSettingsPage />;
   else if (tab === "group-new") content = <GroupCreatePage />;
   else if (tab === "group") content = <GroupChatPage key={groupId ?? "none"} groupId={groupId ?? null} />;
-  else content = <AccountPage />;
+  else if (tab === "project-new") content = <ProjectCreatePage key={fromChatId ?? "new"} fromChatId={fromChatId} />;
+  else content = <ProjectPage key={projectId ?? "none"} projectId={projectId ?? null} initialTaskId={taskId} />;
 
   return (
     <div className="relative flex h-screen overflow-hidden bg-[radial-gradient(ellipse_at_top_right,rgba(166,192,254,0.22),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(202,184,255,0.18),transparent_45%),linear-gradient(180deg,#f5f7fc_0%,#f7f9ff_100%)]">
@@ -681,10 +652,8 @@ function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId }
         tab={tab}
         sessionId={sessionId}
         groupId={groupId}
-        onOpenSettings={(section) => {
-          setSettingsEntry((current) => ({ id: current.id + 1, section, modelView: "list", modelType: "chat" }));
-          setSettingsOpen(true);
-        }}
+        projectId={projectId}
+        onOpenSettings={showSettings}
         onLogout={() => {
           if (loggingOut) return;
           setLoggingOut(true);
@@ -694,7 +663,11 @@ function ClawClientWorkbenchInner({ tab: rawTab, sessionId, messageId, groupId }
       <main className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[16px] border border-[#ebeef5] bg-white shadow-[0_2px_12px_rgba(15,19,31,0.04)]">
         {content}
       </main>
-      <ClawClientSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} entryId={settingsEntry.id} initialSection={settingsEntry.section} initialModelView={settingsEntry.modelView} initialModelType={settingsEntry.modelType} />
+      {settingsSection ? (
+        <div className="absolute inset-0 z-40 bg-white">
+          <ClawClientSettingsPage key={modelEntry.id} section={settingsSection} onSectionChange={showSettings} onClose={() => showSettings(null)} initialModelView={modelEntry.view} initialModelType={modelEntry.type} />
+        </div>
+      ) : null}
     </div>
   );
 }

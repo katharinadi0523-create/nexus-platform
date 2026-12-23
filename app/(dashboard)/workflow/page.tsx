@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/ComingSoon";
+import { WorkflowListPage } from "@/components/agentos/workflow-list/workflow-list-page";
 
-export default function WorkflowPage() {
-  return <ComingSoon title="工作流正在集成中" message="该功能正在集成中，敬请期待" />;
+export default function Page() {
+  return <WorkflowListPage />;
 }

@@ -1,5 +1,5 @@
-import { ClawHubNextWorkbench } from "@/components/claw-hub-next/claw-hub-next-workbench";
+import { redirect } from "next/navigation";
 
 export default function ClawHubNextPage() {
-  return <ClawHubNextWorkbench />;
+  redirect("/agents");
 }

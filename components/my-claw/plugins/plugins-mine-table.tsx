@@ -151,11 +151,11 @@ export function PluginsMineTable({
 
   const handleDelete = (plugin: MinePluginItem) => {
     if (plugin.origin !== "claw") {
-      toast.info("内置插件不支持移除。");
+      toast.info("内置连接器不支持移除。");
       return;
     }
     onPluginsChange(plugins.filter((item) => item.id !== plugin.id));
-    toast.success(capabilityWorkspace ? `已从我的插件移除「${plugin.name}」` : `已删除「${plugin.name}」`);
+    toast.success(capabilityWorkspace ? `已从我的连接器移除「${plugin.name}」` : `已删除「${plugin.name}」`);
   };
 
   const handleConfig = (plugin: MinePluginItem) => {
@@ -176,7 +176,7 @@ export function PluginsMineTable({
     const ids = new Set(filteredPlugins.map((plugin) => plugin.id));
     const count = filteredPlugins.filter((plugin) => !plugin.enabled).length;
     onPluginsChange(plugins.map((plugin) => ids.has(plugin.id) ? { ...plugin, enabled: true } : plugin));
-    toast.success(count ? `已启用 ${count} 个插件` : "当前插件均已启用");
+    toast.success(count ? `已启用 ${count} 个连接器` : "当前连接器均已启用");
   };
   const addMcpSelections = (selections: ToolConfigSelection[]) => {
     const existingIds = new Set(plugins.map((plugin) => plugin.id));
@@ -195,9 +195,9 @@ export function PluginsMineTable({
       }));
     if (additions.length) {
       onPluginsChange([...plugins, ...additions]);
-      toast.success(`已添加 ${additions.length} 个 MCP`);
+      toast.success(`已添加 ${additions.length} 个连接器`);
     } else {
-      toast.info("所选 MCP 已在列表中");
+      toast.info("所选连接器已在列表中");
     }
   };
 
@@ -206,11 +206,11 @@ export function PluginsMineTable({
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-[20px] font-medium leading-8 tracking-normal text-[#0f172a]">
-            {viewSwitcher ?? "我的插件"}
+            {viewSwitcher ?? "我的连接器"}
           </h2>
           <p className="mt-1 text-sm text-[#5a6779]">
             {personalWorkspace
-              ? "管理已添加的插件，可启用、停用或移除。"
+              ? "管理已添加的连接器，可启用、停用或移除。"
               : visibleKinds
                 ? "管理已接入的 MCP / OpenAPI，按来源筛选并启停。"
               : "管理已接入的 MCP / OpenAPI / 工作流 / 本体动作，按来源筛选并启停。"}
@@ -223,9 +223,9 @@ export function PluginsMineTable({
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full min-w-[220px] sm:w-[220px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索插件名称" className="h-8 rounded border border-slate-200 bg-white pl-9 pr-3 text-sm shadow-none" />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索连接器名称" className="h-8 rounded border border-slate-200 bg-white pl-9 pr-3 text-sm shadow-none" />
             </div>
-            <Button type="button" variant="outline" size="icon" className="h-8 w-8 rounded border-slate-200" aria-label="刷新插件列表" title="刷新" onClick={() => { setCurrentPage(1); toast.success("插件列表已刷新"); }}><RefreshCw className="h-4 w-4" /></Button>
+            <Button type="button" variant="outline" size="icon" className="h-8 w-8 rounded border-slate-200" aria-label="刷新连接器列表" title="刷新" onClick={() => { setCurrentPage(1); toast.success("连接器列表已刷新"); }}><RefreshCw className="h-4 w-4" /></Button>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <div className="inline-flex h-8 items-center rounded border border-slate-200 bg-white p-0.5">
@@ -233,7 +233,7 @@ export function PluginsMineTable({
               <Button type="button" variant="ghost" size="icon" aria-label="卡片展示" title="卡片展示" aria-pressed={viewMode === "grid"} onClick={() => setViewMode("grid")} className={cn("h-7 w-7 rounded-sm", viewMode === "grid" && "bg-blue-50 text-blue-600")}><Grid2X2 className="h-4 w-4" /></Button>
             </div>
             <Button type="button" variant="outline" className="h-8 rounded border-slate-200 px-3 text-sm" onClick={enableAll}>一键启用</Button>
-            <Button type="button" className="h-8 rounded bg-[#2773ff] px-3 text-sm text-white hover:bg-blue-700" onClick={() => setMcpConfigOpen(true)}><PackagePlus className="mr-1 h-4 w-4" />配置插件</Button>
+            <Button type="button" className="h-8 rounded bg-[#2773ff] px-3 text-sm text-white hover:bg-blue-700" onClick={() => setMcpConfigOpen(true)}><PackagePlus className="mr-1 h-4 w-4" />配置连接器</Button>
           </div>
         </div>
       ) : personalWorkspace ? (
@@ -243,7 +243,7 @@ export function PluginsMineTable({
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索插件名称或描述"
+              placeholder="搜索连接器名称或描述"
               className="h-9 rounded-md border border-slate-200 bg-white pl-9 pr-3 text-[13px] text-slate-800 placeholder:text-slate-400 shadow-none focus-visible:border-[#2773ff]/40 focus-visible:ring-[#dbe7f4]"
             />
           </div>
@@ -319,7 +319,7 @@ export function PluginsMineTable({
         </>
       )}
 
-      {capabilityWorkspace ? <ToolConfigDialog open={mcpConfigOpen} onOpenChange={setMcpConfigOpen} onConfirm={addMcpSelections} allowedKinds={["mcp"]} title="配置MCP" confirmLabel="添加到我的插件" /> : null}
+      {capabilityWorkspace ? <ToolConfigDialog open={mcpConfigOpen} onOpenChange={setMcpConfigOpen} onConfirm={addMcpSelections} allowedKinds={["mcp"]} title="配置连接器" confirmLabel="添加到我的连接器" /> : null}
 
       {capabilityWorkspace && viewMode === "grid" ? <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {pageRows.map((plugin) => <article key={plugin.id} className="rounded-md border border-slate-200 bg-white p-4">
@@ -368,8 +368,8 @@ export function PluginsMineTable({
                       <div className="text-base font-semibold text-slate-900">暂无匹配结果</div>
                       <p className="text-sm leading-6 text-slate-500">
                 {personalWorkspace
-                  ? "没有匹配的插件，试试调整关键词。"
-                  : "没有匹配的插件，试试换个类型、来源或关键词。"}
+                  ? "没有匹配的连接器，试试调整关键词。"
+                  : "没有匹配的连接器，试试换个类型、来源或关键词。"}
                       </p>
                     </div>
                   </TableCell>

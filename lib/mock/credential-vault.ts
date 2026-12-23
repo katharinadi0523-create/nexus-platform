@@ -1,9 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { getGeneratedSkill } from "@/lib/agentos/generated-capabilities";
 import { clawHubList, type ClawHubListItem } from "@/lib/mock/claw-hub-next";
 
 export type CredentialScope = "workspace_public" | "claw_specific";
+/** 凭证给什么用。以后多一种资源，在这里加一条。 */
+export const CREDENTIAL_USAGE_LABEL = {
+  skill: "技能",
+  connector: "连接器",
+  model: "模型连接",
+  database: "数据库连接",
+  agent: "Agent",
+} as const;
+
+export type CredentialUsage = keyof typeof CREDENTIAL_USAGE_LABEL;
+
 export type CredentialStatus = "enabled" | "disabled";
 export type CredentialHealthStatus = "valid" | "error" | "untested";
 
@@ -51,6 +63,9 @@ export interface ServiceCredentialItem {
   name: string;
   templateId?: string;
   serviceName: string;
+  /** 不填表示给技能用 */
+  usage?: CredentialUsage;
+  /** 使用方的名称，如技能名、模型连接名 */
   skillName: string;
   description: string;
   allowedDomain: string;
@@ -97,6 +112,7 @@ export interface CreateServiceCredentialInput {
   name: string;
   templateId?: string;
   serviceName: string;
+  usage?: CredentialUsage;
   skillName: string;
   description: string;
   allowedDomain: string;
@@ -118,7 +134,7 @@ interface CredentialVaultStoreState {
   policy: CredentialSecurityPolicy;
 }
 
-const STORAGE_KEY = "nexus_claw_credential_vault_v2";
+const STORAGE_KEY = "nexus_claw_credential_vault_v4";
 const UPDATE_EVENT = "nexus-credential-vault-v2-updated";
 
 export const ENV_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,95}$/;
@@ -300,7 +316,25 @@ export function findSkillTemplateByName(skillName: string): SkillCredentialTempl
       tpl.skillName.toLowerCase() === normalized ||
       tpl.skillDisplayName.toLowerCase() === normalized ||
       tpl.serviceName.toLowerCase() === normalized
-  );
+  ) ?? generatedSkillTemplate(skillName);
+}
+
+/** 从 API 创建的技能没有固定模板，按它要的变量名拼一份。 */
+function generatedSkillTemplate(skillName: string): SkillCredentialTemplate | undefined {
+  const skill = getGeneratedSkill(skillName);
+  if (!skill?.envKey) return undefined;
+  return {
+    id: `tpl-${skill.id}`,
+    skillName: skill.name,
+    skillDisplayName: skill.displayName,
+    serviceName: skill.displayName,
+    description: skill.description,
+    defaultScopeRecommendation: "workspace_public",
+    allowedDomain: skill.host,
+    helpUrl: "",
+    helpLabel: "",
+    fields: [{ envKey: skill.envKey, label: skill.envKey, placeholder: "请输入密钥", sensitive: true, required: true }],
+  };
 }
 
 export function resolveSkillCredentialForClaw(
@@ -309,8 +343,9 @@ export function resolveSkillCredentialForClaw(
   skillName: string
 ): ResolvedSkillCredential {
   const targetSkill = skillName.trim().toLowerCase();
+  const chosenId = getGeneratedSkill(skillName)?.credentialId;
   const matching = credentials.filter(
-    (item) => item.skillName.trim().toLowerCase() === targetSkill
+    (item) => item.id === chosenId || item.skillName.trim().toLowerCase() === targetSkill
   );
 
   // 1. 最高优先级：已启用且指定授权给当前 Claw 的专属凭证
@@ -384,7 +419,7 @@ export const INITIAL_CREDENTIALS: ServiceCredentialItem[] = [
     healthStatus: "valid",
     healthMessage: "连通性检测通过（响应 142ms）",
     lastTestedAt: "2026-12-12 09:30:00",
-    creator: "RowanDI",
+    creator: "Rowan",
     updatedAt: "2026-12-10 17:40:12",
     lastUsedAt: "2026-12-12 14:15:08",
     scrubHitCount: 2,
@@ -394,6 +429,7 @@ export const INITIAL_CREDENTIALS: ServiceCredentialItem[] = [
     name: "Petstore 研发测试账号",
     templateId: "tpl-petstore-openapi",
     serviceName: "Petstore 开放平台",
+    usage: "connector",
     skillName: "petstore-openapi",
     description: "成组托管 Petstore 接口地址与访问密钥，仅授权给研发与值守类 Claw 使用。",
     allowedDomain: "api.petstore.io",
@@ -418,7 +454,7 @@ export const INITIAL_CREDENTIALS: ServiceCredentialItem[] = [
     healthStatus: "valid",
     healthMessage: "连通性检测通过（响应 98ms）",
     lastTestedAt: "2026-12-11 16:20:00",
-    creator: "宋砚",
+    creator: "周天野",
     updatedAt: "2026-12-11 15:12:40",
     lastUsedAt: "2026-12-12 11:20:33",
     scrubHitCount: 0,
@@ -445,7 +481,7 @@ export const INITIAL_CREDENTIALS: ServiceCredentialItem[] = [
     healthStatus: "valid",
     healthMessage: "连通性检测通过（响应 185ms）",
     lastTestedAt: "2026-12-12 08:10:00",
-    creator: "林越",
+    creator: "邸若楠",
     updatedAt: "2026-12-09 20:05:19",
     lastUsedAt: "2026-12-12 14:01:44",
     scrubHitCount: 1,
@@ -472,7 +508,7 @@ export const INITIAL_CREDENTIALS: ServiceCredentialItem[] = [
     healthStatus: "valid",
     healthMessage: "连通性检测通过（响应 210ms）",
     lastTestedAt: "2026-12-11 10:00:00",
-    creator: "RowanDI",
+    creator: "Rowan",
     updatedAt: "2026-12-08 11:24:00",
     lastUsedAt: "2026-12-12 10:18:27",
     scrubHitCount: 0,
@@ -499,11 +535,55 @@ export const INITIAL_CREDENTIALS: ServiceCredentialItem[] = [
     healthStatus: "error",
     healthMessage: "服务返回鉴权或额度异常，建议轮换密钥后重新测通",
     lastTestedAt: "2026-12-12 12:00:00",
-    creator: "孟川",
+    creator: "张明轩",
     updatedAt: "2026-12-07 14:30:00",
     lastUsedAt: "2026-12-12 11:55:00",
     scrubHitCount: 0,
   },
+];
+
+function sharedCredential(
+  input: Pick<ServiceCredentialItem, "id" | "name" | "serviceName" | "usage" | "skillName" | "allowedDomain" | "creator"> & {
+    secrets: [envKey: string, label: string, preview: string, plain?: boolean][];
+    error?: string;
+  }
+): ServiceCredentialItem {
+  const { secrets, error, ...rest } = input;
+  return {
+    ...rest,
+    description: "",
+    scope: "workspace_public",
+    boundClawIds: [],
+    fields: secrets.map(([envKey, label, preview, plain]) => ({
+      envKey,
+      label,
+      sensitive: !plain,
+      maskedPreview: preview,
+      plainValue: plain ? preview : undefined,
+    })),
+    status: "enabled",
+    healthStatus: error ? "error" : "valid",
+    healthMessage: error ?? "连通性检测通过",
+    lastTestedAt: "2026-12-22 18:00:00",
+    updatedAt: "2026-12-18 10:20:00",
+    lastUsedAt: "2026-12-23 09:30:00",
+    scrubHitCount: 0,
+  };
+}
+
+const SHARED_CREDENTIALS: ServiceCredentialItem[] = [
+  sharedCredential({ id: "svc-model-bailian", name: "阿里云百炼密钥", serviceName: "阿里云百炼", usage: "model", skillName: "通义对话服务、结果重排服务", allowedDomain: "dashscope.aliyuncs.com", creator: "邸若楠", secrets: [["DASHSCOPE_API_KEY", "接口密钥", "sk-7••••••d20e"]] }),
+  sharedCredential({ id: "svc-model-deepseek", name: "DeepSeek 密钥", serviceName: "DeepSeek 开放平台", usage: "model", skillName: "DeepSeek 推理", allowedDomain: "api.deepseek.com", creator: "周天野", secrets: [["DEEPSEEK_API_KEY", "接口密钥", "sk-a••••••51bc"]] }),
+  sharedCredential({ id: "svc-model-zhipu", name: "智谱密钥", serviceName: "智谱开放平台", usage: "model", skillName: "检索向量服务", allowedDomain: "open.bigmodel.cn", creator: "雷艳艳", secrets: [["ZHIPU_API_KEY", "接口密钥", "zp-4••••••08fa"]], error: "服务返回密钥无效，请更换后重新检测" }),
+  sharedCredential({ id: "svc-model-kimi", name: "Kimi 密钥", serviceName: "月之暗面开放平台", usage: "model", skillName: "Kimi 长文本", allowedDomain: "api.moonshot.cn", creator: "雷艳艳", secrets: [["MOONSHOT_API_KEY", "接口密钥", "sk-m••••••7731"]] }),
+  sharedCredential({ id: "svc-model-minimax", name: "MiniMax 密钥", serviceName: "MiniMax 开放平台", usage: "model", skillName: "MiniMax 办公模型", allowedDomain: "api.minimax.chat", creator: "雷艳艳", secrets: [["MINIMAX_API_KEY", "接口密钥", "mm-2••••••c4e9"]] }),
+  sharedCredential({ id: "svc-db-ops", name: "运维工单库只读账号", serviceName: "PostgreSQL", usage: "database", skillName: "运维工单库", allowedDomain: "pg-ops.internal", creator: "邸若楠", secrets: [["DB_USER", "用户名", "agent_reader", true], ["DB_PASSWORD", "密码", "••••••••"]] }),
+  sharedCredential({ id: "svc-db-office", name: "办公流程库只读账号", serviceName: "MySQL", usage: "database", skillName: "办公流程库", allowedDomain: "mysql-office.internal", creator: "雷艳艳", secrets: [["DB_USER", "用户名", "agent_reader", true], ["DB_PASSWORD", "密码", "••••••••"]] }),
+  sharedCredential({ id: "svc-db-finance", name: "财务核算库只读账号", serviceName: "Oracle", usage: "database", skillName: "财务核算库", allowedDomain: "ora-fin.internal", creator: "赵士杰", secrets: [["DB_USER", "用户名", "agent_reader", true], ["DB_PASSWORD", "密码", "••••••••"]] }),
+  sharedCredential({ id: "svc-db-shared", name: "通用只读账号", serviceName: "数据平台", usage: "database", skillName: "科研项目库、人事档案库、合同归档库", allowedDomain: "*.internal", creator: "赵士杰", secrets: [["DB_USER", "用户名", "agent_reader", true], ["DB_PASSWORD", "密码", "••••••••"]] }),
+  sharedCredential({ id: "svc-company-check", name: "企业资质查询凭证", serviceName: "企业信息服务", usage: "connector", skillName: "企业资质查询", allowedDomain: "company.example.com", creator: "赵士杰", secrets: [["COMPANY_API_KEY", "接口密钥", "cq-1••••••6b3d"]] }),
+  sharedCredential({ id: "svc-agent-supplier", name: "供应商平台凭证", serviceName: "供应商平台", usage: "agent", skillName: "供应商询价 Agent", allowedDomain: "supplier.example.com", creator: "Rowan", secrets: [["SUPPLIER_TOKEN", "访问令牌", "sp-9••••••e7a2"]] }),
+  sharedCredential({ id: "svc-agent-ticket", name: "工单系统凭证", serviceName: "工单系统", usage: "agent", skillName: "工单分类 Agent", allowedDomain: "ticket.example.com", creator: "邸若楠", secrets: [["TICKET_API_KEY", "接口密钥", "tk-5••••••90cd"]] }),
 ];
 
 export const INITIAL_AUDIT_LOGS: CredentialAuditLog[] = [
@@ -601,7 +681,7 @@ export const INITIAL_SECURITY_POLICY: CredentialSecurityPolicy = {
 
 function getDefaultStoreState(): CredentialVaultStoreState {
   return {
-    credentials: INITIAL_CREDENTIALS,
+    credentials: [...INITIAL_CREDENTIALS, ...SHARED_CREDENTIALS],
     auditLogs: INITIAL_AUDIT_LOGS,
     policy: INITIAL_SECURITY_POLICY,
   };
@@ -690,7 +770,7 @@ export function useCredentialVault() {
       }
       const skillName = input.skillName.trim();
       if (!skillName) {
-        return { ok: false, error: "请填写或选择关联的技能名称" };
+        return { ok: false, error: "请填写使用方的名称" };
       }
       if (input.fields.length === 0) {
         return { ok: false, error: "请至少配置一项凭证字段" };
@@ -725,10 +805,11 @@ export function useCredentialVault() {
         name,
         templateId: input.templateId,
         serviceName: input.serviceName.trim() || skillName,
+        usage: input.usage,
         skillName,
         description:
           input.description.trim() ||
-          `为「${skillName}」技能托管外部服务连接凭证。`,
+          `供「${skillName}」访问外部服务。`,
         allowedDomain: input.allowedDomain.trim() || "*",
         scope: input.scope,
         boundClawIds:
@@ -738,7 +819,7 @@ export function useCredentialVault() {
         healthStatus: input.testedValid ? "valid" : "untested",
         healthMessage: input.testedValid ? "保存前连通性测试通过" : "尚未执行连通性测试",
         lastTestedAt: input.testedValid ? now : null,
-        creator: "RowanDI",
+        creator: "Rowan",
         updatedAt: now,
         lastUsedAt: null,
         scrubHitCount: 0,

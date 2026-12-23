@@ -1,5 +1,5 @@
-import { SkillsPage } from "@/components/skills/skills-page";
+import { SkillsManagement } from "@/components/skills/skills-management-page";
 
 export default function SkillsManagementPage() {
-  return <SkillsPage moduleView="management" />;
+  return <SkillsManagement />;
 }

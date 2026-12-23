@@ -357,7 +357,7 @@ function MineSkillsWorkbench({
     <div className="mx-auto w-full max-w-[1440px] px-4 py-5 md:px-6">
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          {capabilityWorkspace && onOpenPlaza ? <Button type="button" variant="outline" size="icon" aria-label="返回技能广场" className="h-9 w-9 shrink-0 rounded-md border-slate-200 bg-white" onClick={onOpenPlaza}><ChevronLeft className="size-4" /></Button> : null}
+          {capabilityWorkspace && onOpenPlaza ? <Button type="button" variant="outline" size="icon" aria-label="返回技能" className="h-9 w-9 shrink-0 rounded-md border-slate-200 bg-white" onClick={onOpenPlaza}><ChevronLeft className="size-4" /></Button> : null}
           <div>
             <h2 className="text-[20px] font-medium leading-8 tracking-normal text-[#0f172a]">
               {capabilityWorkspace && personalWorkspace ? "我的技能" : viewSwitcher ?? "我的技能"}

@@ -32,6 +32,7 @@ import { updateStoredPersonalSkill, upsertPersonalSkill, writePersonalSkillOverr
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { NewChatComposer, type NewChatInput } from "@/components/claw-client/work/new-chat-composer";
 import { ComposerWithAgents } from "./composer-with-agents";
 import { EnterpriseSessionPanel } from "./enterprise-session-panel";
 import { ExpenseChatPanel } from "./expense-chat-panel";
@@ -45,6 +46,10 @@ interface ChatWorkspaceProps {
   personalMode?: boolean;
   /** Shows a runtime model error in the new-session prototype. */
   modelErrorDemo?: ModelErrorDemoState;
+  /** 使用端：发出第一条消息后新建一段对话 */
+  onStartChat?: (input: NewChatInput) => void;
+  /** 使用端：预先选好和谁聊 */
+  initialAgentId?: string | null;
 }
 
 const PERSONAL_HOME_SUGGESTIONS = [
@@ -61,12 +66,16 @@ function BlankChatPanel({
   modelErrorDemo,
   skillEditContext,
   skillCreateContext,
+  onStartChat,
+  initialAgentId,
 }: {
   personalMode?: boolean;
   onOpenWorkspace?: () => void;
   modelErrorDemo?: ModelErrorDemoState;
   skillEditContext?: SkillEditChatContext;
   skillCreateContext?: SkillCreateChatContext;
+  onStartChat?: (input: NewChatInput) => void;
+  initialAgentId?: string | null;
 }) {
   const router = useRouter();
   const detail = useMemo(() => getPersonalClawDetail(), []);
@@ -185,17 +194,21 @@ function BlankChatPanel({
                 我们今天要做些什么？
               </h2>
               <div className="mt-6 w-full">
-                <ComposerWithAgents
-                  detail={detail}
-                  modelScopeKey="new"
-                  modelPickerOpen={modelPickerOpen}
-                  onModelPickerOpenChange={setModelPickerOpen}
-                  personalMode={personalMode}
-                  onOpenWorkspace={onOpenWorkspace ?? (() => chat?.openWorkspaceInSidebar?.())}
-                  value={draft}
-                  onChange={setDraft}
-                  onSend={() => setDraft("")}
-                />
+                {onStartChat ? (
+                  <NewChatComposer value={draft} onChange={setDraft} initialAgentId={initialAgentId} onStart={onStartChat} onOpenWorkspace={() => chat?.openWorkspaceInSidebar?.()} />
+                ) : (
+                  <ComposerWithAgents
+                    detail={detail}
+                    modelScopeKey="new"
+                    modelPickerOpen={modelPickerOpen}
+                    onModelPickerOpenChange={setModelPickerOpen}
+                    personalMode={personalMode}
+                    onOpenWorkspace={onOpenWorkspace ?? (() => chat?.openWorkspaceInSidebar?.())}
+                    value={draft}
+                    onChange={setDraft}
+                    onSend={() => setDraft("")}
+                  />
+                )}
               </div>
               <div className="mt-6 w-full text-left">
                 <div className="mb-1.5 text-[12px] text-[#9ca3b8]">试一试</div>
@@ -380,7 +393,7 @@ function LegacyPersonalChatContent({
   );
 }
 
-export function ChatWorkspace({ sessionId, messageId, personalMode = false, modelErrorDemo }: ChatWorkspaceProps) {
+export function ChatWorkspace({ sessionId, messageId, personalMode = false, modelErrorDemo, onStartChat, initialAgentId }: ChatWorkspaceProps) {
   const { setActiveSession } = useMyClaw();
   const sessionKey = sessionId ?? null;
   const [boot] = useState(() => takeWorkspaceChatBootstrap());
@@ -431,6 +444,8 @@ export function ChatWorkspace({ sessionId, messageId, personalMode = false, mode
             modelErrorDemo={modelErrorDemo}
             skillEditContext={boot?.skillEdit}
             skillCreateContext={boot?.skillCreate}
+            onStartChat={onStartChat}
+            initialAgentId={initialAgentId}
           />
         </PersonalConversationShell>
       );

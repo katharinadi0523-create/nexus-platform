@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/ComingSoon";
+import { DatabaseListPage } from "@/components/agentos/database/database-list-page";
 
-export default function DatabasePage() {
-  return <ComingSoon title="数据库正在集成中" message="该功能正在集成中，敬请期待" />;
+export default function Page() {
+  return <DatabaseListPage />;
 }

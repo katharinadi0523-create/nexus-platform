@@ -47,7 +47,7 @@ export function PersonalPluginDetailDialog({ plugin, onClose, onEdit, onToggle, 
             {plugin.personalCreated ? <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { onClose(); onEdit(plugin); }}>编辑配置</Button> : null}
           </div>
           <dl className={cn("mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-100 pt-4 text-sm", plugin.personalCreated ? "sm:grid-cols-2" : "sm:grid-cols-4")}>
-            <div><dt className="text-xs text-slate-400">插件类型</dt><dd className="mt-1 font-medium text-slate-800">{plugin.kind === "mcp" ? "MCP" : "OpenAPI"}</dd></div>
+            <div><dt className="text-xs text-slate-400">连接器类型</dt><dd className="mt-1 font-medium text-slate-800">{plugin.kind === "mcp" ? "MCP" : "OpenAPI"}</dd></div>
             {plugin.personalCreated ? <div><dt className="text-xs text-slate-400">添加时间</dt><dd className="mt-1 font-medium text-slate-800">{plugin.addedAt ?? plugin.updatedAt}</dd></div> : <>
               <div><dt className="text-xs text-slate-400">业务类型</dt><dd className="mt-1 font-medium text-slate-800">{categories.length ? categories.join("、") : "未分类"}</dd></div>
               <div><dt className="text-xs text-slate-400">更新时间</dt><dd className="mt-1 font-medium text-slate-800">{detail?.publishedAt ?? plugin.updatedAt}</dd></div>
@@ -66,7 +66,7 @@ export function PersonalPluginDetailDialog({ plugin, onClose, onEdit, onToggle, 
             {filteredTools.length ? <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">{filteredTools.map((tool) => <li key={tool.name} className="flex items-start gap-3 px-4 py-3"><Wrench className="mt-1 size-4 shrink-0 text-slate-400" /><div className="min-w-0"><p className="break-all text-sm font-medium text-slate-900">{tool.name}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-600">{tool.description || "暂无说明"}</p></div></li>)}</ul> : <div className="rounded-lg border border-dashed border-slate-200 px-5 py-12 text-center text-sm text-slate-500">{tools.length ? "没有匹配的工具" : "暂未提供工具信息"}</div>}
           </div>
         </div>
-        {plugin.origin !== "builtin" ? <DialogFooter className="border-t border-slate-100 px-6 py-4"><Button type="button" variant="outline" onClick={onDelete} className="text-red-600 hover:text-red-700"><Trash2 className="mr-2 size-4" />{plugin.personalCreated ? "删除插件" : "移除"}</Button></DialogFooter> : null}
+        {plugin.origin !== "builtin" ? <DialogFooter className="border-t border-slate-100 px-6 py-4"><Button type="button" variant="outline" onClick={onDelete} className="text-red-600 hover:text-red-700"><Trash2 className="mr-2 size-4" />{plugin.personalCreated ? "删除连接器" : "移除"}</Button></DialogFooter> : null}
       </DialogContent>
     </Dialog>
   );

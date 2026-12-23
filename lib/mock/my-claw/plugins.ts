@@ -362,7 +362,7 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
     kind: "mcp",
     origin: "claw",
     publisherScope: "organization",
-    creator: "赵六六",
+    creator: "周天野",
     updatedAt: "2026-04-01 20:00:00",
   },
   {
@@ -375,7 +375,7 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
     kind: "mcp",
     origin: "claw",
     publisherScope: "organization",
-    creator: "赵六六",
+    creator: "周天野",
     updatedAt: "2026-04-02 20:00:00",
   },
   {
@@ -388,7 +388,7 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
     kind: "mcp",
     origin: "claw",
     publisherScope: "organization",
-    creator: "赵六六",
+    creator: "周天野",
     updatedAt: "2026-04-03 20:00:00",
   },
   {
@@ -401,7 +401,7 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
     kind: "workflow",
     origin: "claw",
     publisherScope: "organization",
-    creator: "赵六六",
+    creator: "周天野",
     updatedAt: "2026-04-04 20:00:00",
   },
   {
@@ -414,7 +414,7 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
     kind: "workflow",
     origin: "claw",
     publisherScope: "organization",
-    creator: "赵六六",
+    creator: "周天野",
     updatedAt: "2026-04-05 20:00:00",
   },
   {
@@ -427,7 +427,7 @@ const INITIAL_CLAW_PLUGINS: MinePluginItem[] = [
     kind: "plugin",
     origin: "claw",
     publisherScope: "platform",
-    creator: "赵六六",
+    creator: "周天野",
     updatedAt: "2026-04-06 20:00:00",
   },
 ];

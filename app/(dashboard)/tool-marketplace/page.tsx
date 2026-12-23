@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/ComingSoon";
+import { redirect } from "next/navigation";
 
 export default function ToolMarketplacePage() {
-  return <ComingSoon title="插件广场正在集成中" message="该功能正在集成中，敬请期待" />;
+  redirect("/skills-hub?type=connector");
 }

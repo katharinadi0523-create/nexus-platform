@@ -42,11 +42,11 @@ export const CURRENT_USER_ID = "u-me";
 
 export const TENANT_USERS: TenantUser[] = [
   { id: CURRENT_USER_ID, name: MY_CLAW_USER_DISPLAY_NAME, account: "diruonan", email: "diruonan@example.com", org: "总公司/市场部", projects: ["智能客服项目", "年度品牌升级"], hasClaw: true, visible: true },
-  { id: "u-linzhou", name: "林舟", account: "linzhou", email: "linzhou@example.com", org: "总公司/市场部", projects: ["年度品牌升级", "渠道拓展计划"], hasClaw: true, visible: true },
-  { id: "u-zhouhe", name: "周禾", account: "zhouhe", email: "zhouhe@example.com", org: "总公司/市场部", projects: [], hasClaw: true, visible: true },
-  { id: "u-wangyue", name: "王悦", account: "wangyue", email: "wangyue@example.com", org: "总公司/市场部", projects: ["智能客服项目", "渠道拓展计划"], hasClaw: false, visible: true },
-  { id: "u-chenlan", name: "陈岚", account: "chenlan", email: "chenlan@example.com", org: "总公司/研发中心", projects: ["智能客服项目", "平台架构升级"], hasClaw: true, visible: true },
-  { id: "u-xuyan", name: "许言", account: "xuyan", email: "xuyan@example.com", org: "总公司/研发中心", projects: ["平台架构升级"], hasClaw: true, visible: true },
+  { id: "u-leiyanyan", name: "雷艳艳", account: "leiyanyan", email: "leiyanyan@example.com", org: "总公司/市场部", projects: ["年度品牌升级", "渠道拓展计划"], hasClaw: true, visible: true },
+  { id: "u-zhaoshijie", name: "赵士杰", account: "zhaoshijie", email: "zhaoshijie@example.com", org: "总公司/市场部", projects: [], hasClaw: true, visible: true },
+  { id: "u-zhoutianye", name: "周天野", account: "zhoutianye", email: "zhoutianye@example.com", org: "总公司/市场部", projects: ["智能客服项目", "渠道拓展计划"], hasClaw: false, visible: true },
+  { id: "u-rowan", name: "Rowan", account: "rowan", email: "rowan@example.com", org: "总公司/研发中心", projects: ["智能客服项目", "平台架构升级"], hasClaw: true, visible: true },
+  { id: "u-liuhaoran", name: "刘浩然", account: "liuhaoran", email: "liuhaoran@example.com", org: "总公司/研发中心", projects: ["平台架构升级"], hasClaw: true, visible: true },
   { id: "u-zhaoyiming", name: "赵一鸣", account: "zhaoyiming", email: "zhaoyiming@example.com", org: "总公司/产品部", projects: ["智能客服项目"], hasClaw: true, visible: true },
   { id: "u-songqi", name: "宋琪", account: "songqi", email: "songqi@example.com", org: "总公司/产品部", projects: ["年度品牌升级"], hasClaw: true, visible: true },
   { id: "u-sunqing", name: "孙晴", account: "sunqing", email: "sunqing@example.com", org: "华东分公司/销售部", projects: [], hasClaw: true, visible: false },

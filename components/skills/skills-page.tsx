@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   ChangeEvent,
   useCallback,
@@ -11,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Plug,
   AlertTriangle,
   ArrowDown,
   ArrowLeft,
@@ -102,9 +104,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SkillCredentialDialog } from "@/components/agentos/plaza/skill-credential-dialog";
 import { SkillImportPage } from "@/components/skills/skill-import-page";
 import { SkillCreateModal } from "@/components/skills/skill-create-modal";
 import { SkillsPagination } from "@/components/skills/skills-pagination";
+import type { GeneratedSkill } from "@/lib/agentos/generated-capabilities";
+import { findSkillCredentialNeed } from "@/lib/mock/agentos/plaza";
+import { SKILL_CREDENTIAL_TEMPLATES } from "@/lib/mock/credential-vault";
 import {
   SkillHubV2Workbench,
   type SkillHubV2Seed,
@@ -475,6 +481,46 @@ const initialMarketplace: SkillTemplate[] = marketplaceSeeds.map((template, inde
     files: cloneFiles(template.files, `seed-${template.id}`),
   };
 });
+
+const credentialMarketplaceSkills: SkillTemplate[] = SKILL_CREDENTIAL_TEMPLATES.map((template, index) => ({
+  id: `cred-${template.id}`,
+  name: template.skillDisplayName,
+  author: "平台",
+  publishedAt: "2026-12-20 10:00",
+  publishedBy: "平台",
+  version: "1.0",
+  description: template.description,
+  category: "效率工具",
+  sourceType: "platform",
+  audienceCategory: "efficiency",
+  isFavorite: false,
+  tags: ["需要凭证"],
+  downloads: 120 + index * 8,
+  boundToCEC: false,
+  files: [
+    {
+      id: `cred-${template.id}-skill-md`,
+      path: "SKILL.md",
+      content: `---\nname: ${template.skillName}\ndescription: ${template.description}\n---\n\n${template.description}`,
+    },
+  ],
+}));
+
+function fromGeneratedSkill(skill: GeneratedSkill): MySkill {
+  return {
+    ...createMySkill({
+      id: skill.id,
+      name: skill.name,
+      displayName: skill.displayName,
+      description: skill.description,
+      category: "效率工具",
+      tags: [],
+      source: "blank",
+      files: skill.files.map((file) => ({ id: `${skill.id}-${file.path}`, ...file })),
+    }),
+    updatedAt: skill.createdAt,
+  };
+}
 
 const initialMySkills: MySkill[] = [
   createMySkill({
@@ -1701,6 +1747,8 @@ export interface SkillsPageProps {
   onCreatePersonalSkill?: () => void;
   onOpenManagement?: () => void;
   managementCount?: number;
+  /** 从 API 创建的技能，排在列表最前 */
+  generatedSkills?: GeneratedSkill[];
 }
 
 /** Embeddable skills hub/management UI. Route entry is the default export below. */
@@ -1713,12 +1761,19 @@ export function SkillsPage({
   onCreatePersonalSkill,
   onOpenManagement,
   managementCount,
+  generatedSkills,
 }: SkillsPageProps) {
   const [activeTab, setActiveTab] = useState<SkillsTab>(
     moduleView === "management" ? "mine" : "marketplace"
   );
-  const [marketplaceSkills, setMarketplaceSkills] = useState<SkillTemplate[]>(initialMarketplace);
-  const [mySkills, setMySkills] = useState<MySkill[]>(initialMySkills);
+  const [marketplaceSkills, setMarketplaceSkills] = useState<SkillTemplate[]>(
+    capabilityWorkspace ? [...credentialMarketplaceSkills, ...initialMarketplace] : initialMarketplace
+  );
+  const [pendingCredentialSkill, setPendingCredentialSkill] = useState<SkillTemplate | null>(null);
+  const [mySkills, setMySkills] = useState<MySkill[]>(() => [
+    ...(generatedSkills ?? []).map(fromGeneratedSkill),
+    ...initialMySkills,
+  ]);
   const [selectedSkillId, setSelectedSkillId] = useState(initialMySkills[0]?.id ?? "");
   const [focusedSkillId, setFocusedSkillId] = useState(initialMySkills[0]?.id ?? "");
   const [marketSearch, setMarketSearch] = useState("");
@@ -2557,6 +2612,11 @@ export function SkillsPage({
       return;
     }
 
+    if (capabilityWorkspace && findSkillCredentialNeed(template.name, template.id) && pendingCredentialSkill?.id !== template.id) {
+      setPendingCredentialSkill(template);
+      return;
+    }
+
     const addedSkill = createMySkill({
       id: `market-${template.id}`,
       name: template.name,
@@ -2576,6 +2636,7 @@ export function SkillsPage({
       current.some(isAlreadyAdded) ? current : [addedSkill, ...current]
     );
     toast.success(`已添加「${template.name}」到我的技能`);
+    setPendingCredentialSkill(null);
   };
 
   const isTemplateAdded = (template: SkillTemplate) =>
@@ -3292,7 +3353,7 @@ source_url: "${parsedUrl.toString()}"
     const alreadyAdded = isTemplateAdded(skill);
 
     return (
-      <section className="relative -m-6 min-h-[calc(100vh-56px)] bg-white">
+      <section className={cn("relative min-h-[calc(100vh-56px)] bg-white", !isHubModule && "-m-6")}>
         <div className="flex h-[56px] items-center justify-between border-b border-[#ebeef5] px-6">
           {showBackButton ? (
             <button
@@ -3303,7 +3364,7 @@ source_url: "${parsedUrl.toString()}"
               <span className="inline-flex size-7 items-center justify-center rounded-[4px] border border-[#dfe2eb] bg-white text-[#292f42]">
                 <ChevronLeft className="size-4" />
               </span>
-              <span>技能广场</span>
+              <span>{isHubModule && !capabilityWorkspace ? "返回" : "技能广场"}</span>
             </button>
           ) : (
             <div />
@@ -3875,12 +3936,16 @@ source_url: "${parsedUrl.toString()}"
               </>
             ) : (
               <div className="space-y-4">
-                {!embedded ? (
+                {!embedded && viewSwitcher !== null ? (
                   <h1 className="text-[28px] font-semibold leading-[36px] tracking-tight text-[#0f131f]">
-                    <span className="bg-gradient-to-r from-[#2d8cff] to-[#184ff2] bg-clip-text text-transparent">
-                      技能工具
-                    </span>
-                    <span>聚广场，赋能新体验</span>
+                    {viewSwitcher ?? (
+                      <>
+                        <span className="bg-gradient-to-r from-[#2d8cff] to-[#184ff2] bg-clip-text text-transparent">
+                          技能工具
+                        </span>
+                        <span>聚广场，赋能新体验</span>
+                      </>
+                    )}
                   </h1>
                 ) : null}
 
@@ -4150,6 +4215,17 @@ source_url: "${parsedUrl.toString()}"
 
         {embedded && selectedMarketplaceDetail ? renderMarketplaceDetailDialog(selectedMarketplaceDetail) : null}
 
+        {pendingCredentialSkill ? (
+          <SkillCredentialDialog
+            open
+            skillName={pendingCredentialSkill.name}
+            skillId={pendingCredentialSkill.id}
+            personal={embedded}
+            onClose={() => setPendingCredentialSkill(null)}
+            onConfirm={() => handleAddTemplateToMine(pendingCredentialSkill)}
+          />
+        ) : null}
+
         {isManagementModule ? (
           <TabsContent
             value="mine"
@@ -4358,6 +4434,15 @@ source_url: "${parsedUrl.toString()}"
                           </div>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild className="items-start gap-2.5 rounded-[4px] p-2.5">
+                          <Link href="/skills-management/from-api">
+                            <Plug className="mt-0.5 size-4 text-[#184ff2]" />
+                            <div>
+                              <div className="text-[13px] font-medium text-[#0f131f]">从 API 创建</div>
+                              <div className="text-[11px] text-[#646c85]">放一份接口文档，做成技能</div>
+                            </div>
+                          </Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           className="items-start gap-2.5 rounded-[4px] p-2.5"
                           onSelect={openSkillHubV2Create}

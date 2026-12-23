@@ -30,7 +30,7 @@ import { getApprovalActionState } from "@/lib/security-level";
 import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
 import { cn } from "@/lib/utils";
 
-const CURRENT_OPERATOR = "RowanDI";
+const CURRENT_OPERATOR = "Rowan";
 // Claw Hub's “我的Claw” entry is the everyday/basic client. Project collaboration
 // remains available from the shape switcher inside the client.
 const PERSONAL_CLAW_URL = "/claw-client";

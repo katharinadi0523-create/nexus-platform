@@ -66,7 +66,7 @@ export const MOCK_ONTOLOGY_SCENES: OntologyScene[] = [
     actionNames: ["提交报价审批", "更新商机阶段", "分配负责人"],
     functionNames: ["计算商机赢率"],
     updatedAt: "2026-11-16",
-    updatedBy: "苏澄",
+    updatedBy: "Rowan",
     tone: "blue",
   },
   {
@@ -81,7 +81,7 @@ export const MOCK_ONTOLOGY_SCENES: OntologyScene[] = [
     actionNames: ["催办发货", "标记签收异常", "创建退货单", "改约配送"],
     functionNames: ["预估送达时间", "计算履约时效"],
     updatedAt: "2026-11-18",
-    updatedBy: "陈屿",
+    updatedBy: "赵士杰",
     tone: "indigo",
   },
   {
@@ -96,7 +96,7 @@ export const MOCK_ONTOLOGY_SCENES: OntologyScene[] = [
     actionNames: ["催办发货", "标记签收异常", "创建退货单", "改约配送"],
     functionNames: ["预估送达时间", "计算履约时效"],
     updatedAt: "2026-10-09",
-    updatedBy: "林越",
+    updatedBy: "邸若楠",
     tone: "sky",
   },
   {
@@ -111,7 +111,7 @@ export const MOCK_ONTOLOGY_SCENES: OntologyScene[] = [
     actionNames: ["发起补货", "冻结库存"],
     functionNames: [],
     updatedAt: "2026-11-12",
-    updatedBy: "许珂",
+    updatedBy: "雷艳艳",
     tone: "teal",
   },
   {
@@ -126,7 +126,7 @@ export const MOCK_ONTOLOGY_SCENES: OntologyScene[] = [
     actionNames: [],
     functionNames: ["计算供应商评分"],
     updatedAt: "2026-09-27",
-    updatedBy: "苏澄",
+    updatedBy: "Rowan",
     tone: "violet",
   },
 ];

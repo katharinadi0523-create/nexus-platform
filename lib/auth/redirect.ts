@@ -1,4 +1,4 @@
-const DEFAULT_POST_LOGIN_PATH = "/claw-hub-next";
+const DEFAULT_POST_LOGIN_PATH = "/overview";
 
 /**
  * Only allow same-origin relative paths for post-login redirects.

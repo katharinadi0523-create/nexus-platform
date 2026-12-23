@@ -1,0 +1,122 @@
+"use client";
+
+import { useMemo } from "react";
+import { AGENT_KINDS, frameworkLabel, type AgentKind } from "@/lib/agentos/agent-kinds";
+import { useAgents } from "@/lib/agentos/agent-store";
+import { useMyDevices } from "@/lib/agentos/my-devices";
+import { MY_CLAW_BRAND_NAME } from "@/lib/mock/my-claw/branding";
+import { agentDetails } from "@/lib/mock/agentos/agent-details";
+import { LEAD_CLAW_ID } from "./work-types";
+
+/** 使用端里能聊、能派任务的 Agent。 */
+export interface WorkAgent {
+  id: string;
+  name: string;
+  kind: AgentKind | "personal";
+  /** 框架或类型，加上运行位置，如“DSH · MacBook Pro”；离线时写在最后 */
+  note: string;
+  /** 在哪里运行：平台、外部服务，或某台机器 */
+  location: string;
+  description?: string;
+  online: boolean;
+  /** 在本人电脑上运行，只接本人派的任务 */
+  onMyDevice?: boolean;
+  /** 在选择列表里归到哪一组 */
+  group: "我的" | "已发布";
+}
+
+export const PERSONAL_CLAW: WorkAgent = {
+  id: LEAD_CLAW_ID,
+  name: MY_CLAW_BRAND_NAME,
+  kind: "personal",
+  note: "平台",
+  location: "平台",
+  description: "日常办公助手，也可以替你把活派给其他 Agent",
+  online: true,
+  group: "我的",
+};
+
+function noteFor(type: string, location: string, online: boolean) {
+  return [type, location, ...(online ? [] : ["离线"])].join(" · ");
+}
+
+/**
+ * 本人的 Claw、本人电脑上的 Agent，加上已发布的 Agent。
+ * 别人电脑上的 Agent 只接主人自己的任务，发布后才会出现在这里。
+ */
+export function useWorkAgents(): WorkAgent[] {
+  const agents = useAgents();
+  const devices = useMyDevices();
+  return useMemo(
+    () => [
+      PERSONAL_CLAW,
+      ...devices.flatMap((device) =>
+        device.agents.map<WorkAgent>((agent) => ({
+          id: agent.id,
+          name: agent.name,
+          kind: "local-cli",
+          note: noteFor(frameworkLabel("local-cli", agent.framework) ?? agent.framework, device.name, device.online),
+          location: device.name,
+          online: device.online,
+          onMyDevice: true,
+          group: "我的",
+        })),
+      ),
+      ...agents
+        .filter((agent) => agent.publish === "published" && agent.kind !== "legacy")
+        .map<WorkAgent>((agent) => {
+          const online = agent.health === "running" || agent.health === "abnormal";
+          return {
+            id: agent.id,
+            name: agent.name,
+            kind: agent.kind,
+            note: noteFor(AGENT_KINDS[agent.kind].label, agent.location, online),
+            location: agent.location,
+            description: agentDetails[agent.id]?.description,
+            online,
+            group: "已发布",
+          };
+        }),
+    ],
+    [agents, devices],
+  );
+}
+
+export function findWorkAgent(agents: WorkAgent[], id: string): WorkAgent {
+  return agents.find((agent) => agent.id === id) ?? { ...PERSONAL_CLAW, id, name: "已下架的 Agent", note: "不可用", location: "", description: undefined, online: false };
+}
+
+/** 记录里的叫法。在本人电脑上运行的写明是哪台电脑，它动的是那台电脑上的文件。 */
+export function nameWithDevice(agent: WorkAgent) {
+  return agent.onMyDevice ? `${agent.name} · ${agent.location}` : agent.name;
+}
+
+/** 名称能不能用。@ 按名称找 Agent，所以不能重名，也不能带 @。 */
+export function agentNameError(name: string, others: WorkAgent[]) {
+  const value = name.trim();
+  if (!value) return "请输入名称";
+  if (value.includes("@")) return "名称里不能有 @";
+  if (others.some((agent) => agent.name.toLowerCase() === value.toLowerCase())) return `已经有叫“${value}”的 Agent，换一个名称`;
+  return undefined;
+}
+
+/** 接入时的默认名称。序号紧跟在后面，免得“@DSH 助手 2 个文件”被认成 2 号。 */
+export function defaultAgentName(framework: string, agents: WorkAgent[]) {
+  const base = `${framework} 助手`;
+  let name = base;
+  for (let index = 2; agentNameError(name, agents); index += 1) name = `${base}${index}`;
+  return name;
+}
+
+/** 按“@名字”找出这段话点名了谁。长名字优先，避免“DSH 助手2”截到“DSH 助手”。 */
+export function mentionedAgents(text: string, agents: WorkAgent[]) {
+  const byLength = [...agents].sort((a, b) => b.name.length - a.name.length);
+  const found: WorkAgent[] = [];
+  let rest = text;
+  for (const agent of byLength) {
+    if (!rest.includes(`@${agent.name}`)) continue;
+    found.push(agent);
+    rest = rest.split(`@${agent.name}`).join(" ");
+  }
+  return { mentioned: found.sort((a, b) => text.indexOf(`@${a.name}`) - text.indexOf(`@${b.name}`)), rest: rest.replace(/\s+/g, " ").trim() };
+}

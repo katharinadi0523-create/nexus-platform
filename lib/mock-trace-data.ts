@@ -1,3 +1,6 @@
+import type { LoggedRun } from "@/lib/agentos/run-log";
+import { agentRecords } from "@/lib/mock/agentos/agents";
+
 export interface Trace {
   traceId: string;
   status: "success" | "failed";
@@ -21,21 +24,16 @@ export interface Trace {
   organizationId?: string;
 }
 
+/** 固定种子，服务端和浏览器生成的示例数据才一致。 */
+let seed = 20261223;
+function random() {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+}
+
 // 基于智能体列表生成Trace数据
-const AGENT_NAMES = [
-  "OSINT开源情报整编",
-  "CodeMaster 架构师",
-  "设备维修判断与预测",
-  "数据清洗工作流",
-  "多智能体写作",
-  "文件内容提取",
-  "高血压病大模型",
-  "反FL分析智能体",
-  "数据分析工作流",
-  "知识库问答",
-  "审批流程智能体",
-  "报表生成工作流",
-];
+// 和 Agent 列表用同一份名字，从用量、告警点过来能对得上
+const AGENT_NAMES = agentRecords.map((agent) => agent.name);
 
 const AGENT_TYPES = [
   "自主规划智能体",
@@ -87,26 +85,26 @@ const SAMPLE_OUTPUTS = [
 
 function generateTraceId(): string {
   return Array.from({ length: 16 }, () =>
-    Math.floor(Math.random() * 16).toString(16)
+    Math.floor(random() * 16).toString(16)
   ).join("");
 }
 
 function generateSpanId(): string {
   return Array.from({ length: 8 }, () =>
-    Math.floor(Math.random() * 16).toString(16)
+    Math.floor(random() * 16).toString(16)
   ).join("");
 }
 
 function getRandomElement<T>(array: T[]): T {
-  return array[Math.floor(Math.random() * array.length)];
+  return array[Math.floor(random() * array.length)];
 }
 
 function getRandomDate(daysAgo: number = 3): string {
-  const now = new Date();
-  const daysBack = Math.floor(Math.random() * daysAgo);
-  const hoursBack = Math.floor(Math.random() * 24);
-  const minutesBack = Math.floor(Math.random() * 60);
-  const secondsBack = Math.floor(Math.random() * 60);
+  const now = new Date("2026-12-23T09:00:00+08:00");
+  const daysBack = Math.floor(random() * daysAgo);
+  const hoursBack = Math.floor(random() * 24);
+  const minutesBack = Math.floor(random() * 60);
+  const secondsBack = Math.floor(random() * 60);
   
   const date = new Date(now);
   date.setDate(date.getDate() - daysBack);
@@ -114,6 +112,10 @@ function getRandomDate(daysAgo: number = 3): string {
   date.setMinutes(date.getMinutes() - minutesBack);
   date.setSeconds(date.getSeconds() - secondsBack);
   
+  return formatTraceTime(date);
+}
+
+function formatTraceTime(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   const hours = String(date.getHours()).padStart(2, "0");
@@ -146,17 +148,17 @@ export function generateTraceData(count: number = 50): Trace[] {
     const input = getRandomElement(SAMPLE_INPUTS);
     const output = getRandomElement(SAMPLE_OUTPUTS);
     const startTime = getRandomDate(3);
-    const status: "success" | "failed" = Math.random() > 0.1 ? "success" : "failed";
+    const status: "success" | "failed" = random() > 0.1 ? "success" : "failed";
     
     // 生成token数量
-    const inputTokens = Math.floor(Math.random() * 500) + 200;
-    const outputTokens = Math.floor(Math.random() * 800) + 300;
+    const inputTokens = Math.floor(random() * 500) + 200;
+    const outputTokens = Math.floor(random() * 800) + 300;
     const tokens = inputTokens + outputTokens;
     
     // 生成延迟时间（毫秒）
-    const latency = Math.floor(Math.random() * 15000) + 500; // 500ms - 15s
-    const latencyFirstResp = Math.random() > 0.3 
-      ? Math.floor(Math.random() * latency * 0.8) + 100 
+    const latency = Math.floor(random() * 15000) + 500; // 500ms - 15s
+    const latencyFirstResp = random() > 0.3 
+      ? Math.floor(random() * latency * 0.8) + 100 
       : null;
     
     const trace: Trace = {
@@ -174,9 +176,9 @@ export function generateTraceData(count: number = 50): Trace[] {
       spanType: getRandomElement(["数据库查询", "API调用", "模型推理", "知识库检索"]),
       spanName: getRandomElement(["查询用户信息", "调用外部API", "生成回答", "检索文档"]),
       dataExpiryTime: generateExpiryTime(startTime),
-      promptKey: `prompt_${Math.floor(Math.random() * 10) + 1}`,
-      projectId: `project_${Math.floor(Math.random() * 5) + 1}`,
-      organizationId: `org_${Math.floor(Math.random() * 3) + 1}`,
+      promptKey: `prompt_${Math.floor(random() * 10) + 1}`,
+      projectId: `project_${Math.floor(random() * 5) + 1}`,
+      organizationId: `org_${Math.floor(random() * 3) + 1}`,
     };
     
     // 根据智能体类型设置相应字段
@@ -199,3 +201,35 @@ export function generateTraceData(count: number = 50): Trace[] {
 }
 
 export const TRACE_MOCK_DATA: Trace[] = generateTraceData(100);
+
+function hexFrom(text: string, length: number): string {
+  let hash = 2166136261;
+  let hex = "";
+  while (hex.length < length) {
+    for (const char of text) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+    hex += hash.toString(16).padStart(8, "0");
+  }
+  return hex.slice(0, length);
+}
+
+/** 使用端跑完的任务，放进同一张 Trace 列表。 */
+export function traceFromRun(run: LoggedRun): Trace {
+  const startTime = formatTraceTime(new Date(run.finishedAt - run.seconds * 1000));
+  return {
+    traceId: hexFrom(run.id, 32),
+    status: "success",
+    input: run.input,
+    output: run.output,
+    tokens: run.inputTokens + run.outputTokens,
+    inputTokens: run.inputTokens,
+    outputTokens: run.outputTokens,
+    latency: run.seconds * 1000,
+    latencyFirstResp: 900,
+    startTime,
+    spanId: hexFrom(`${run.id}-span`, 16),
+    spanType: "模型推理",
+    spanName: run.source === "项目" ? "项目任务" : "对话任务",
+    autonomousAgent: run.agentName,
+    dataExpiryTime: generateExpiryTime(startTime),
+  };
+}

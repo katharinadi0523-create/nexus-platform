@@ -12,6 +12,11 @@ function ClawClientPageInner() {
       sessionId={searchParams.get("sessionId")}
       messageId={searchParams.get("message")}
       groupId={searchParams.get("groupId")}
+      projectId={searchParams.get("projectId")}
+      taskId={searchParams.get("taskId")}
+      fromChatId={searchParams.get("fromChat")}
+      agentId={searchParams.get("agentId")}
+      settings={searchParams.get("settings")}
     />
   );
 }

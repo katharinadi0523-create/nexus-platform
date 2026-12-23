@@ -57,6 +57,10 @@ export interface ExecutionTurnProps {
   onOpenBrowser?: (url?: string) => void;
   browserCardState?: "preview" | "opening" | "open" | "failed" | "hidden";
   browserTaskStatus?: string;
+  /** 状态行左侧的头像，不传时用 Claw 的图标 */
+  avatar?: React.ReactNode;
+  /** 底部显示的完成时间 */
+  timestamp?: string;
 }
 
 export function ExecutionTurn({
@@ -74,6 +78,8 @@ export function ExecutionTurn({
   onOpenBrowser,
   browserCardState = "hidden",
   browserTaskStatus = "任务进行中",
+  avatar,
+  timestamp,
 }: ExecutionTurnProps) {
   const personalChat = usePersonalChatContext();
   const projected = useMemo(() => projectTurn(items, runningId), [items, runningId]);
@@ -109,6 +115,7 @@ export function ExecutionTurn({
     <div className="space-y-3 px-1">
       <div>
         <TurnStatusHeader
+          avatar={avatar}
           statusText={statusText}
           live={live}
           interrupted={state === "interrupted"}
@@ -283,6 +290,7 @@ export function ExecutionTurn({
       {state === "done" && (projected.answer || projected.deliveries.length > 0) ? (
         <MessageActionBar
           copyText={projected.answer}
+          timestamp={timestamp}
           onRegenerate={onRetry}
         />
       ) : null}

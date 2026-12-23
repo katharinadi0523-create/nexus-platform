@@ -19,7 +19,6 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
-  Shrimp,
   Trash2,
   Zap,
 } from "lucide-react";
@@ -42,14 +41,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { clawHubList } from "@/lib/mock/claw-hub-next";
 import {
   getClawName,
+  CREDENTIAL_USAGE_LABEL,
   SKILL_CREDENTIAL_TEMPLATES,
   useCredentialVault,
   type CreateServiceCredentialFieldInput,
   type CredentialAuditAction,
   type CredentialScope,
+  type CredentialUsage,
   type ServiceCredentialItem,
 } from "@/lib/mock/credential-vault";
 import { cn } from "@/lib/utils";
+
+const USAGE_OPTIONS = Object.entries(CREDENTIAL_USAGE_LABEL).map(([value, label]) => ({ value, label }));
+
+function usageLabel(item: ServiceCredentialItem) {
+  return CREDENTIAL_USAGE_LABEL[item.usage ?? "skill"];
+}
 
 type VaultTab = "credentials" | "security-audit";
 type CreateMode = "template" | "custom";
@@ -108,6 +115,7 @@ export function CredentialVaultWorkbench() {
 
   // Filters for credentials list
   const [query, setQuery] = useState("");
+  const [usageFilter, setUsageFilter] = useState<"all" | CredentialUsage>("all");
   const [scopeFilter, setScopeFilter] = useState<"all" | CredentialScope>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>("all");
 
@@ -125,6 +133,7 @@ export function CredentialVaultWorkbench() {
     SKILL_CREDENTIAL_TEMPLATES[0]!.id
   );
   const [createName, setCreateName] = useState("");
+  const [createUsage, setCreateUsage] = useState<CredentialUsage>("skill");
   const [createSkillName, setCreateSkillName] = useState("");
   const [createServiceName, setCreateServiceName] = useState("");
   const [createAllowedDomain, setCreateAllowedDomain] = useState("");
@@ -187,6 +196,7 @@ export function CredentialVaultWorkbench() {
   const filteredCredentials = useMemo(() => {
     const q = query.trim().toLowerCase();
     return credentials.filter((item) => {
+      if (usageFilter !== "all" && (item.usage ?? "skill") !== usageFilter) return false;
       if (scopeFilter !== "all" && item.scope !== scopeFilter) return false;
       if (statusFilter === "enabled" && item.status !== "enabled") return false;
       if (statusFilter === "disabled" && item.status !== "disabled") return false;
@@ -202,7 +212,7 @@ export function CredentialVaultWorkbench() {
         .toLowerCase()
         .includes(q);
     });
-  }, [credentials, query, scopeFilter, statusFilter]);
+  }, [credentials, query, usageFilter, scopeFilter, statusFilter]);
 
   const filteredAuditLogs = useMemo(() => {
     const q = auditQuery.trim().toLowerCase();
@@ -233,6 +243,7 @@ export function CredentialVaultWorkbench() {
         ? `${tpl.serviceName}（公共默认）`
         : `${tpl.serviceName}账号`
     );
+    setCreateUsage("skill");
     setCreateSkillName(tpl.skillName);
     setCreateServiceName(tpl.serviceName);
     setCreateAllowedDomain(tpl.allowedDomain);
@@ -265,6 +276,7 @@ export function CredentialVaultWorkbench() {
       applyTemplateToCreateForm(selectedTemplateId);
     } else {
       setCreateName("");
+      setCreateUsage("skill");
       setCreateSkillName("");
       setCreateServiceName("");
       setCreateAllowedDomain("");
@@ -301,6 +313,7 @@ export function CredentialVaultWorkbench() {
       name: createName,
       templateId: createMode === "template" ? selectedTemplateId : undefined,
       serviceName: createServiceName || createName,
+      usage: createUsage,
       skillName: createSkillName,
       description: createDescription,
       allowedDomain: createAllowedDomain,
@@ -424,14 +437,10 @@ export function CredentialVaultWorkbench() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl font-semibold tracking-tight text-slate-900">凭证库</h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
-                <Shrimp className="h-3.5 w-3.5" />
-                仅联动 Claw 智能体
-              </span>
+              <h1 className="text-xl font-semibold tracking-tight text-slate-900">凭证管理</h1>
             </div>
             <p className="text-sm text-slate-500">
-              集中安全托管 Claw 调用外部服务与技能所需的账号凭证。一次配置可设为空间共享，免去每个 Claw 重复填写（区别于“业务管理 → API Key管理”的平台入站鉴权）。
+              技能、连接器、模型连接、数据库连接和 Agent 访问外部服务时用的账号和密钥，在这里存一次，其他地方直接选。别人调用本平台用的 Key 在“API Key 管理”。
             </p>
           </div>
           <Button
@@ -552,10 +561,17 @@ export function CredentialVaultWorkbench() {
                       <Input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="搜索凭证名称、服务、技能或 Claw"
+                        placeholder="搜索名称、服务或使用方"
                         className="h-9 w-64 pl-9 text-sm"
                       />
                     </div>
+                    <Select
+                      value={usageFilter}
+                      onValueChange={(value) => setUsageFilter(value as "all" | CredentialUsage)}
+                      className="h-9 w-36 text-sm"
+                      ariaLabel="按用途筛选"
+                      options={[{ value: "all", label: "全部用途" }, ...USAGE_OPTIONS]}
+                    />
                     <Select
                       value={scopeFilter}
                       onValueChange={(value) => setScopeFilter(value as "all" | CredentialScope)}
@@ -626,7 +642,7 @@ export function CredentialVaultWorkbench() {
                                   <span>{item.serviceName}</span>
                                   <span className="text-slate-300">·</span>
                                   <span>
-                                    技能：<span className="font-medium text-slate-700">{item.skillName}</span>
+                                    {usageLabel(item)}：<span className="font-medium text-slate-700">{item.skillName}</span>
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-1 text-[11px] text-slate-400">
@@ -642,7 +658,7 @@ export function CredentialVaultWorkbench() {
                                 {item.fields.map((field) => (
                                   <div
                                     key={field.envKey}
-                                    className="flex items-center gap-1.5 text-xs"
+                                    className="flex flex-wrap items-center gap-1.5 text-xs"
                                   >
                                     <span className="shrink-0 text-slate-500">{field.label}：</span>
                                     {field.sensitive ? (
@@ -675,7 +691,7 @@ export function CredentialVaultWorkbench() {
                                     空间公共默认
                                   </span>
                                   <div className="text-[11px] text-slate-500">
-                                    全部 Claw 挂载即用
+                                    {(item.usage ?? "skill") === "skill" ? "全部 Claw 挂载即用" : "本空间可选用"}
                                   </div>
                                 </div>
                               ) : (
@@ -1053,6 +1069,18 @@ export function CredentialVaultWorkbench() {
               </div>
             ) : null}
 
+            {createMode === "custom" ? (
+              <div className="space-y-1.5">
+                <Label>用在哪</Label>
+                <Select
+                  ariaLabel="选择用途"
+                  value={createUsage}
+                  onValueChange={(value) => setCreateUsage(value as CredentialUsage)}
+                  options={USAGE_OPTIONS}
+                />
+              </div>
+            ) : null}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="v2-cred-name">
@@ -1067,7 +1095,7 @@ export function CredentialVaultWorkbench() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="v2-cred-skill">
-                  关联技能名称 <span className="text-rose-500">*</span>
+                  {CREDENTIAL_USAGE_LABEL[createUsage]}名称 <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="v2-cred-skill"
@@ -1542,7 +1570,7 @@ export function CredentialVaultWorkbench() {
             <div className="space-y-4 py-1 text-sm">
               <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
                 <div>
-                  <div className="text-xs text-slate-400">关联技能</div>
+                  <div className="text-xs text-slate-400">{usageLabel(detailTarget)}</div>
                   <div className="mt-1 text-xs font-medium text-slate-800">
                     {detailTarget.skillName}
                   </div>

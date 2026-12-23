@@ -60,12 +60,12 @@ type CapabilitySectionProps = {
   onDeleteSkill: (scope: CapabilityScope, id: string) => void;
   /** 子智能体等场景：隐藏「内置技能」分层，仅展示可配置技能列表 */
   hideSkillPreset?: boolean;
-  /** 子智能体等场景：隐藏插件「内置/来源」筛选 */
+  /** 子智能体等场景：隐藏连接器「内置/来源」筛选 */
   hideToolOriginFilter?: boolean;
-  /** Override default panel titles（插件 / 技能） */
+  /** Override default panel titles（连接器 / 技能） */
   toolsTitle?: string;
   skillsTitle?: string;
-  /** Hide 配置插件 / 配置技能 primary buttons */
+  /** Hide 配置连接器 / 配置技能 primary buttons */
   hideConfigureButton?: boolean;
   /** Read-only rows: no remove, toggle still rendered but caller may no-op */
   readOnly?: boolean;
@@ -114,7 +114,7 @@ export function ClawCapabilitySection({
   onDeleteSkill,
   hideSkillPreset = false,
   hideToolOriginFilter = false,
-  toolsTitle = "插件",
+  toolsTitle = "连接器",
   skillsTitle = "技能",
   hideConfigureButton = false,
   readOnly = false,
@@ -247,9 +247,9 @@ export function ClawCapabilitySection({
                 <Input
                   value={toolSearchQuery}
                   onChange={(event) => setToolSearchQuery(event.target.value)}
-                  placeholder="输入插件名称或描述检索"
+                  placeholder="输入连接器名称或描述检索"
                   className="h-9 w-full border-slate-200 bg-white pl-9 shadow-none"
-                  aria-label="按名称检索插件"
+                  aria-label="按名称检索连接器"
                 />
               </div>
               {hideToolOriginFilter ? null : (
@@ -258,7 +258,7 @@ export function ClawCapabilitySection({
                     value={toolOriginFilter}
                     onChange={(event) => setToolOriginFilter(event.target.value as ToolOriginFilter)}
                     className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 focus:border-blue-300"
-                    aria-label="按是否内置筛选插件"
+                    aria-label="按是否内置筛选连接器"
                   >
                     <option value="all">全部来源</option>
                     <option value="builtin">内置</option>
@@ -287,7 +287,7 @@ export function ClawCapabilitySection({
                     onClick={onOpenToolConfigDialog}
                   >
                     <Plus className="h-4 w-4" />
-                    配置插件
+                    配置连接器
                   </Button>
                 )}
               </div>
@@ -323,7 +323,7 @@ export function ClawCapabilitySection({
               </Table>
             </CapabilityTable>
           ) : (
-            <EmptyState label={toolTotalCount === 0 ? "当前还没有插件。" : "没有匹配条件的插件。"} />
+            <EmptyState label={toolTotalCount === 0 ? "当前还没有连接器。" : "没有匹配条件的连接器。"} />
           )}
         </CapabilityPanelShell>
       ) : null}

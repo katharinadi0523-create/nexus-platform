@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ChevronDown, Database, Info, Pencil, Settings, Settings2, UserRound, Workflow } from "lucide-react";
+import { ArrowLeft, ChevronDown, Gauge, Info, KeyRound, Laptop, Pencil, Settings, Settings2, ShieldCheck, UserRound, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,19 +14,33 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { getPersonalClawDetail } from "@/lib/mock/my-claw";
 import { ModelManagementPage } from "@/components/claw-client/model-management-page";
 import type { PersonalModelType } from "@/components/claw-client/personal-model-demo-store";
+import { CredentialsSection } from "@/components/claw-client/settings/credentials-section";
+import { DevicesSection } from "@/components/claw-client/settings/devices-section";
+import { SecuritySection } from "@/components/claw-client/settings/security-section";
+import { SettingsSectionLayout } from "@/components/claw-client/settings/settings-section";
+import { UsageSection } from "@/components/claw-client/settings/usage-section";
 
-export type SettingsSection = "设定" | "接入渠道" | "模型" | "存储" | "账号";
+/** 设置里的分类，key 也是地址里的 ?settings= 参数。 */
+const SECTIONS = [
+  { key: "general", label: "设定", icon: Settings },
+  { key: "models", label: "模型", icon: Settings2 },
+  { key: "channels", label: "渠道", icon: Workflow },
+  { key: "devices", label: "我的电脑", icon: Laptop },
+  { key: "credentials", label: "我的凭证", icon: KeyRound },
+  { key: "usage", label: "我的用量", icon: Gauge },
+  { key: "security", label: "安全中心", icon: ShieldCheck },
+  { key: "account", label: "账号", icon: UserRound },
+] as const;
+
+export type SettingsSection = (typeof SECTIONS)[number]["key"] | "storage";
+
+export function parseSettingsSection(value: string | null | undefined): SettingsSection | null {
+  return SECTIONS.find((item) => item.key === value)?.key ?? null;
+}
+
 type Channel = "飞书" | "企业微信" | "钉钉";
-const SECTIONS: SettingsSection[] = ["设定", "接入渠道", "模型", "账号"];
 const AGENT_MD_STORAGE_KEY = "claw-client-agent-md";
 const AGENT_MD_MAX_LENGTH = 5_000;
-const SECTION_ICONS = {
-  设定: Settings,
-  接入渠道: Workflow,
-  模型: Settings2,
-  存储: Database,
-  账号: UserRound,
-} satisfies Record<SettingsSection, typeof Settings>;
 const CHANNELS: Array<{ name: Channel; code: string; icon: string }> = [
   { name: "飞书", code: "feishu", icon: "/icons/飞书.png" },
   { name: "企业微信", code: "wechat", icon: "/icons/企业微信.png" },
@@ -35,23 +49,21 @@ const CHANNELS: Array<{ name: Channel; code: string; icon: string }> = [
 
 type PendingExit = { type: "close" } | { type: "section"; section: SettingsSection } | { type: "custom"; description: string; confirmLabel: string; onConfirm: () => void };
 
+/** 设置：占满整个窗口，左上角返回。 */
 export function ClawClientSettingsPage({
-  closeRequest = 0,
-  onDirtyChange,
+  section,
+  onSectionChange,
   onClose,
-  initialSection = "设定",
   initialModelView = "list",
   initialModelType = "chat",
 }: {
-  closeRequest?: number;
-  onDirtyChange?: (dirty: boolean) => void;
-  onClose?: () => void;
-  initialSection?: SettingsSection;
+  section: SettingsSection;
+  onSectionChange: (section: SettingsSection) => void;
+  onClose: () => void;
   initialModelView?: "list" | "add";
   initialModelType?: PersonalModelType;
 }) {
   const detail = useMemo(() => getPersonalClawDetail(), []);
-  const [section, setSection] = useState<SettingsSection>(initialSection);
   const [agentMd, setAgentMd] = useState("");
   const [savedAgentMd, setSavedAgentMd] = useState("");
   const [hydrated, setHydrated] = useState(false);
@@ -62,11 +74,11 @@ export function ClawClientSettingsPage({
   const [account, setAccount] = useState<{ username: string; displayName: string; role?: string } | null>(null);
   const [pendingExit, setPendingExit] = useState<PendingExit | null>(null);
   const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
-  const [modelDraftDirty, setModelDraftDirty] = useState(false);
+  /** 模型、安全中心里没保存的修改 */
+  const [draftDirty, setDraftDirty] = useState(false);
   const [conflictField, setConflictField] = useState(false);
-  const handledCloseRequest = useRef(closeRequest);
   const hasAgentMdChanges = hydrated && agentMd !== savedAgentMd;
-  const hasUnsavedChanges = hasAgentMdChanges || modelDraftDirty;
+  const hasUnsavedChanges = hasAgentMdChanges || draftDirty;
 
   useEffect(() => {
     let cancelled = false;
@@ -86,10 +98,6 @@ export function ClawClientSettingsPage({
       setHydrated(true);
     }
   }, []);
-
-  useEffect(() => {
-    onDirtyChange?.(hasUnsavedChanges);
-  }, [hasUnsavedChanges, onDirtyChange]);
 
   const updateSavedValue = useCallback((value: string) => {
     setAgentMd(value);
@@ -117,14 +125,14 @@ export function ClawClientSettingsPage({
   const roleName = account?.role === "admin" ? "管理员" : account?.role === "user" ? "普通用户" : account?.role ?? "未提供";
 
   function requestExit(target: PendingExit) {
-    if (modelDraftDirty && target.type !== "custom") {
+    if (draftDirty && target.type !== "custom") {
       requestDiscardConfirmation(
         DISCARD_CONFIRMATION_DESCRIPTION,
         "放弃更改",
         () => {
-          setModelDraftDirty(false);
-          if (target.type === "close") onClose?.();
-          else setSection(target.section);
+          setDraftDirty(false);
+          if (target.type === "close") onClose();
+          else onSectionChange(target.section);
         },
       );
       return;
@@ -134,8 +142,8 @@ export function ClawClientSettingsPage({
       setUnsavedDialogOpen(true);
       return;
     }
-    if (target.type === "close") onClose?.();
-    else if (target.type === "section") setSection(target.section);
+    if (target.type === "close") onClose();
+    else if (target.type === "section") onSectionChange(target.section);
     else target.onConfirm();
   }
 
@@ -143,14 +151,6 @@ export function ClawClientSettingsPage({
     setPendingExit({ type: "custom", description, confirmLabel, onConfirm });
     setUnsavedDialogOpen(true);
   }
-
-  useEffect(() => {
-    if (closeRequest === handledCloseRequest.current) return;
-    handledCloseRequest.current = closeRequest;
-    requestExit({ type: "close" });
-  // requestExit reads the current draft state when a parent close is attempted.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [closeRequest]);
 
   function saveField() {
     if (!hydrated) return false;
@@ -186,11 +186,11 @@ export function ClawClientSettingsPage({
     setPendingExit(null);
     setUnsavedDialogOpen(false);
     if (target?.type === "close") {
-      setModelDraftDirty(false);
-      onClose?.();
+      setDraftDirty(false);
+      onClose();
     } else if (target?.type === "section") {
-      setModelDraftDirty(false);
-      setSection(target.section);
+      setDraftDirty(false);
+      onSectionChange(target.section);
     } else if (target?.type === "custom") target.onConfirm();
   }
 
@@ -235,36 +235,43 @@ export function ClawClientSettingsPage({
 
   return (
     <div className="flex h-full min-h-0 bg-white">
-      <aside className="w-[200px] shrink-0 border-r border-[#ebeef5] bg-[#f7f9ff] px-4 py-5">
-        <h1 className="px-2 text-[16px] font-semibold text-[#0f131f]">设置</h1>
-        <nav className="mt-4 space-y-1" aria-label="设置分类">
-          {SECTIONS.map((item) => {
-            const Icon = SECTION_ICONS[item];
-            const displayLabel = item === "接入渠道" ? "渠道" : item;
-            const active = section === item;
+      <aside className="flex w-[220px] shrink-0 flex-col border-r border-[#ebeef5] bg-[#f7f9ff] px-3 py-4">
+        <button
+          type="button"
+          onClick={() => requestExit({ type: "close" })}
+          className="flex h-9 items-center gap-2 rounded-[8px] px-2.5 text-[14px] text-[#292f42] transition-colors hover:bg-[rgba(15,19,31,0.05)]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          返回
+        </button>
+        <h1 className="mt-4 px-2.5 text-[16px] leading-6 font-semibold text-[#0f131f]">设置</h1>
+        <nav className="mt-2 space-y-1" aria-label="设置分类">
+          {SECTIONS.map(({ key, label, icon: Icon }) => {
+            const active = section === key;
             return (
               <button
-                key={item}
+                key={key}
                 type="button"
-                onClick={() => item !== section && requestExit({ type: "section", section: item })}
-                className={`flex h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13px] transition-colors ${
+                aria-current={active ? "page" : undefined}
+                onClick={() => key !== section && requestExit({ type: "section", section: key })}
+                className={`flex h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[14px] transition-colors ${
                   active
                     ? "bg-white font-medium text-[#184ff2] shadow-[0_1px_3px_rgba(15,19,31,0.06)]"
                     : "text-[#292f42] hover:bg-white/70"
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? "text-[#184ff2]" : "text-[#646c85]"}`} aria-hidden="true" />
-                {displayLabel}
-                {item === "设定" && hasAgentMdChanges ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-500" aria-label="有未保存更改" /> : null}
+                {label}
+                {key === "general" && hasAgentMdChanges ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-500" aria-label="有未保存更改" /> : null}
               </button>
             );
           })}
         </nav>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
-        {section === "设定" ? (
-          <div className="mx-auto max-w-[720px] space-y-5">
+      <main className="min-w-0 flex-1 overflow-y-auto px-8 py-8">
+        {section === "general" ? (
+          <SettingsSectionLayout title="设定">
             <section>
               <div className="flex items-center gap-1.5">
                 <h2 className="text-sm font-semibold text-slate-900">自定义指令</h2>
@@ -274,11 +281,11 @@ export function ClawClientSettingsPage({
               <Textarea value={agentMd} maxLength={AGENT_MD_MAX_LENGTH} onChange={(event) => setAgentMd(event.target.value)} placeholder={'# 我的 Claw\n- 身份与目标：我是……，希望 Claw 协助我……\n- 服务对象与常做任务：主要面向……，经常处理……\n- 工作方式与输出偏好：请优先……，结果采用……格式\n- 行为边界：遇到……情况时，请……；不确定时，请……'} className="mt-2 h-[240px] min-h-[240px] max-h-[240px] resize-none overflow-y-auto rounded-md border-slate-200 bg-slate-50 font-mono text-xs leading-5 placeholder:text-slate-400" />
               <div className="mt-1 flex justify-end gap-2">{hasAgentMdChanges ? <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs text-slate-500 hover:text-slate-800" onClick={cancelAgentMdChanges}>取消</Button> : null}<Button type="button" size="sm" className="h-7 bg-[#2773ff] px-3 text-xs text-white hover:bg-[#1f63e0] disabled:bg-slate-100 disabled:text-slate-400" onClick={saveAgentMd} disabled={!hasAgentMdChanges}>保存</Button></div>
             </section>
-          </div>
+          </SettingsSectionLayout>
         ) : null}
 
-        {section === "接入渠道" ? (
-          <section className="mx-auto max-w-[720px]">
+        {section === "channels" ? (
+          <SettingsSectionLayout title="渠道" description="接到飞书、企业微信或钉钉后，可以在那边直接和你的 Claw 对话。">
             {channelTarget ? (
               <>
                 <header className="flex items-center gap-2 border-b border-slate-200 pb-4">
@@ -295,8 +302,7 @@ export function ClawClientSettingsPage({
               </>
             ) : (
               <>
-                <h2 className="text-sm font-semibold text-slate-900">接入渠道</h2>
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-3">
                   {CHANNELS.map((channel) => {
                     const connected = connectedChannels.has(channel.name);
                     return <article key={channel.code} className="border border-slate-200 bg-white p-4"><div className="flex items-start justify-between"><Image src={channel.icon} alt={channel.name} width={32} height={32} className="h-8 w-8 rounded object-contain"/><span className={`rounded px-2 py-1 text-[11px] ${connected ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{connected ? "已接入" : "未接入"}</span></div><h3 className="mt-3 text-sm font-medium text-slate-800">{channel.name}</h3><p className="mt-1 text-[11px] text-slate-400">{channel.code}</p><Button type="button" size="sm" variant={connected ? "outline" : "default"} className={`mt-3 h-8 w-full text-xs ${connected ? "" : "bg-[#2773ff]"}`} onClick={() => openChannelConfig(channel.name)}>{connected ? "重新配置" : "接入"}</Button></article>;
@@ -304,12 +310,16 @@ export function ClawClientSettingsPage({
                 </div>
               </>
             )}
-          </section>
+          </SettingsSectionLayout>
         ) : null}
 
-        {section === "模型" ? <ModelManagementPage initialView={initialModelView} initialModelType={initialModelType} onDirtyChange={setModelDraftDirty} onRequestDiscard={requestDiscardConfirmation} /> : null}
+        {section === "models" ? <ModelManagementPage initialView={initialModelView} initialModelType={initialModelType} onDirtyChange={setDraftDirty} onRequestDiscard={requestDiscardConfirmation} /> : null}
+        {section === "devices" ? <DevicesSection /> : null}
+        {section === "credentials" ? <CredentialsSection /> : null}
+        {section === "usage" ? <UsageSection /> : null}
+        {section === "security" ? <SecuritySection onDirtyChange={setDraftDirty} /> : null}
 
-        {section === "存储" ? (
+        {section === "storage" ? (
           <section className="mx-auto max-w-[720px] pr-7 pb-4">
             <header className="border-b border-slate-200 pb-4">
               <h2 className="text-sm font-semibold text-slate-900">存储</h2>
@@ -363,9 +373,8 @@ export function ClawClientSettingsPage({
           </section>
         ) : null}
 
-        {section === "账号" ? (
-          <section className="mx-auto max-w-[720px] pr-7 pb-4">
-            <header className="border-b border-slate-200 pb-4"><h2 className="text-sm font-semibold text-slate-900">我的账号</h2></header>
+        {section === "account" ? (
+          <SettingsSectionLayout title="账号">
             <div className="border-b border-slate-200 py-4">
               <div className="flex items-center justify-between gap-4">
                 <h3 className="text-xs font-semibold text-slate-700">个人资料</h3>
@@ -397,7 +406,7 @@ export function ClawClientSettingsPage({
                 <InfoRow label="角色" value={roleName} />
               </dl>
             </div>
-          </section>
+          </SettingsSectionLayout>
         ) : null}
       </main>
 

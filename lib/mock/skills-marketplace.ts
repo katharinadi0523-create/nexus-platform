@@ -500,7 +500,7 @@ description: "汇总生产、停机、质量和交付数据，形成生产日报
     name: "情报分析",
     author: "平台情报分析中心",
     publishedAt: "03-26 16:28",
-    publishedBy: "孟川",
+    publishedBy: "张明轩",
     version: "2.0",
     releaseNotes:
       "新增竞品动态与行业政策情报归集能力；支持多源信息去重过滤、敏感内容校验与结构化拆解；支持结合本体历史数据进行真伪研判、重要性回填与图谱溯源。",
@@ -556,7 +556,7 @@ description: "用于汇集竞品动态、行业政策等多源情报，并完成
     name: "业务系统需求说明",
     author: "数字化建设部",
     publishedAt: "03-22 10:24",
-    publishedBy: "林越",
+    publishedBy: "邸若楠",
     description:
       "用于把调研纪要、审批流程和表单字段整理成业务系统需求说明，便于立项、评审和上线准备。",
     category: "开发工具",

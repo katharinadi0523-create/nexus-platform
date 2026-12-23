@@ -1,5 +1,13 @@
+/* aiux 层放在 base 之后、utilities 之前：Arco 不会被 Tailwind 重置，也压不过存量页面的样式。 */
+@layer theme, base, aiux, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../components/aiux/styles/figma-tokens.css" layer(aiux);
+@import "../components/aiux/styles/arco-base.css" layer(aiux);
+@import "../components/aiux/styles/arco-components.css" layer(aiux);
+@import "../components/aiux/styles/arco-theme-19155.css" layer(aiux);
+@import "../components/aiux/styles/page-layout.css" layer(aiux);
+@import "../components/aiux/styles/message.css" layer(aiux);
 
 @custom-variant dark (&:is(.dark *));
 

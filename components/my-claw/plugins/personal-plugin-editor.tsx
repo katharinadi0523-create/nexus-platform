@@ -79,14 +79,14 @@ export function PersonalMcpDialog({
       }
       const entries = Object.entries(servers);
       if (entries.length !== 1) {
-        throw new Error("每次请配置一个 MCP 服务；多个服务请分别添加。");
+        throw new Error("每次请配置一个 MCP 连接器；多个连接器请分别添加。");
       }
       const value = entries[0][1];
       if (!value || typeof value !== "object" || Array.isArray(value) || !("url" in value) || typeof value.url !== "string" || !value.url.trim()) {
         throw new Error("请检查服务 URL。");
       }
       if (!("type" in value) || typeof value.type !== "string" || !value.type.trim()) {
-        throw new Error("请填写 MCP 服务类型。");
+        throw new Error("请填写 MCP 连接器类型。");
       }
       if (!/^https?:\/\//i.test(value.url.trim())) {
         throw new Error("服务 URL 需以 http:// 或 https:// 开头。");
@@ -117,8 +117,8 @@ export function PersonalMcpDialog({
     <Dialog open={open} onOpenChange={(nextOpen) => { if (nextOpen) onOpenChange(true); else requestClose(); }}>
       <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden rounded-xl border-slate-200 p-0 sm:max-w-[700px]">
         <DialogHeader className="border-b border-slate-100 px-6 py-5">
-          <DialogTitle className="text-lg">{editing ? "编辑自定义 MCP" : "添加自定义 MCP"}</DialogTitle>
-          <DialogDescription className="sr-only">配置 MCP 服务名称、描述与 JSON</DialogDescription>
+          <DialogTitle className="text-lg">{editing ? "编辑 MCP 连接器" : "添加 MCP 连接器"}</DialogTitle>
+          <DialogDescription className="sr-only">配置 MCP 连接器名称、描述与 JSON</DialogDescription>
         </DialogHeader>
         <div className="min-h-0 space-y-5 overflow-y-auto px-6 py-5">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -216,22 +216,22 @@ export function PersonalOpenApiDialog({
   };
   const checkConfig = () => {
     if (!name.trim() || !description.trim() || !pluginUrl.trim()) {
-      setError("请填写插件名称、插件描述和插件 URL。");
+      setError("请填写连接器名称、连接器描述和连接器 URL。");
       return false;
     }
     if (!/^[A-Za-z\u4e00-\u9fa5][A-Za-z0-9\u4e00-\u9fa5_.-]*$/.test(name.trim())) {
-      setError("插件名称须以中文或英文字母开头，仅支持中文、英文、数字、下划线、中划线和点。");
+      setError("连接器名称须以中文或英文字母开头，仅支持中文、英文、数字、下划线、中划线和点。");
       return false;
     }
     if (existingPlugins.some((plugin) => plugin.personalCreated && plugin.id !== editing?.id && plugin.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase())) {
-      setError("该插件名称已存在，请更换插件名称。");
+      setError("该连接器名称已存在，请更换连接器名称。");
       return false;
     }
     try {
       const url = new URL(pluginUrl.trim());
       if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
     } catch {
-      setError("插件 URL 需为以 http:// 或 https:// 开头的有效地址。");
+      setError("连接器 URL 需为以 http:// 或 https:// 开头的有效地址。");
       return false;
     }
     if (headers.some((header) => !header.name.trim() || !header.value.trim())) {
@@ -279,25 +279,25 @@ export function PersonalOpenApiDialog({
     <Dialog open={open} onOpenChange={(nextOpen) => { if (nextOpen) onOpenChange(true); else requestClose(); }}>
       <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden rounded-xl border-slate-200 p-0 sm:max-w-[720px]">
         <DialogHeader className="border-b border-slate-100 px-6 py-5">
-          <DialogTitle className="text-lg">{editing ? "编辑自定义 OpenAPI" : "添加自定义 OpenAPI"}</DialogTitle>
-          <DialogDescription className="sr-only">配置插件信息、访问地址、Header 和鉴权参数</DialogDescription>
+          <DialogTitle className="text-lg">{editing ? "编辑 OpenAPI 连接器" : "添加 OpenAPI 连接器"}</DialogTitle>
+          <DialogDescription className="sr-only">配置连接器信息、访问地址、Header 和鉴权参数</DialogDescription>
         </DialogHeader>
         <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
           <section className="space-y-4">
             <h2 className="text-sm font-semibold text-slate-900">基本信息</h2>
-            <Field label="插件名称" required>
-              <Input value={name} onChange={(event) => { setName(event.target.value); invalidate(); }} placeholder="请输入插件名称" maxLength={20} />
+            <Field label="连接器名称" required>
+              <Input value={name} onChange={(event) => { setName(event.target.value); invalidate(); }} placeholder="请输入连接器名称" maxLength={20} />
               <p className="mt-1 text-xs text-slate-500">支持中文、英文、数字、下划线、中划线和点，20 个字符以内 · {name.length}/20</p>
             </Field>
-            <Field label="插件描述" required>
-              <Textarea value={description} onChange={(event) => { setDescription(event.target.value); invalidate(); }} placeholder="请输入插件描述" className="min-h-16" maxLength={200} />
+            <Field label="连接器描述" required>
+              <Textarea value={description} onChange={(event) => { setDescription(event.target.value); invalidate(); }} placeholder="请输入连接器描述" className="min-h-16" maxLength={200} />
               <p className="mt-1 text-right text-xs text-slate-400">{description.length}/200</p>
             </Field>
           </section>
           <section className="space-y-4 border-t border-slate-100 pt-5">
-            <h2 className="text-sm font-semibold text-slate-900">插件配置</h2>
-            <Field label="插件 URL" required>
-              <Input value={pluginUrl} onChange={(event) => { setPluginUrl(event.target.value); invalidate(); }} placeholder="请输入插件访问地址" />
+            <h2 className="text-sm font-semibold text-slate-900">连接器配置</h2>
+            <Field label="连接器 URL" required>
+              <Input value={pluginUrl} onChange={(event) => { setPluginUrl(event.target.value); invalidate(); }} placeholder="请输入连接器访问地址" />
             </Field>
             <div className="grid gap-2 text-sm sm:grid-cols-[112px_minmax(0,1fr)] sm:items-start">
               <span className="pt-2 font-medium text-slate-700"><span className="text-red-500">* </span>Header</span>

@@ -17,6 +17,7 @@ import {
   SKILL_CREDENTIAL_TEMPLATES,
   useCredentialVault,
 } from "@/lib/mock/credential-vault";
+import { useGeneratedCapabilities } from "@/lib/agentos/generated-capabilities";
 import { getManagedSkillConfigOptions, getMarketplaceSkillConfigOptions } from "@/lib/mock/skills-marketplace";
 import { cn } from "@/lib/utils";
 import { useWorkbenchEntity } from "@/components/claw-hub-next/workbench-entity-context";
@@ -61,7 +62,6 @@ const SKILL_HUB_OPTIONS: SkillConfigOption[] = [
   ...getMarketplaceSkillConfigOptions(),
 ];
 const SKILL_MANAGED_OPTIONS: SkillConfigOption[] = getManagedSkillConfigOptions();
-const ALL_SKILL_OPTIONS: SkillConfigOption[] = [...SKILL_HUB_OPTIONS, ...SKILL_MANAGED_OPTIONS];
 
 type SkillSourceTab = "skillshub" | "skills_mgmt";
 
@@ -101,6 +101,23 @@ export function SkillConfigDialog({
 }: SkillConfigDialogProps) {
   const { configLabel } = useWorkbenchEntity();
   const { credentials } = useCredentialVault();
+  const { skills: generatedSkills } = useGeneratedCapabilities();
+  const managedOptions = useMemo<SkillConfigOption[]>(
+    () => [
+      ...generatedSkills.map((skill) => ({
+        id: skill.id,
+        name: skill.name,
+        description: skill.description,
+        sizeLabel: `${(skill.files.reduce((size, file) => size + new Blob([file.content]).size, 0) / 1024).toFixed(1)} KB`,
+        badge: "从 API 创建",
+        hint: skill.host,
+        fileCount: skill.files.length,
+        createdAtLabel: skill.createdAt,
+      })),
+      ...SKILL_MANAGED_OPTIONS,
+    ],
+    [generatedSkills]
+  );
   const [sourceTab, setSourceTab] = useState<SkillSourceTab>("skillshub");
   const plazaOnly = sourceMode === "plaza";
   const visibleSourceTabs = plazaOnly
@@ -115,7 +132,7 @@ export function SkillConfigDialog({
   const filteredOptions = useMemo(() => {
     const effectiveTab = plazaOnly ? "skillshub" : sourceTab;
     const pool =
-      effectiveTab === "skillshub" ? SKILL_HUB_OPTIONS : SKILL_MANAGED_OPTIONS;
+      effectiveTab === "skillshub" ? SKILL_HUB_OPTIONS : managedOptions;
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
     if (!normalizedQuery) {
@@ -128,7 +145,7 @@ export function SkillConfigDialog({
         .toLowerCase()
         .includes(normalizedQuery)
     );
-  }, [plazaOnly, searchQuery, sourceTab]);
+  }, [managedOptions, plazaOnly, searchQuery, sourceTab]);
 
   const total = filteredOptions.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -160,7 +177,7 @@ export function SkillConfigDialog({
   }
 
   function handleSubmit() {
-    const selections = ALL_SKILL_OPTIONS.filter((item) => selectedIds.includes(item.id));
+    const selections = [...SKILL_HUB_OPTIONS, ...managedOptions].filter((item) => selectedIds.includes(item.id));
     resetDialogState();
     onConfirm(selections);
   }

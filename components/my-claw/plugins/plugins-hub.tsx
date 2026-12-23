@@ -35,12 +35,12 @@ export function MyClawPluginsHub({
 } = {}) {
   const tabs = personalWorkspace
     ? [
-        { value: "plaza", label: "插件广场" },
-        { value: "mine", label: "我的插件" },
+        { value: "plaza", label: "连接器广场" },
+        { value: "mine", label: "我的连接器" },
       ]
     : [
-        { value: "mine", label: "我的插件" },
-        { value: "plaza", label: "插件广场" },
+        { value: "mine", label: "我的连接器" },
+        { value: "plaza", label: "连接器广场" },
       ];
   const [plugins, setPlugins] = useState<MinePluginItem[]>(() =>
     INITIAL_MINE_PLUGINS.filter(
@@ -141,8 +141,8 @@ export function MyClawPluginsHub({
     <ResourceViewSwitch
       activeView={activeTab}
       onChange={changeActiveTab}
-      plazaLabel="插件广场"
-      mineLabel="我的插件"
+      plazaLabel="连接器广场"
+      mineLabel="我的连接器"
     />
   ) : undefined;
 
@@ -161,7 +161,7 @@ export function MyClawPluginsHub({
             )}
           >
             <TabsList
-              aria-label="插件视图"
+              aria-label="连接器视图"
               className={cn(
                 "h-auto w-fit gap-1 rounded-none bg-transparent p-0",
                 personalWorkspace && "h-11"

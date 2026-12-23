@@ -5,6 +5,8 @@ import {
   type ModelErrorDemoState,
 } from "@/components/claw-hub-next/debug-chat-composer";
 import type { ClawDetailData } from "@/lib/mock/claw-hub-next";
+import type { ReactNode } from "react";
+import type { MentionItem } from "@/components/claw-client/work/mention-menu";
 import { AgentSelector } from "./agent-selector";
 
 interface ComposerWithAgentsProps {
@@ -22,6 +24,10 @@ interface ComposerWithAgentsProps {
   modelPickerOpen?: boolean;
   onModelPickerOpenChange?: (open: boolean) => void;
   skillEditReferences?: string[];
+  mentions?: MentionItem[];
+  placeholder?: string;
+  /** 替换底部的 Agent 选择，如换成审批模式 */
+  footerLeadingExtra?: ReactNode;
 }
 
 /**
@@ -43,6 +49,9 @@ export function ComposerWithAgents({
   modelPickerOpen,
   onModelPickerOpenChange,
   skillEditReferences,
+  mentions,
+  placeholder,
+  footerLeadingExtra = <AgentSelector />,
 }: ComposerWithAgentsProps) {
   return (
     <DebugChatComposer
@@ -61,7 +70,9 @@ export function ComposerWithAgents({
       modelPickerOpen={modelPickerOpen}
       onModelPickerOpenChange={onModelPickerOpenChange}
       skillEditReferences={skillEditReferences}
-      footerLeadingExtra={<AgentSelector />}
+      mentions={mentions}
+      placeholder={placeholder}
+      footerLeadingExtra={footerLeadingExtra}
     />
   );
 }

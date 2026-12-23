@@ -20,8 +20,8 @@ interface ConfigFieldRowProps {
 function ConfigFieldRow({ id, label, required, children, hint }: ConfigFieldRowProps) {
   return (
     <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-x-5 xl:gap-x-4">
-      <Label htmlFor={id} className="w-full shrink-0 text-left text-sm font-medium text-[#1e293b] sm:w-36">
-        <span className="inline-flex flex-wrap items-center gap-1">
+      <Label htmlFor={id} className="w-full shrink-0 text-left text-sm font-medium text-[#1e293b] sm:w-44">
+        <span className="inline-flex items-center gap-1">
           {required ? <span className="text-[#e5484d]">*</span> : null}
           <span>{label}</span>
         </span>
@@ -54,7 +54,7 @@ function SectionHeader({ title, description, className }: SectionHeaderProps) {
 
 const MODULE_DESCRIPTIONS = {
   resource:
-    "约束本空间存储、任务规模，以及单日 Token 消耗上限。",
+    "约束本空间的存储容量。",
   agent: "限制 Agent 侧任务并发、单次运行时长、推理迭代步数与上下文长度。",
   llm: "配置大模型调用的重试、并发与按分钟请求上限（QPM），避免瞬时打满网关。",
   trigger: "约束本空间内自动化任务的数量，以及两次执行之间的最短间隔。",
@@ -74,7 +74,6 @@ export interface RunConfigurationFormState {
   spaceStorageGib: number;
   maxConcurrentTasks: number;
   maxTaskDurationMinutes: number;
-  dailyTokenLimit: number;
   maxIterations: number;
   maxContextLength: number;
   maxLlmRetries: number;
@@ -90,7 +89,6 @@ const DEFAULT_STATE: RunConfigurationFormState = {
   spaceStorageGib: 20,
   maxConcurrentTasks: 3,
   maxTaskDurationMinutes: 120,
-  dailyTokenLimit: 1_000_000,
   maxIterations: 32,
   maxContextLength: 128_000,
   maxLlmRetries: 3,
@@ -134,7 +132,7 @@ export function RunConfigurationForm() {
   };
 
   return (
-    <div className="flex min-h-full max-w-5xl flex-col xl:max-w-6xl 2xl:max-w-7xl">
+    <div className="flex min-h-full flex-col">
       {globalEffectNoticeOpen ? (
         <div
           className={cn(
@@ -153,11 +151,7 @@ export function RunConfigurationForm() {
         </div>
       ) : null}
 
-      {/*
-        底栏使用 fixed 贴齐视口底、横跨主列（侧栏 220px 右侧至视口右缘），避免被 dashboard p-6 与 scroll px 裁成「左右留缝、底下留灰」。
-        pb 预留底栏高度，避免最后字段被遮挡。
-      */}
-      <div className="flex-1 space-y-7 pb-24">
+      <div className="w-full max-w-5xl flex-1 space-y-7 pb-6 xl:max-w-6xl 2xl:max-w-7xl">
       <section className="space-y-0">
         <SectionHeader title="资源配置" description={MODULE_DESCRIPTIONS.resource} />
         <SectionFields>
@@ -169,15 +163,6 @@ export function RunConfigurationForm() {
               min={1}
               max={10_240}
               suffix="GiB"
-            />
-          </ConfigFieldRow>
-          <ConfigFieldRow id="tokens" label="单日 Token 消耗上限" required>
-            <NumericPlainInput
-              id="tokens"
-              value={values.dailyTokenLimit}
-              onChange={(n) => patch("dailyTokenLimit", n)}
-              min={1000}
-              max={999_999_999}
             />
           </ConfigFieldRow>
         </SectionFields>
@@ -254,8 +239,7 @@ export function RunConfigurationForm() {
 
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-[45] border-t border-[#dbe7f4]/80 bg-white px-6 py-4 shadow-[0_-4px_16px_rgba(15,23,42,0.05)]",
-          "md:left-[220px]"
+          "sticky bottom-0 z-[45] -mx-4 border-t border-[#dfe2eb] bg-white px-4 py-4 sm:-mx-6 sm:px-6"
         )}
       >
         <div className="flex max-w-5xl flex-wrap items-center gap-3 xl:max-w-6xl 2xl:max-w-7xl">

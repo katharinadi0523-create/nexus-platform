@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SkillCredentialNeeds } from "@/components/agentos/shared/skill-credential-needs";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -543,6 +544,7 @@ export function SkillDetailView({
                   </p>
                 </button>
               )}
+              <SkillCredentialNeeds skillName={draft.name} files={draft.files} />
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 pl-11 lg:pl-0">

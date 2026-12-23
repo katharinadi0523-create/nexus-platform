@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookOpenText, HelpCircle } from "lucide-react";
+import { ArrowUpRight, Bell, BookOpenText, HelpCircle, MessageSquareText } from "lucide-react";
 import { GlobalHeaderUserMenu } from "@/components/layout/global-header-user-menu";
+import { HOME_PATH } from "@/components/layout/nav-config";
 import { cn } from "@/lib/utils";
 import {
   Popover,
@@ -18,73 +19,50 @@ interface PlatformNavItem {
   external?: boolean;
 }
 
+/** 只列 AF 和公共底座，其他平台的页面不在这个顶栏里。 */
 const platformNavItems: PlatformNavItem[] = [
-  { key: "app-center", label: "应用中心", href: "/ai-assets" },
-  { key: "data-intel", label: "全模态数据智能", href: "https://mdp.mydemo.top/", external: true },
-  { key: "ontology", label: "本体构建与运营", href: "/coming-soon" },
-  { key: "model-dev", label: "模型开发", href: "/model-dev/online-services" },
-  { key: "app-dev", label: "应用开发", href: "/claw-hub-next" },
-  { key: "platform-mgmt", label: "基础管控", href: "https://aibase.andywork.top/organization", external: true },
+  { key: "app-dev", label: "应用开发平台", href: HOME_PATH },
+  { key: "base", label: "基础管控", href: "https://aibase.andywork.top/organization", external: true },
 ];
+
+const OTHER_PLATFORM_PREFIXES = ["/model-dev", "/ai-assets", "/data-gov", "/vision", "/coming-soon"];
+
+const headerActionClassName =
+  "inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-[14px] leading-[22px] whitespace-nowrap text-[#292f42] transition-colors hover:bg-[#0f131f]/[0.04] hover:text-[#0f131f]";
 
 export function GlobalHeader() {
   const pathname = usePathname();
-
-  const getActivePlatform = () => {
-    if (pathname.startsWith("/model-dev")) return "model-dev";
-    if (pathname.startsWith("/ai-assets")) return "app-center";
-    if (pathname.startsWith("/data-gov")) return "data-intel";
-    if (pathname.startsWith("/vision") || pathname.startsWith("/coming-soon")) return "ontology";
-    if (pathname.startsWith("/base-control")) return "platform-mgmt";
-    return "app-dev";
-  };
-
-  const activePlatform = getActivePlatform();
+  const inAppDev = !OTHER_PLATFORM_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-[56px] border-b border-[#dfe2eb] bg-white shadow-[0px_2px_8px_0px_rgba(0,0,0,0.08)]">
-      <div className="flex h-full items-center justify-between px-4">
-        <div className="flex h-full items-center gap-6">
-          {/* Brand Logo */}
-          <Link href="/claw-hub-next" className="flex h-[28px] shrink-0 items-center gap-[6px]">
-            <img
-              src="/icons/cecloud-ue-logo.svg"
-              alt="中国电子云"
-              className="h-[18px] w-[123px] shrink-0"
-            />
-            <span className="text-[16px] leading-[22px] font-normal text-[#0f131f]">|</span>
-            <span className="text-[16px] leading-[24px] font-semibold whitespace-nowrap text-[#0f131f]">
-              AI平台
-            </span>
+    <header className="fixed top-0 right-0 left-0 z-50 h-[56px] bg-[#f5f7fc] bg-[linear-gradient(90deg,transparent_45%,#e8effe_100%)]">
+      <div className="flex h-full items-center justify-between gap-4 pr-4 pl-4">
+        <div className="flex h-full min-w-0 items-center gap-4">
+          <Link href={HOME_PATH} className="shrink-0 text-[16px] leading-6 font-semibold text-[#0f131f]">
+            AI平台
           </Link>
 
-          {/* Platform Navigation Menu */}
-          <nav className="flex h-full items-center overflow-x-auto">
+          <nav aria-label="平台切换" className="flex h-full items-center gap-1">
             {platformNavItems.map((item) => {
-              const isActive = activePlatform === item.key;
+              const isActive = item.key === "app-dev" && inAppDev;
               const linkClassName = cn(
-                "flex h-full items-center px-4 text-[14px] leading-[22px] whitespace-nowrap transition-colors",
+                "flex h-9 items-center rounded-[8px] px-4 text-[14px] leading-[22px] whitespace-nowrap transition-colors",
                 isActive
-                  ? "font-semibold text-[#0f131f]"
-                  : "font-normal text-[#292f42] hover:text-[#0f131f]"
+                  ? "bg-[#0f131f]/[0.06] font-semibold text-[#0f131f]"
+                  : "text-[#4a5169] hover:bg-[#0f131f]/[0.04] hover:text-[#0f131f]"
               );
 
-              if (item.external) {
-                return (
-                  <a
-                    key={item.key}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={linkClassName}
-                  >
-                    {item.label}
-                  </a>
-                );
-              }
-
-              return (
-                <Link key={item.key} href={item.href} className={linkClassName}>
+              return item.external ? (
+                <a key={item.key} href={item.href} target="_blank" rel="noopener noreferrer" className={linkClassName}>
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-current={isActive ? "true" : undefined}
+                  className={linkClassName}
+                >
                   {item.label}
                 </Link>
               );
@@ -94,15 +72,17 @@ export function GlobalHeader() {
 
         {/* Right Side Utilities */}
         <div className="flex h-full shrink-0 items-center gap-3">
-          <a
-            href="/api-docs"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-[30px] items-center gap-1.5 rounded-[4px] border border-[#d4e2fc] bg-[#edf5ff] px-2.5 text-[13px] font-medium whitespace-nowrap text-[#184ff2] transition-colors hover:bg-[#dcebff]"
-          >
-            <BookOpenText className="size-3.5 shrink-0" />
-            <span>开发者资源</span>
-          </a>
+          <div className="flex items-center gap-1">
+            <a href="/claw-client" target="_blank" rel="noopener noreferrer" className={headerActionClassName}>
+              <MessageSquareText className="size-4 shrink-0" />
+              <span>我的 Claw</span>
+              <ArrowUpRight className="size-3.5 shrink-0 text-[#646c85]" />
+            </a>
+            <a href="/api-docs" target="_blank" rel="noopener noreferrer" className={headerActionClassName}>
+              <BookOpenText className="size-4 shrink-0" />
+              <span>开发者资源</span>
+            </a>
+          </div>
 
           <Popover>
             <PopoverTrigger asChild>
@@ -131,7 +111,7 @@ export function GlobalHeader() {
                     href="/claw-hub-next"
                     className="rounded-[4px] px-2 py-1 text-[#292f42] transition-colors hover:bg-[#f5f7fc] hover:text-[#184ff2]"
                   >
-                    前往 Claw 管理
+                    前往 Agent
                   </Link>
                 </div>
               </div>

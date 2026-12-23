@@ -72,22 +72,17 @@ import {
   type LogPanelKey,
   type ToolSkillViewScope,
 } from "@/components/claw-hub-next/detail/constants";
-import { ClawSecuritySection } from "@/components/claw-hub-next/detail/security-section";
+import { AgentSecurityPanel } from "@/components/agentos/security/agent-security-panel";
 import { SectionCard } from "@/components/claw-hub-next/detail/section-card";
 import {
-  addToolProtectionRule,
   deleteScopedCollectionItem,
   normalizeAutonomyBoundaries,
   mergeClawKnowledgeSelections,
   mergeClawSkillSelections,
   mergeClawToolSelections,
-  resolveSecurityApproval,
   setAllSkillsEnabled,
   setAllToolsEnabled,
   toggleScopedEnabledCollection,
-  updateAutonomyBoundaryLevel,
-  updateToolProtectionEnabled,
-  updateToolProtectionRuleEnabled,
 } from "@/components/claw-hub-next/detail/state";
 import { KnowledgeConfigDialog, type KnowledgeConfigSelection } from "@/components/claw-hub-next/knowledge-config-dialog";
 import {
@@ -139,7 +134,6 @@ import {
   type ConversationUsageChannel,
   type KnowledgeScope,
   type SecurityManagementConfig,
-  type ToolProtectionRuleItem,
   buildKnowledgeAssetsFromLegacy,
 } from "@/lib/mock/claw-hub-next";
 import { getApprovalActionState } from "@/lib/security-level";
@@ -201,7 +195,7 @@ const CLAW_DETAIL_NAV_GROUPS: Array<{
     title: "资源",
     items: [
       { value: "skills", label: "技能", icon: Sparkles },
-      { value: "tools", label: "插件", icon: Wrench },
+      { value: "tools", label: "连接器", icon: Wrench },
       { value: "knowledge", label: "知识", icon: FileStack },
       { value: "ontology", label: "本体", icon: Network },
       { value: "agents", label: "智能体", icon: Bot },
@@ -283,7 +277,7 @@ type LogSessionEventKind = "user" | "agent" | "skill" | "tool";
 type LogSessionEventItem = {
   id: string;
   kind: LogSessionEventKind;
-  label: "User" | "Agent" | "技能" | "插件";
+  label: "User" | "Agent" | "技能" | "连接器";
   title: string;
   time: string;
   summary: string;
@@ -393,7 +387,7 @@ function getLogEventLabel(kind: LogSessionEventKind): LogSessionEventItem["label
     return "技能";
   }
 
-  return "插件";
+  return "连接器";
 }
 
 function getLogEventBadgeClassName(kind: LogSessionEventKind) {
@@ -667,7 +661,7 @@ export function ClawDetailWorkbench({
   const [shelfAgentTypes, setShelfAgentTypes] = useState<string[]>([]);
   const [chatSessions, setChatSessions] = useState(detail.chatSessions);
   const [conversationRuns, setConversationRuns] = useState(detail.conversationRuns);
-  const [securityManagement, setSecurityManagement] = useState(() =>
+  const [securityManagement] = useState(() =>
     mergeSecurityManagementWithCanonicalAutonomy(detail.securityManagement)
   );
   const [selectedChatId, setSelectedChatId] = useState(detail.chatSessions[0]?.id ?? "");
@@ -1056,80 +1050,6 @@ export function ClawDetailWorkbench({
     setSelectedLogEventId(null);
   }
 
-  function handleAutonomyBoundaryLevelChange(
-    boundaryId: string,
-    nextLevel: ClawDetailData["securityManagement"]["autonomyBoundaries"][number]["level"]
-  ) {
-    setSecurityManagement((current) => updateAutonomyBoundaryLevel(current, boundaryId, nextLevel));
-  }
-
-  function handleToolProtectionEnabledChange(enabled: boolean) {
-    setSecurityManagement((current) => updateToolProtectionEnabled(current, enabled));
-  }
-
-  function handleToolProtectionRuleToggle(ruleId: string, enabled: boolean) {
-    setSecurityManagement((current) => updateToolProtectionRuleEnabled(current, ruleId, enabled));
-  }
-
-  function handleAddToolProtectionRule(rule: ToolProtectionRuleItem) {
-    setSecurityManagement((current) => addToolProtectionRule(current, rule));
-  }
-
-  function handleAddProtectedTool(name: string) {
-    setSecurityManagement((current) => {
-      if (current.toolProtection.protectedTools.includes(name)) {
-        return current;
-      }
-      return {
-        ...current,
-        toolProtection: {
-          ...current.toolProtection,
-          protectedTools: [...current.toolProtection.protectedTools, name],
-        },
-      };
-    });
-  }
-
-  function handleRemoveProtectedTool(name: string) {
-    setSecurityManagement((current) => ({
-      ...current,
-      toolProtection: {
-        ...current.toolProtection,
-        protectedTools: current.toolProtection.protectedTools.filter((item) => item !== name),
-      },
-    }));
-  }
-
-  function handleAddProhibitedTool(name: string) {
-    setSecurityManagement((current) => {
-      if (current.toolProtection.prohibitedTools.includes(name)) {
-        return current;
-      }
-      return {
-        ...current,
-        toolProtection: {
-          ...current.toolProtection,
-          prohibitedTools: [...current.toolProtection.prohibitedTools, name],
-        },
-      };
-    });
-  }
-
-  function handleRemoveProhibitedTool(name: string) {
-    setSecurityManagement((current) => ({
-      ...current,
-      toolProtection: {
-        ...current.toolProtection,
-        prohibitedTools: current.toolProtection.prohibitedTools.filter((item) => item !== name),
-      },
-    }));
-  }
-
-  function handleResolveApproval(approvalId: string, resolution: "approved" | "rejected") {
-    setSecurityManagement((current) => resolveSecurityApproval(current, approvalId, resolution));
-    toast.success(resolution === "approved" ? "已批准该请求。" : "已拒绝该请求。");
-  }
-
   function handleSaveAgentMd() {
     toast.success("Agent.md 已保存。");
   }
@@ -1146,7 +1066,7 @@ export function ClawDetailWorkbench({
       ...current,
       tools: setAllToolsEnabled(current.tools, enabled),
     }));
-    toast.success(enabled ? "已全部启用插件。" : "已全部停用插件。");
+    toast.success(enabled ? "已全部启用连接器。" : "已全部停用连接器。");
   }
 
   function handleSetAllSkillsEnabled(enabled: boolean) {
@@ -1162,7 +1082,7 @@ export function ClawDetailWorkbench({
       ...current,
       tools: deleteScopedCollectionItem(current.tools, scope, id),
     }));
-    toast.success("插件已移除。");
+    toast.success("连接器已移除。");
   }
 
   function handleOpenToolConfigDialog() {
@@ -3010,7 +2930,7 @@ export function ClawDetailWorkbench({
                       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                         <div>
                           <div className="text-sm font-semibold text-slate-950">消息与事件</div>
-                          <div className="mt-1 text-xs text-slate-500">按时间顺序展示 User、Agent、技能与插件事件</div>
+                          <div className="mt-1 text-xs text-slate-500">按时间顺序展示 User、Agent、技能与连接器事件</div>
                         </div>
                         <div className="text-xs text-slate-400">{selectedLogSessionEvents.length} 项</div>
                       </div>
@@ -3311,19 +3231,7 @@ export function ClawDetailWorkbench({
           </TabsContent>
 
           <TabsContent value="security" className="mt-0 w-full min-w-0">
-            <ClawSecuritySection
-              activePanel="all"
-              securityManagement={securityManagement}
-              onAutonomyBoundaryLevelChange={handleAutonomyBoundaryLevelChange}
-              onToolProtectionEnabledChange={handleToolProtectionEnabledChange}
-              onToolProtectionRuleToggle={handleToolProtectionRuleToggle}
-              onAddToolProtectionRule={handleAddToolProtectionRule}
-              onAddProtectedTool={handleAddProtectedTool}
-              onRemoveProtectedTool={handleRemoveProtectedTool}
-              onAddProhibitedTool={handleAddProhibitedTool}
-              onRemoveProhibitedTool={handleRemoveProhibitedTool}
-              onResolveApproval={handleResolveApproval}
-            />
+            <AgentSecurityPanel agentId={detail.overview.id} agentName={detail.overview.name} />
           </TabsContent>
 
           <TabsContent value="relations" className="mt-0">

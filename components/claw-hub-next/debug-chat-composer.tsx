@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowUp,
   AlertTriangle,
@@ -39,6 +40,7 @@ import {
 } from "@/components/claw-client/conversation-events";
 import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
 import { getImageInputCapability } from "@/components/claw-client/model-image-capabilities";
+import { detectMention, filterMentions, MentionMenu, type MentionItem } from "@/components/claw-client/work/mention-menu";
 
 export type ModelErrorDemoState = "unavailable" | "retired";
 
@@ -61,6 +63,9 @@ type DebugChatComposerProps = {
   modelPickerOpen?: boolean;
   onModelPickerOpenChange?: (open: boolean) => void;
   skillEditReferences?: string[];
+  /** 输入 @ 时可以点名的 Agent；不传就没有这个功能。 */
+  mentions?: MentionItem[];
+  placeholder?: string;
 };
 
 type ComposerAttachment = {
@@ -193,6 +198,8 @@ export function DebugChatComposer({
   modelPickerOpen,
   onModelPickerOpenChange,
   skillEditReferences = [],
+  mentions,
+  placeholder,
 }: DebugChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -204,6 +211,7 @@ export function DebugChatComposer({
   const [isDropTarget, setIsDropTarget] = useState(false);
   const [slashPicker, setSlashPicker] = useState<{ query: string; startIndex: number } | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   const [demoModelReplaced, setDemoModelReplaced] = useState(false);
   const personalChat = usePersonalChatContext();
   const { model, params, ready, selectModel, updateParams } =
@@ -241,9 +249,24 @@ export function DebugChatComposer({
   const selectedPersonalModel = personalModelOptions.find((item) => item.id === displayedModel);
   const selectedImageCapability = getImageInputCapability(selectedPersonalModel?.providerId, selectedPersonalModel?.modelId ?? displayedModel);
   const hasImageAttachment = visibleAttachments.some((item) => item.file?.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|heic|tiff?)$/i.test(item.name));
+  const mentionItems = mention && mentions ? filterMentions(mentions, mention.query) : [];
   function syncSlashPicker(text: string, cursor: number) {
     setSlashPicker(detectSkillSlashCommand(text, cursor));
+    setMention(mentions ? detectMention(text, cursor, mentions) : null);
     setActiveIndex(0);
+  }
+
+  function pickMention(item: MentionItem) {
+    if (!mention) return;
+    const next = `${value.slice(0, mention.start)}@${item.label} ${value.slice(mention.start + 1 + mention.query.length)}`;
+    const cursor = mention.start + item.label.length + 2;
+    // 同步渲染后马上放好光标，等下一帧的话，接着打的字会落到句尾
+    flushSync(() => {
+      onChange(next);
+      setMention(null);
+    });
+    textareaRef.current?.focus();
+    textareaRef.current?.setSelectionRange(cursor, cursor);
   }
 
   function selectSkill(skill: ConfiguredSkillOption, fromSlash: boolean) {
@@ -255,12 +278,10 @@ export function DebugChatComposer({
       const cursor = textareaRef.current?.selectionStart ?? value.length;
       const insertion = `/${skill.name} `;
       const nextValue = `${value.slice(0, slashPicker.startIndex)}${insertion}${value.slice(cursor)}`;
-      onChange(nextValue);
       const nextCursor = slashPicker.startIndex + insertion.length;
-      requestAnimationFrame(() => {
-        textareaRef.current?.focus();
-        textareaRef.current?.setSelectionRange(nextCursor, nextCursor);
-      });
+      flushSync(() => onChange(nextValue));
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(nextCursor, nextCursor);
     }
 
     setSlashPicker(null);
@@ -319,6 +340,25 @@ export function DebugChatComposer({
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (mention && mentionItems.length > 0) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        setActiveIndex((current) => Math.min(Math.max(current + step, 0), mentionItems.length - 1));
+        return;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        pickMention(mentionItems[activeIndex] ?? mentionItems[0]);
+        return;
+      }
+    }
+    if (mention && event.key === "Escape") {
+      event.preventDefault();
+      setMention(null);
+      return;
+    }
     if (slashPicker && filteredSlashSkills.length > 0) {
       if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -386,6 +426,12 @@ export function DebugChatComposer({
             onActiveIndexChange={setActiveIndex}
             onSelect={(skill) => selectSkill(skill, true)}
           />
+        </div>
+      ) : null}
+
+      {mention ? (
+        <div className="absolute bottom-full left-0 z-30 mb-2">
+          <MentionMenu items={mentionItems} activeIndex={activeIndex} onActiveIndexChange={setActiveIndex} onPick={pickMention} />
         </div>
       ) : null}
 
@@ -466,7 +512,8 @@ export function DebugChatComposer({
           }}
           onClick={(event) => syncSlashPicker(event.currentTarget.value, event.currentTarget.selectionStart ?? event.currentTarget.value.length)}
           onKeyDown={handleKeyDown}
-          placeholder={personalMode ? "请输入你的需求~" : "有问题，尽管提。输入 / 可选择技能"}
+          onBlur={() => setMention(null)}
+          placeholder={placeholder ?? (personalMode ? "请输入你的需求~" : "有问题，尽管提。输入 / 可选择技能")}
           className="min-h-[68px] resize-none border-0 bg-transparent px-0 py-0 text-[14px] leading-6 text-[#0f131f] shadow-none placeholder:text-[#9ca3b8] focus-visible:ring-0"
         />
       </div>

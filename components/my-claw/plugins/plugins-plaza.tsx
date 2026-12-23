@@ -36,7 +36,6 @@ import {
 import {
   filterPluginMarketplaceItems,
   getPluginMarketplaceCategoryLabel,
-  getPluginMarketplaceKindLabel,
   PLUGIN_MARKETPLACE_CATEGORY_FILTERS,
   PLUGIN_MARKETPLACE_ORGANIZATION_FILTERS,
   PLUGIN_MARKETPLACE_ITEMS,
@@ -150,8 +149,8 @@ export function PluginsPlaza({
     onAddToMine(item);
     toast.success(
       wasInMine
-        ? `已更新「${item.name}」到我的插件`
-        : `已添加「${item.name}」到我的插件`
+        ? `已更新「${item.name}」到我的连接器`
+        : `已添加「${item.name}」到我的连接器`
     );
   };
 
@@ -187,14 +186,14 @@ export function PluginsPlaza({
               )}
               style={personalWorkspace ? { backgroundImage: "none", WebkitTextFillColor: "currentColor", color: "#0f172a" } : undefined}
             >
-              {viewSwitcher ?? "插件广场"}
+              {viewSwitcher ?? "连接器广场"}
             </h1>
             <p className={cn("mt-2 text-sm leading-6 text-[#5a6779]", personalWorkspace && "mt-1 text-[13px] leading-5 text-slate-500")}>
               {personalWorkspace
                 ? capabilityWorkspace
-                  ? "按类别浏览可用插件；已添加的插件可在插件管理中启停，内置插件不支持移除。"
-                  : "按类别浏览可用插件，添加后在“我的插件”中管理。"
-                : "按来源与类型浏览可复用组件，一键添加到我的插件。"}
+                  ? "按类别浏览可用连接器；已添加的连接器可在连接器管理中启停，内置连接器不支持移除。"
+                  : "按类别浏览可用连接器，添加后在“我的连接器”中管理。"
+                : "按来源与类型浏览可复用组件，一键添加到我的连接器。"}
             </p>
           </div>
 
@@ -205,7 +204,7 @@ export function PluginsPlaza({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索插件名称、作者或描述"
+                placeholder="搜索连接器名称、作者或描述"
                 autoComplete="off"
                 className={cn(
                   "h-10 rounded-xl border-[#dbeafe] bg-white pl-9 shadow-sm",
@@ -216,15 +215,15 @@ export function PluginsPlaza({
           {personalWorkspace && capabilityWorkspace ? (
             <>
               <Button variant="outline" className="h-9 shrink-0 rounded-md border-slate-200 bg-white px-3 text-[13px]" onClick={onOpenManagement}>
-                <SlidersHorizontal className="mr-1.5 size-4" />我的插件（{managementCount ?? 0}）
+                <SlidersHorizontal className="mr-1.5 size-4" />我的连接器（{managementCount ?? 0}）
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="h-9 shrink-0 rounded-md bg-[#2773ff] px-3 text-[13px] text-white hover:bg-blue-700"><Plus className="mr-1 size-4" />自定义插件<ChevronDown className="ml-1 size-3.5" /></Button>
+                  <Button className="h-9 shrink-0 rounded-md bg-[#2773ff] px-3 text-[13px] text-white hover:bg-blue-700"><Plus className="mr-1 size-4" />自定义连接器<ChevronDown className="ml-1 size-3.5" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem onSelect={() => onCreateCustom?.("mcp")}>MCP 服务</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onCreateCustom?.("plugin")}>OpenAPI 插件</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onCreateCustom?.("mcp")}>MCP 连接器</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onCreateCustom?.("plugin")}>OpenAPI 连接器</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </>
@@ -235,7 +234,7 @@ export function PluginsPlaza({
         {personalWorkspace && capabilityWorkspace ? (
           <div className="mt-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <nav className="flex flex-wrap items-center gap-1" aria-label="插件来源">
+              <nav className="flex flex-wrap items-center gap-1" aria-label="连接器来源">
                 {PLUGIN_MARKETPLACE_SOURCE_FILTERS.map((tab) => (
                   <button
                     key={tab.value}
@@ -299,7 +298,7 @@ export function PluginsPlaza({
           </div>
         ) : personalWorkspace ? (
           <div className="mt-4 space-y-2">
-            <nav className="flex flex-wrap items-center gap-0.5" aria-label="插件来源筛选">
+            <nav className="flex flex-wrap items-center gap-0.5" aria-label="连接器来源筛选">
               {PLUGIN_MARKETPLACE_SOURCE_FILTERS.filter((tab) => tab.value !== "third_party").map((tab) => (
                 <button
                   key={tab.value}
@@ -317,7 +316,7 @@ export function PluginsPlaza({
                 </button>
               ))}
             </nav>
-            <nav className="flex flex-wrap items-center gap-0.5" aria-label="插件类别筛选">
+            <nav className="flex flex-wrap items-center gap-0.5" aria-label="连接器类别筛选">
               {PLUGIN_MARKETPLACE_CATEGORY_FILTERS.map((tab) => (
                 <button
                   key={tab.value}
@@ -356,7 +355,7 @@ export function PluginsPlaza({
             </nav>
             <nav
               className="mt-4 rounded-xl border border-[#dbeafe] bg-[rgba(219,234,254,0.55)] p-2"
-              aria-label="插件类别"
+              aria-label="连接器类别"
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 {PLUGIN_MARKETPLACE_CATEGORY_FILTERS.map((tab) => (
@@ -384,7 +383,7 @@ export function PluginsPlaza({
             <p className="mt-1 text-sm text-[#5a6779]">
               {personalWorkspace
                 ? capabilityWorkspace
-                  ? "试试调整插件类型、组织范围、类别或搜索关键词。"
+                  ? "试试调整连接器类型、组织范围、类别或搜索关键词。"
                   : "试试调整来源、类别或搜索关键词。"
                 : "试试调整来源、类型或搜索关键词。"}
             </p>
@@ -392,7 +391,7 @@ export function PluginsPlaza({
         ) : (
           <section
             className="mt-6 grid auto-rows-fr grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3"
-            aria-label="插件列表"
+            aria-label="连接器列表"
           >
             {items.map((item, index) => {
               const Icon = ICON_MAP[item.icon] ?? Wrench;
@@ -450,7 +449,7 @@ export function PluginsPlaza({
                                     : "border-[#dbe7f4] bg-[#f8f9fb] text-[#2f5fbf]"
                                 )}
                               >
-                                {getPluginMarketplaceKindLabel(item.kind)}
+                                {item.kind === "mcp" ? "MCP" : "OpenAPI"}
                               </Badge>
                             ) : null}
                           </div>
@@ -497,7 +496,7 @@ export function PluginsPlaza({
                           aria-label={
                             inMine ? `已添加「${item.name}」` : `连接「${item.name}」`
                           }
-                          title={inMine ? "已添加" : "连接插件"}
+                          title={inMine ? "已添加" : "连接连接器"}
                         >
                           {!inMine ? <Plus className="h-3.5 w-3.5" /> : null}
                           {inMine ? "已添加" : "连接"}
@@ -566,7 +565,7 @@ function PluginMarketplaceDetailDialog({
                 </div>
               </div>
               <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-100 pt-4 text-sm sm:grid-cols-4">
-                <div><dt className="text-xs text-slate-400">插件类型</dt><dd className="mt-1 font-medium text-slate-800">{getPluginMarketplaceKindLabel(item.kind)}</dd></div>
+                <div><dt className="text-xs text-slate-400">连接器类型</dt><dd className="mt-1 font-medium text-slate-800">{item.kind === "mcp" ? "MCP" : "OpenAPI"}</dd></div>
                 <div><dt className="text-xs text-slate-400">业务类型</dt><dd className="mt-1 font-medium text-slate-800">{getPluginMarketplaceCategoryLabel(item.category)}</dd></div>
                 <div><dt className="text-xs text-slate-400">发布时间</dt><dd className="mt-1 break-words font-medium text-slate-800">{item.publishedAt ?? "—"}</dd></div>
                 <div><dt className="text-xs text-slate-400">发布者</dt><dd className="mt-1 break-words font-medium text-slate-800">{publisher}</dd></div>
@@ -592,7 +591,7 @@ function PluginMarketplaceDetailDialog({
             </div>
 
             <DialogFooter className="shrink-0 border-t border-slate-100 px-6 py-4 sm:justify-between">
-              {inMine ? <span className="self-center text-sm text-emerald-600">已添加到插件管理</span> : <span />}
+              {inMine ? <span className="self-center text-sm text-emerald-600">已添加到连接器管理</span> : <span />}
               <div className="flex gap-2">
                 <Button variant="outline" onClick={onClose}>关闭</Button>
                 {!inMine ? <Button onClick={onConnect} className="bg-[#2773ff] text-white hover:bg-blue-700">连接</Button> : null}
@@ -668,7 +667,7 @@ function PresetPluginConnectDialog({
     <Dialog open={!!item} onOpenChange={(open) => { if (!open) close(); }}>
       <DialogContent className="max-h-[88vh] overflow-y-auto rounded-xl border-slate-200 p-0 sm:max-w-[520px]">
         <DialogHeader className="border-b border-slate-100 px-6 py-5">
-          <DialogTitle className="text-lg">{item?.oauthPermissions && oauthStep === "consent" ? `授权${item.name}` : `连接${item?.name ?? "插件"}`}</DialogTitle>
+          <DialogTitle className="text-lg">{item?.oauthPermissions && oauthStep === "consent" ? `授权${item.name}` : `连接${item?.name ?? "连接器"}`}</DialogTitle>
           <DialogDescription className="text-sm leading-5 text-slate-500">
             {item?.oauthPermissions
               ? oauthStep === "consent" ? "确认授权范围后，即可连接该服务。" : "通过服务商账号授权连接。"
@@ -771,7 +770,7 @@ function PresetPluginConnectDialog({
         ) : null}
         <DialogFooter className="border-t border-slate-100 px-6 py-4 sm:justify-end">
           <Button variant="outline" onClick={() => {
-            if (item?.oauthPermissions && oauthStep === "consent") toast.info("已取消授权，插件未添加");
+            if (item?.oauthPermissions && oauthStep === "consent") toast.info("已取消授权，连接器未添加");
             close();
           }} disabled={connecting}>{item?.oauthPermissions && oauthStep === "consent" ? "取消授权" : "取消"}</Button>
           <Button onClick={() => void connect()} disabled={connecting || !item} className="bg-[#2773ff] text-white hover:bg-blue-700">

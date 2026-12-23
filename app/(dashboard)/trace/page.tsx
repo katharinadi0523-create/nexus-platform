@@ -30,7 +30,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { TRACE_MOCK_DATA, type Trace } from "@/lib/mock-trace-data";
+import { Link as ArcoLink } from "@arco-design/web-react";
+import { AddToDatasetModal } from "@/components/agentos/evaluation/add-to-dataset-modal";
+import { useRunLog } from "@/lib/agentos/run-log";
+import { evaluationActions } from "@/components/agentos/evaluation/store";
+import { globalMessage } from "@/components/aiux/patterns/globalMessage";
+import { TRACE_MOCK_DATA, traceFromRun, type Trace } from "@/lib/mock-trace-data";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -55,11 +60,13 @@ function copyToClipboard(text: string, label: string) {
 
 export default function TracePage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [traces] = useState<Trace[]>(TRACE_MOCK_DATA);
+  const runs = useRunLog();
+  const traces = useMemo(() => [...runs.map(traceFromRun), ...TRACE_MOCK_DATA], [runs]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
   const [timeRange, setTimeRange] = useState("过去3天");
   const [rootSpan, setRootSpan] = useState("Root Span");
+  const [adding, setAdding] = useState<Trace | null>(null);
   const [sdkUpload, setSdkUpload] = useState("SDK 上报");
 
   // 过滤数据
@@ -235,12 +242,13 @@ export default function TracePage() {
               <TableHead className="w-[120px]">Latency</TableHead>
               <TableHead className="w-[140px]">LatencyFirstResp</TableHead>
               <TableHead className="w-[150px]">StartTime</TableHead>
+              <TableHead className="sticky right-0 w-[100px] bg-white">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paginatedTraces.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
                   暂无数据
                 </TableCell>
               </TableRow>
@@ -304,6 +312,9 @@ export default function TracePage() {
                     <span className="text-sm text-muted-foreground">
                       {trace.startTime}
                     </span>
+                  </TableCell>
+                  <TableCell className="sticky right-0 bg-white">
+                    <ArcoLink onClick={() => setAdding(trace)}>加入评测集</ArcoLink>
                   </TableCell>
                 </TableRow>
               ))
@@ -400,6 +411,15 @@ export default function TracePage() {
           </div>
         </div>
       )}
+      <AddToDatasetModal
+        session={adding && { title: adding.input, note: `${adding.autonomousAgent ?? adding.workflowAgent ?? "Agent"} · ${adding.startTime}` }}
+        onClose={() => setAdding(null)}
+        onConfirm={(datasetId) => {
+          if (!adding) return;
+          evaluationActions.addTraceToDataset(datasetId, adding.input);
+          globalMessage.ok("加入");
+        }}
+      />
     </div>
   );
 }
