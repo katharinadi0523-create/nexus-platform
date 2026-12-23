@@ -43,7 +43,7 @@ export function HumanMessage({
     })),
     ...message.mentionedActorIds.map((id) => ({
       key: `a-${id}`,
-      label: `@${getActor(id)?.name ?? "Agent"}`,
+      label: `@${getActor(id)?.name ?? "智能体"}`,
     })),
   ];
 

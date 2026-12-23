@@ -82,7 +82,7 @@ export function ProjectFilesDrawer({
             </div>
             <div className="mt-0.5 text-[11px] text-[#5a6779]">
               {formatBytes(file.sizeBytes)} · {author ?? "未知"} ·{" "}
-              {file.source === "agent_artifact" ? "Agent 产物" : "上传"}
+              {file.source === "agent_artifact" ? "智能体产物" : "上传"}
               {file.sourceMessageId ? " · 跳转来源消息" : ""}
             </div>
           </div>

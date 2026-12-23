@@ -7,8 +7,8 @@ import { stepsFor } from "./work-scripts";
 const at = (value: string) => new Date(`${value}+08:00`).getTime();
 const agent = (id: string, name: string, kind: WorkAgent["kind"]): WorkAgent => ({ ...PERSONAL_CLAW, id, name, kind });
 
-const TENDER = agent("hosted-tender", "标书审查 Agent", "hosted");
-const SUPPLIER = agent("a2a-supplier", "供应商询价 Agent", "a2a");
+const TENDER = agent("hosted-tender", "标书审查智能体", "hosted");
+const SUPPLIER = agent("a2a-supplier", "供应商询价智能体", "a2a");
 const ARCHIVER = agent("local-archiver", "归档助手", "local-cli");
 const CODER = agent("local-code", "开发助手", "local-cli");
 const DEPLOYER = agent("cli-deploy", "部署助手", "local-cli");
@@ -125,7 +125,7 @@ export const PROJECTS: Project[] = [
       { id: "pm-7", kind: "user", at: at("2026-12-23T09:31"), text: "设备清单更新了，服务器从 12 台改成 16 台，新的放进资料了。" },
       lead("pm-8", "2026-12-23T09:32", LEAD_CLAW_ID, "收到，我记下来了，后面的任务都按 16 台算。"),
       { id: "pm-9", kind: "user", at: at("2026-12-23T09:48"), text: "问三家供应商要 16 台 GPU 服务器的报价。另外把去年华东区的标书找出来，我要参考格式。" },
-      lead("pm-10", "2026-12-23T09:49", LEAD_CLAW_ID, "开了 2 个任务，同时做。归档助手 现在离线，可以等它上线，也可以换一个 Agent。", { taskIds: ["pt-3", "pt-4"] }),
+      lead("pm-10", "2026-12-23T09:49", LEAD_CLAW_ID, "开了 2 个任务，同时做。归档助手 现在离线，可以等它上线，也可以换一个智能体。", { taskIds: ["pt-3", "pt-4"] }),
     ],
     tasks: [
       task({ id: "pt-0", title: "看目标和资料", agentId: LEAD_CLAW_ID, closed: true, turns: [turn(run("tr-0", LEAD_CLAW_ID, INTRO_BRIEF, [think("先看目标和说明，再看资料。"), read("招标文件.pdf"), read("投标文件草稿.docx"), say(INTRO_TEXT)], 38), "2026-12-22T17:40", "2026-12-22T17:45")] }),

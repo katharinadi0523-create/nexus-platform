@@ -88,7 +88,7 @@ function ProjectCreateForm({ fromChatId, teamId: initialTeamId }: CreateProps) {
     <div className="h-full overflow-y-auto bg-white px-6 pt-12 pb-10">
       <div className="mx-auto w-full max-w-[640px]">
         <h1 className="text-[20px] leading-[30px] font-semibold text-[#292f42]">新建项目</h1>
-        <p className="mt-1 text-[14px] leading-[22px] text-[#646c85]">{chat ? `对话“${chat.title}”会复制一份进来，原来的还在。` : "你和主 Agent 说话，它开任务去做，做完告诉你结果。"}</p>
+        <p className="mt-1 text-[14px] leading-[22px] text-[#646c85]">{chat ? `对话“${chat.title}”会复制一份进来，原来的还在。` : "你和主智能体说话，它开任务去做，做完告诉你结果。"}</p>
         <div className="mt-6 space-y-5">
           {teams.length ? (
             <Field label="Team Agent" optional hint="选一个已经配好的团队，下面的内容会按它填好，还可以改。">
@@ -102,7 +102,7 @@ function ProjectCreateForm({ fromChatId, teamId: initialTeamId }: CreateProps) {
             <Input.TextArea value={goal} onChange={setGoal} maxLength={200} showWordLimit autoSize={{ minRows: 3, maxRows: 6 }} placeholder="做到什么算完成，例如：1 月 8 日前交出能通过资格审查的投标文件" aria-label="目标" />
           </Field>
           {teamId ? (
-            <Field label="说明" optional hint="每个 Agent 开工前都会读。">
+            <Field label="说明" optional hint="每个智能体开工前都会读。">
               <Input.TextArea value={instructions} onChange={setInstructions} maxLength={2000} autoSize={{ minRows: 3, maxRows: 8 }} aria-label="说明" />
             </Field>
           ) : null}
@@ -122,7 +122,7 @@ function ProjectCreateForm({ fromChatId, teamId: initialTeamId }: CreateProps) {
               </ul>
             ) : null}
           </Field>
-          <Field label="主 Agent" hint="只能是 Claw。">
+          <Field label="主智能体" hint="只能是 Claw。">
             <LeadField
               agents={agents}
               value={leadId}
@@ -132,7 +132,7 @@ function ProjectCreateForm({ fromChatId, teamId: initialTeamId }: CreateProps) {
               }}
             />
           </Field>
-          <Field label="成员 Agent" optional hint="主 Agent 按分工把任务派给它们。没有合适的成员时，它自己做。">
+          <Field label="成员智能体" optional hint="主智能体按分工把任务派给它们。没有合适的成员时，它自己做。">
             <MemberFields agents={agents} leadId={leadId} value={members} onChange={setMembers} />
           </Field>
         </div>

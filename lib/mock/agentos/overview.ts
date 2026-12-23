@@ -179,9 +179,9 @@ export interface OverviewTodo {
 const pendingCount = agentRecords.filter((agent) => agent.publish === "pending").length;
 
 export const overviewTodos: OverviewTodo[] = [
-  { id: "abnormal", level: "danger", category: "Agent 异常", text: "风控审核 Claw 最近 1 小时失败率 18.4%", time: "12-23 09:48", action: "查看 Trace", href: "/trace" },
-  { id: "offline", level: "warning", category: "连接断开", text: "代码助手（DSH · MacBook Pro）离线超过 2 小时", time: "12-23 07:55", action: "查看 Agent", href: "/agents/cli-code" },
-  { id: "quota", level: "warning", category: "配额", text: `本空间本月 Token 已用 ${monthlyQuota.percent}%，预计 ${monthlyQuota.runOut}用完`, time: "12-23 09:00", action: "查看用量", href: "/service-monitoring?tab=usage" },
-  { id: "blocked", level: "info", category: "安全拦截", text: "今天拦截了 7 次工具调用，涉及 2 个 Agent", time: "12-23 09:31", action: "查看防护", href: "/security?tab=logs" },
-  { id: "approval", level: "info", category: "待审批", text: `${pendingCount} 个 Agent 提交了上架，等待审批`, time: "12-23 09:12", action: "查看 Agent", href: "/agents?publish=pending" },
+  { id: "abnormal", level: "danger", category: "智能体异常", text: "风控审核 Claw 最近 1 小时失败率 18.4%", time: "12-23 09:48", action: "查看链路", href: "/trace" },
+  { id: "offline", level: "warning", category: "连接断开", text: "代码助手（DSH · MacBook Pro）离线超过 2 小时", time: "12-23 07:55", action: "查看智能体", href: "/agents/cli-code" },
+  { id: "quota", level: "warning", category: "配额", text: `本空间本月 Token 已用 ${monthlyQuota.percent}%，预计 ${monthlyQuota.runOut}用完`, time: "12-23 09:00", action: "查看用量", href: "/cost-analysis?metric=tokens" },
+  { id: "blocked", level: "info", category: "安全拦截", text: "今天拦截了 7 次工具调用，涉及 2 个智能体", time: "12-23 09:31", action: "查看防护", href: "/security?tab=logs" },
+  { id: "approval", level: "info", category: "待审批", text: `${pendingCount} 个智能体提交了上架，等待审批`, time: "12-23 09:12", action: "去审批", href: "/approvals" },
 ];

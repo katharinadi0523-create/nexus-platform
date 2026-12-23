@@ -538,7 +538,7 @@ export function SkillConnectionDrawer({
             防泄露脱敏与域名限制已默认启用
           </span>
           <Link
-            href="/credential-vault"
+            href="/security?tab=credentials"
             className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
           >
             去空间凭证库管理
@@ -667,7 +667,7 @@ export function ClawCredentialsOverviewDialog({
 
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
           <Button type="button" variant="outline" asChild className="gap-1.5 text-xs">
-            <Link href="/credential-vault">
+            <Link href="/security?tab=credentials">
               前往空间凭证库
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>

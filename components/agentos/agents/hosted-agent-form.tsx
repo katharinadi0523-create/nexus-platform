@@ -87,7 +87,7 @@ export function HostedAgentForm() {
   };
 
   return (
-    <FormPage title="新建托管 Agent" backHref="/agents" okText="创建" onOk={() => void submit()} onCancel={back}>
+    <FormPage title="新建托管智能体" backHref="/agents" okText="创建" onOk={() => void submit()} onCancel={back}>
       <Form<HostedAgentValues>
         form={form}
         layout="vertical"
@@ -105,7 +105,7 @@ export function HostedAgentForm() {
       >
         <FormSection title="基本信息">
           <Form.Item label="名称" field="name" rules={[{ required: true, message: "请输入名称" }]}>
-            <Input placeholder="例如：标书审查 Agent" maxLength={30} showWordLimit />
+            <Input placeholder="例如：标书审查智能体" maxLength={30} showWordLimit />
           </Form.Item>
           <Form.Item label="描述" field="description" rules={[{ required: true, message: "请输入描述" }]}>
             <Input.TextArea placeholder="它负责什么、给谁用" autoSize={{ minRows: 2, maxRows: 4 }} />

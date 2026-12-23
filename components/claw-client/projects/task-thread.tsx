@@ -80,9 +80,9 @@ export function TaskThread({ project, task, expanded, onExpand, onBack, onOpenFi
                   {state === "offline" ? "再试一次" : "接着做"}
                 </Button>
                 {task.origin !== "moved" ? (
-                  <AgentMenu label="换一个 Agent" agents={others} onPick={(id) => reassign(project.id, task.id, id)}>
+                  <AgentMenu label="换一个智能体" agents={others} onPick={(id) => reassign(project.id, task.id, id)}>
                     <Button size="small" type="secondary">
-                      换一个 Agent
+                      换一个智能体
                     </Button>
                   </AgentMenu>
                 ) : null}

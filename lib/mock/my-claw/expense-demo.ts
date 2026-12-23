@@ -521,7 +521,7 @@ export const EXPENSE_DEMO_STEPS: ExpenseDemoStep[] = [
   },
   {
     id: 6,
-    title: "Agent 明确需求并开始规划",
+    title: "智能体明确需求并开始规划",
     kind: "NARRATION",
     items: [
       {

@@ -34,7 +34,7 @@ export function WorkflowEditorPage({ id }: { id: string }) {
     const action = published ? "下线" : "发布";
     Modal.confirm({
       title: `确定要${action}「${record.name}」吗？`,
-      content: published ? "下线后，Agent 将无法继续调用该工作流。" : "发布后，已关联的 Agent 可以调用该工作流。",
+      content: published ? "下线后，智能体将无法继续调用该工作流。" : "发布后，已关联的智能体可以调用该工作流。",
       okText: "确定",
       cancelText: "取消",
       onOk: () => {

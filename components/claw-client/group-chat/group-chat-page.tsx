@@ -155,7 +155,7 @@ function MessageItem({ message, group }: { message: GroupMessage; group: ChatGro
       <div className="flex items-center gap-2 text-[14px]">
         {avatar}
         <span className="text-[#292f42]">{name}</span>
-        {isAgent ? <Bot className="h-4 w-4 text-[#292f42]" strokeWidth={1.75} aria-label="Agent" /> : null}
+        {isAgent ? <Bot className="h-4 w-4 text-[#292f42]" strokeWidth={1.75} aria-label="智能体" /> : null}
         {isAgent && message.agentType === "published" ? <AgentKindTag agentId={message.authorId} /> : null}
         {isAgent && message.agentType === "personal" ? <Tag>个人 Claw</Tag> : null}
         <span className="text-[#9ca3b8]">{formatTime(message.at)}</span>
@@ -773,7 +773,7 @@ function FileRow({ group, file }: { group: ChatGroup; file: GroupFile }) {
       <ConfirmDialog
         open={confirmDelete}
         title="删除文件"
-        description={`从群资料库删除「${file.name}」？删除后群里所有人和 Agent 都看不到这个文件。`}
+        description={`从群资料库删除「${file.name}」？删除后群里所有人和智能体都看不到这个文件。`}
         confirmText="删除"
         danger
         onConfirm={() => {

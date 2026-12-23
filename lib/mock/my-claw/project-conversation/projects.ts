@@ -129,7 +129,7 @@ export const PROJECT_CONVERSATION_PROJECTS: CollaborationProject[] = [
     workspaceId: "ws-research",
     originWorkspaceId: "ws-research",
     name: "科研项目协同",
-    description: "跨学科科研 Agent 协同验证",
+    description: "跨学科科研智能体协同验证",
     status: "active",
     ownerUserId: "user-zhouning",
     threadId: CONV_RESEARCH,
@@ -157,7 +157,7 @@ export const PROJECT_CONVERSATION_PROJECTS: CollaborationProject[] = [
     threadId: CONV_RESEARCH_QC,
     conversationIds: [CONV_RESEARCH_QC, CONV_RESEARCH_ANALYSIS],
     brief:
-      "研究问题：哪些免疫细胞亚群和基因表达特征与治疗响应相关？\n样本：48 例匿名化 PBMC 单细胞转录组（响应组 24 / 非响应组 24）。\n阶段交付：样本纳排、质控与批次校正、差异亚群与通路富集、阶段研究报告。\n约束：结论可追溯；原始与调试文件留在工作会话；验收通过的清洗数据、结果表和报告公开到 Project；Agent 结论须由 Human 验收。",
+      "研究问题：哪些免疫细胞亚群和基因表达特征与治疗响应相关？\n样本：48 例匿名化 PBMC 单细胞转录组（响应组 24 / 非响应组 24）。\n阶段交付：样本纳排、质控与批次校正、差异亚群与通路富集、阶段研究报告。\n约束：结论可追溯；原始与调试文件留在工作会话；验收通过的清洗数据、结果表和报告公开到 Project；智能体结论须由 Human 验收。",
     instructions:
       "所有结论必须可追溯到输入数据和分析步骤。优先在主会话推进，稳定产物发布到 Project 后再被下游会话引用。",
     humanMemberIds: [CURRENT_USER_ID, "user-zhouning", "user-linxiao"],

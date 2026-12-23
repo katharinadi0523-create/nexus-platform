@@ -198,7 +198,7 @@ export function planWork(project: Project, text: string, agents: WorkAgent[]): {
   return {
     steps: [
       think(mentioned.length ? `指定了 ${mentioned.map((agent) => agent.name).join("、")} 来做，直接派过去。` : mine.length ? "成员里没有分工对得上的，我自己开任务做。" : "按分工派给对应的成员。"),
-      answer([who, later.length ? `${later.map((item) => `“${item.title}”`).join("、")}要看结果再定，先不开。` : "", offline.length ? `${offline.map((agent) => agent.name).join("、")} 现在离线，可以等它上线，也可以换一个 Agent。` : ""].filter(Boolean).join("")),
+      answer([who, later.length ? `${later.map((item) => `“${item.title}”`).join("、")}要看结果再定，先不开。` : "", offline.length ? `${offline.map((agent) => agent.name).join("、")} 现在离线，可以等它上线，也可以换一个智能体。` : ""].filter(Boolean).join("")),
     ],
     action: { tasks },
   };

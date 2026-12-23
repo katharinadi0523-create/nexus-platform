@@ -437,10 +437,10 @@ export const ENTERPRISE_FLOW_PRESETS: Record<
       "请帮我把当前跨团队需求拆成两周节奏：里程碑、依赖、风险登记与干系人沟通要点。",
     recentTaskTitle: "生成两周项目推进方案",
     planningText:
-      "收到。我会先完成 Agent 证书化身份校验，再以最小权限调用项目管理服务，并在需要子智能体协同时只委托必要工具、上下文和权限。",
+      "收到。我会先完成智能体证书化身份校验，再以最小权限调用项目管理服务，并在需要子智能体协同时只委托必要工具、上下文和权限。",
     planItems: [
       {
-        title: "验证高级项目经理 Agent 的 X.509 根身份",
+        title: "验证高级项目经理智能体的 X.509 根身份",
         tool: "Agent Identity CA",
         eta: "约 6 秒",
       },
@@ -469,7 +469,7 @@ export const ENTERPRISE_FLOW_PRESETS: Record<
       {
         title: "证书化身份校验",
         logs: [
-          "已加载高级项目经理 Agent 的 X.509 密码学根身份，并完成证书链、吊销状态和租户绑定校验。",
+          "已加载高级项目经理智能体的 X.509 密码学根身份，并完成证书链、吊销状态和租户绑定校验。",
           "后续调用项目系统时会使用 agent 证书完成双向 TLS 与请求签名，不只依赖 agent_id 字段。",
         ],
         identity: {
@@ -492,7 +492,7 @@ export const ENTERPRISE_FLOW_PRESETS: Record<
       {
         title: "多智能体有限委托",
         logs: [
-          "主 Agent 准备调用三个子智能体并行分析，但不会让子智能体继承主 Agent 的完整项目权限。",
+          "主智能体准备调用三个子智能体并行分析，但不会让子智能体继承主智能体的完整项目权限。",
           "已为每个子智能体签发短期委托令牌，限定工具白名单、上下文包、有效期和禁止动作。",
         ],
         items: [
@@ -536,8 +536,8 @@ export const ENTERPRISE_FLOW_PRESETS: Record<
             ],
             delegation: {
               token: "delegation-token: scoped / 15min / non-transferable",
-              inheritedPermissions: "未继承主 Agent 写入、审批、外发权限",
-              audit: "每次子 Agent 工具调用都会写入 delegation_scope 和 cert_fingerprint",
+              inheritedPermissions: "未继承主智能体写入、审批、外发权限",
+              audit: "每次子智能体工具调用都会写入 delegation_scope 和 cert_fingerprint",
             },
           },
         ],
@@ -580,7 +580,7 @@ export const ENTERPRISE_FLOW_PRESETS: Record<
         title: "安全治理审计汇总",
         logs: [
           "已完成两周推进方案、风险登记、依赖矩阵和干系人沟通草稿。",
-          "审计摘要显示：主 Agent 通过 X.509 证书证明身份，子智能体仅获得有限委托，高危工具调用已被权限降级策略阻断。",
+          "审计摘要显示：主智能体通过 X.509 证书证明身份，子智能体仅获得有限委托，高危工具调用已被权限降级策略阻断。",
         ],
       },
     ],
@@ -596,7 +596,7 @@ export const ENTERPRISE_FLOW_PRESETS: Record<
         size: "92 KB",
       },
       {
-        name: "Agent安全治理审计摘要.md",
+        name: "智能体安全治理审计摘要.md",
         path: "/ClawAgent/项目管理/Agent安全治理审计摘要.md",
         size: "24 KB",
       },

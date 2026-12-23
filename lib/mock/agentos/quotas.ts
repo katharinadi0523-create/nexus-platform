@@ -186,13 +186,13 @@ const INITIAL_ITEMS: QuotaItem[] = [
   seed("compute", "space", SPACE_TARGET, 2_000),
   seed("compute", "agent", "default", 240, "warn"),
   seed("compute", "agent", ["claw-scientific-research", "科研 Claw"], 600),
-  seed("compute", "agent", ["hosted-test", "回归测试 Agent"], 300),
+  seed("compute", "agent", ["hosted-test", "回归测试智能体"], 300),
   seed("compute", "user", "default", 400),
 
   seed("sandbox", "space", SPACE_TARGET, 60, "warn"),
   seed("sandbox", "agent", "default", 8, "warn"),
   seed("sandbox", "agent", ["claw-research-pm", "研发生命周期 Claw"], 16, "warn"),
-  seed("sandbox", "agent", ["hosted-test", "回归测试 Agent"], 10, "warn"),
+  seed("sandbox", "agent", ["hosted-test", "回归测试智能体"], 10, "warn"),
   seed("sandbox", "user", "default", 8, "warn"),
 
   seed("storage", "space", SPACE_TARGET, 500),

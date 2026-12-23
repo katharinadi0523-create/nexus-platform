@@ -223,7 +223,7 @@ export function useProjects() {
       /** 换主 Agent。新的主 Agent 不再是成员，一个项目始终只有一个。 */
       setLead: (id: string, leadId: string) =>
         patchProject(id, (project) =>
-          addMessage({ ...project, leadId, members: project.members.filter((member) => member.agentId !== leadId) }, { id: uid("msg"), at: Date.now(), kind: "event", text: `主 Agent 换成了 ${findWorkAgent(agents, leadId).name}` }),
+          addMessage({ ...project, leadId, members: project.members.filter((member) => member.agentId !== leadId) }, { id: uid("msg"), at: Date.now(), kind: "event", text: `主智能体换成了 ${findWorkAgent(agents, leadId).name}` }),
         ),
       send: (id: string, text: string, mode: ApprovalMode) =>
         patchProject(id, (project) => addMessage(addMessage(project, { id: uid("msg"), at: Date.now(), kind: "user", text }), leadMessage(project, agents, text, mode, planWork(project, text, agents)))),

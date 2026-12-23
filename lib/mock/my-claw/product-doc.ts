@@ -78,7 +78,7 @@ export const PRODUCT_DOC_DEMOS: Record<ProductDocTab, ProductDocDemo> = {
     title: "提交差旅申请（MCP）",
     pendingTitle: "提交差旅申请（MCP）",
     runningTitle: "正在提交差旅申请（MCP）",
-    approvalCopy: "Agent 将代表你向差旅系统提交申请，请确认本次差旅申请记录。",
+    approvalCopy: "智能体将代表你向差旅系统提交申请，请确认本次差旅申请记录。",
     approvalSubcopy: "",
     requestLine: "POST /api/travel/applications",
     request: {
@@ -113,7 +113,7 @@ export const PRODUCT_DOC_DEMOS: Record<ProductDocTab, ProductDocDemo> = {
     pendingTitle: "执行高敏命令",
     runningTitle: "执行高敏命令",
     approvalCopy:
-      "Agent 请求在生产预算系统批量调增市场部差旅预算上限，该命令会写入生产数据库并影响后续审批额度，请确认。",
+      "智能体请求在生产预算系统批量调增市场部差旅预算上限，该命令会写入生产数据库并影响后续审批额度，请确认。",
     runningCopy: "正在执行生产预算批量写入命令，请稍候...",
     successCopy: "命令已执行完成，生产预算策略已更新。",
     failedCopy: "命令执行失败，已停止写入并保留错误输出。",

@@ -170,7 +170,7 @@ export const QUOTA_EXCEED_OPTIONS: { value: QuotaExceedAction; title: string; de
 ];
 
 export const USAGE_DIMENSION_OPTIONS: { value: UsageDimension; label: string }[] = [
-  { value: "agent", label: "按 Agent" },
+  { value: "agent", label: "按智能体" },
   { value: "model", label: "按模型" },
   { value: "apiKey", label: "按 API Key" },
   { value: "user", label: "按使用人" },
@@ -187,12 +187,12 @@ export const QUOTA_SCOPES: QuotaScopeConfig[] = [
   },
   {
     key: "agent",
-    title: "单个 Agent",
-    description: "未单独设置的 Agent 按默认值计算，可为重点或高消耗 Agent 单独设置配额。",
+    title: "单个智能体",
+    description: "未单独设置的智能体按默认值计算，可为重点或高消耗智能体单独设置配额。",
     mode: "default-and-overrides",
-    itemLabel: "Agent",
-    defaultTargetLabel: "所有未单独设置的 Agent",
-    addButtonLabel: "添加 Agent 配额",
+    itemLabel: "智能体",
+    defaultTargetLabel: "所有未单独设置的智能体",
+    addButtonLabel: "添加智能体配额",
   },
   {
     key: "user",
@@ -392,7 +392,7 @@ const INITIAL_QUOTA_RULES: QuotaRule[] = [
     scope: "agent",
     isDefault: true,
     targetId: "default",
-    targetName: "单个 Agent 默认值",
+    targetName: "单个智能体默认值",
     period: "month",
     limit: 35_000_000,
     alertThreshold: 80,
@@ -444,7 +444,7 @@ const INITIAL_QUOTA_RULES: QuotaRule[] = [
     id: "quota-agent-hosted-tender",
     scope: "agent",
     targetId: "hosted-tender",
-    targetName: "标书审查 Agent",
+    targetName: "标书审查智能体",
     period: "month",
     limit: 45_000_000,
     alertThreshold: 80,
@@ -725,7 +725,7 @@ export function getSpaceUsageSummary(rules: QuotaRule[]): SpaceUsageSummary {
     estimatedRunOutText,
     estimatedRunOutNote,
     blockedCount: 23,
-    blockedNote: "涉及 1 个 Agent、1 名成员、1 个 API Key",
+    blockedNote: "涉及 1 个智能体、1 名成员、1 个 API Key",
     period: spaceRule.period,
   };
 }

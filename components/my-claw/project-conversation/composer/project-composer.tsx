@@ -232,7 +232,7 @@ export function ProjectComposer({
             placeholder={
               isArchived
                 ? "项目已归档，无法发送消息"
-                : "输入消息，使用 @ 提及成员或 Agent…"
+                : "输入消息，使用 @ 提及成员或智能体…"
             }
             disabled={disabled || isArchived}
             className="min-h-[72px] resize-none border-0 bg-transparent px-3 py-2.5 text-[13px] shadow-none focus-visible:ring-0"
@@ -266,7 +266,7 @@ export function ProjectComposer({
           <p className="mt-1.5 text-[12px] text-red-600">{error}</p>
         ) : (
           <p className="mt-1.5 text-[11px] text-[#5a6779]">
-            Enter 发送 · Shift+Enter 换行 · Esc 关闭 @ 列表 · 单次最多 3 个 Agent
+            Enter 发送 · Shift+Enter 换行 · Esc 关闭 @ 列表 · 单次最多 3 个智能体
           </p>
         )}
       </div>

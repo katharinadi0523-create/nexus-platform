@@ -65,17 +65,17 @@ export function DelegationTree({ delegations }: DelegationTreeProps) {
                 <div className="flex items-center gap-2">
                   <ActorAvatar
                     kind="agent"
-                    name={source?.name ?? "Agent"}
+                    name={source?.name ?? "智能体"}
                     size="sm"
                   />
                   <span className="text-[#5a6779]">→</span>
                   <ActorAvatar
                     kind="agent"
-                    name={target?.name ?? "Agent"}
+                    name={target?.name ?? "智能体"}
                     size="sm"
                   />
                   <span className="font-medium text-slate-800">
-                    {target?.name ?? "Agent"}
+                    {target?.name ?? "智能体"}
                   </span>
                   <span className="ml-auto text-[#5a6779]">
                     {statusLabel(item.status)}

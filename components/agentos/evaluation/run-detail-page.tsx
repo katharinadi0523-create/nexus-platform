@@ -103,7 +103,7 @@ export function RunDetailPage({ runId }: { runId: string }) {
 
   const infoFields: Field[] = [
     {
-      label: "Agent",
+      label: "智能体",
       value: agent ? (
         <span className="inline-flex flex-wrap items-center gap-2">
           <AgentNameLink agent={agent} />
@@ -316,7 +316,7 @@ export function RunDetailPage({ runId }: { runId: string }) {
         {blackBox ? (
           <Alert
             type="info"
-            content="没有执行过程：该 Agent 为外部协议接入，本次评测只评结果，不展示执行步数与步骤轨迹。"
+            content="没有执行过程：该智能体为外部协议接入，本次评测只评结果，不展示执行步数与步骤轨迹。"
           />
         ) : null}
 
@@ -335,7 +335,7 @@ export function RunDetailPage({ runId }: { runId: string }) {
               <PageLevelEmpty
                 layout="inline"
                 title="本次评测执行失败"
-                description="请确认 Agent 服务状态正常后再次运行评测任务"
+                description="请确认智能体服务状态正常后再次运行评测任务"
               />
             </div>
           </SectionCard>

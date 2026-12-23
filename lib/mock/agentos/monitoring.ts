@@ -251,7 +251,7 @@ const INITIAL: MonitoringState = {
       curve: { from: "13:30", threshold: 85, usual: 70, peak: 86, startIndex: 10 },
     },
     {
-      id: "AL-1036", level: "warning", name: "响应变慢", target: "service", objectName: "供应商询价 Agent", objectHref: "/agents/a2a-supplier",
+      id: "AL-1036", level: "warning", name: "响应变慢", target: "service", objectName: "供应商询价智能体", objectHref: "/agents/a2a-supplier",
       metric: "p95", value: "6.8 秒", condition: "P95 耗时持续 10 分钟高于 8 秒", startedAt: `${DAY} 11:20`, duration: "32 分钟",
       metricState: "recovered", handleState: "doing", assignee: CURRENT_USER, repeats: 3, ruleId: "rule-service-slow",
       impact: "恢复前有 12 个会话等待超过 8 秒",

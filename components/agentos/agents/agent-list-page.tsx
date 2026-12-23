@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Dropdown, Link as ArcoLink, Menu, Select } from "@arco-design/web-react";
 import { IconLink, IconMore, IconRobotAdd } from "@arco-design/web-react/icon";
 import { CreateAgentModal } from "@/components/agentos/agents/create-agent-modal";
-import { confirmPublish, confirmRemove, confirmUnpublish } from "@/components/agentos/agents/publish-agent";
+import { confirmRemove, releaseHref } from "@/components/agentos/agents/agent-actions";
 import { AgentHealthDot, AgentKindBadge, AgentNameLink, AgentPublishDot } from "@/components/agentos/shared/agent-fields";
 import { DataTable } from "@/components/agentos/shared/data-table";
 import { EntryCard } from "@/components/agentos/shared/entry-card";
@@ -36,10 +36,10 @@ function RowActions({ agent }: { agent: AgentRecord }) {
     <span className="service-manage-actions inline-flex items-center gap-3">
       <ArcoLink onClick={() => router.push(agent.href)}>{connected ? "查看" : "配置"}</ArcoLink>
       {agent.publish === "published" ? (
-        <ArcoLink onClick={() => confirmUnpublish(agent)}>下架</ArcoLink>
+        <ArcoLink onClick={() => router.push(releaseHref(agent))}>下架</ArcoLink>
       ) : (
-        <ArcoLink disabled={agent.publish === "pending"} onClick={() => confirmPublish(agent)}>
-          发布
+        <ArcoLink onClick={() => router.push(releaseHref(agent, true))}>
+          {agent.publish === "pending" ? "审批中" : "发布"}
         </ArcoLink>
       )}
       <Dropdown
@@ -84,21 +84,21 @@ export function AgentListPage() {
 
   return (
     <div className="flex min-h-full flex-col bg-[color:var(--color-bg-2)]">
-      <PageHeader title="Agent" />
+      <PageHeader title="智能体" />
       <div className="flex flex-col gap-6 p-6">
         <div className="grid grid-cols-2 gap-4">
           <EntryCard
             tone="solid"
             icon={<IconRobotAdd />}
-            title="新建 Agent"
+            title="新建智能体"
             description="在平台里配置，由平台运行"
             onClick={() => setCreating(true)}
           />
           <EntryCard
             tone="soft"
             icon={<IconLink />}
-            title="纳管 Agent"
-            description="把个人电脑、服务器或外部服务上的 Agent 接进来"
+            title="纳管智能体"
+            description="把个人电脑、服务器或外部服务上的智能体接进来"
             href="/agents/connect"
           />
         </div>

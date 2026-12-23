@@ -123,7 +123,7 @@ export function ProjectInboxPage() {
       <header className="shrink-0 border-b border-[#eef2f6] bg-white px-6 py-4">
         <h1 className="text-[18px] font-semibold text-slate-900">Inbox</h1>
         <p className="mt-0.5 text-[13px] text-[#5a6779]">
-          提及、事项、Agent 回复、执行失败与工具授权提醒
+          提及、事项、智能体回复、执行失败与工具授权提醒
         </p>
       </header>
 

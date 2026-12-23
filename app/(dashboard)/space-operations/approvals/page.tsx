@@ -1,5 +1,6 @@
-import { SpaceOperationsEmptyPanel } from "@/components/space-operations/space-operations-empty-panel";
+import { redirect } from "next/navigation";
 
-export default function SpaceOperationsApprovalsPage() {
-  return <SpaceOperationsEmptyPanel />;
+/** 旧地址，审批搬到系统管理。 */
+export default function Page() {
+  redirect("/approvals");
 }
