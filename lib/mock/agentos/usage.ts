@@ -501,7 +501,6 @@ const INITIAL_QUOTA_RULES: QuotaRule[] = [
 const STORAGE_KEY = "agentos.usage-quotas.v2";
 
 let cachedRules: QuotaRule[] | undefined;
-let nextSeq = 1;
 const listeners = new Set<() => void>();
 
 function loadRules(): QuotaRule[] {
@@ -549,7 +548,7 @@ export function useQuotaRules(): QuotaRule[] {
 export function addQuotaRule(input: QuotaRuleInput): QuotaRule {
   const current = loadRules();
   const created: QuotaRule = {
-    id: `quota-${input.scope}-${nextSeq++}`,
+    id: `quota-${input.scope}-${Date.now()}`,
     ...input,
     tempBoosts: [],
   };
@@ -576,7 +575,7 @@ export function addQuotaTempBoost(
 ) {
   const current = loadRules();
   const boost: QuotaTempBoost = {
-    id: `boost-${nextSeq++}`,
+    id: `boost-${Date.now()}`,
     amount: input.amount,
     expiresAt: input.expiresAt,
     reason: input.reason,
