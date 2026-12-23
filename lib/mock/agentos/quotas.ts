@@ -67,12 +67,12 @@ export const QUOTA_RESOURCES: QuotaResource[] = [
   {
     key: "compute",
     title: "计算",
-    description: "沙箱运行占用的 CPU，按“核数 × 小时”累计。",
+    description: "沙箱运行占用的 CPU，按“核数 × 小时”累计，计入沙箱的使用人。",
     unit: "核时",
     unitScale: 1,
     kind: "period",
     usedLabel: "已用",
-    scopes: ["agent", "user"],
+    scopes: ["user"],
     exceed: [
       { value: "warn", title: "只提醒", description: "用完后发提醒，新任务照常执行" },
       { value: "block", title: "拦截新任务", description: "不再启动新沙箱，正在运行的会跑完" },
@@ -82,15 +82,15 @@ export const QUOTA_RESOURCES: QuotaResource[] = [
   {
     key: "sandbox",
     title: "沙箱",
-    description: "同时开着的沙箱数。每个沙箱的规格和时长在“执行环境”里设。",
+    description: "同时开着的沙箱数。沙箱按使用人划分，每人在每个环境里一个，规格和到期时间在“执行环境”里设。",
     unit: "个",
     unitScale: 1,
     kind: "current",
     usedLabel: "正在运行",
     limitPrefix: "同时",
-    scopes: ["agent", "user"],
+    scopes: ["user"],
     exceed: [
-      { value: "warn", title: "排队等待", description: "有沙箱结束后按顺序启动" },
+      { value: "warn", title: "排队等待", description: "有沙箱到期或终止后按顺序启动" },
       { value: "block", title: "直接拒绝", description: "不启动新沙箱，任务返回失败" },
     ],
     format: (value) => `${number(value)} 个`,
@@ -184,16 +184,10 @@ const INITIAL_ITEMS: QuotaItem[] = [
   ),
 
   seed("compute", "space", SPACE_TARGET, 2_000),
-  seed("compute", "agent", "default", 240, "warn"),
-  seed("compute", "agent", ["claw-scientific-research", "科研 Claw"], 600),
-  seed("compute", "agent", ["hosted-test", "回归测试智能体"], 300),
   seed("compute", "user", "default", 400),
 
-  seed("sandbox", "space", SPACE_TARGET, 60, "warn"),
-  seed("sandbox", "agent", "default", 8, "warn"),
-  seed("sandbox", "agent", ["claw-research-pm", "研发生命周期 Claw"], 16, "warn"),
-  seed("sandbox", "agent", ["hosted-test", "回归测试智能体"], 10, "warn"),
-  seed("sandbox", "user", "default", 8, "warn"),
+  seed("sandbox", "space", SPACE_TARGET, 20, "warn"),
+  seed("sandbox", "user", "default", 3, "warn"),
 
   seed("storage", "space", SPACE_TARGET, 500),
   seed("storage", "agent", "default", 60),
@@ -208,26 +202,25 @@ const INITIAL_ITEMS: QuotaItem[] = [
   seed("concurrency", "apiKey", ["apikey-4", "生产环境主密钥"], 50),
 ];
 
-const store = createBrowserStore<QuotaItem[]>("agentos.quotas.v1", INITIAL_ITEMS);
+const store = createBrowserStore<QuotaItem[]>("agentos.quotas.v2", INITIAL_ITEMS);
 
 /** 空间合计。单个对象的用量按权重分，加起来等于合计。 */
 const SPACE_USED: Record<StoredResource, number> = {
   compute: 1_318,
-  sandbox: 37,
+  sandbox: 9,
   storage: 342,
   concurrency: 96,
 };
 
-const AGENT_WEIGHTS: Record<StoredResource, Record<string, number>> = {
-  compute: { "claw-scientific-research": 39, "claw-research-pm": 14, "hosted-test": 21, "claw-ops-watch": 11, "hosted-tender": 8, "claw-office-assist": 7 },
-  sandbox: { "claw-research-pm": 12, "hosted-test": 9, "claw-scientific-research": 6, "claw-ops-watch": 5, "hosted-tender": 3, "claw-office-assist": 2 },
+/** 计算和沙箱按使用人划分，不分到智能体 */
+const AGENT_WEIGHTS: Partial<Record<StoredResource, Record<string, number>>> = {
   storage: { "claw-scientific-research": 33, "claw-research-pm": 11, "hosted-tender": 10, "claw-office-assist": 9, "legacy-faq": 8, "claw-ops-watch": 7, "claw-risk-review": 5 },
   concurrency: { "claw-office-assist": 38, "claw-ops-watch": 20, "claw-research-pm": 17, "hosted-tender": 9, "claw-scientific-research": 7, "legacy-faq": 5 },
 };
 
 const USER_WEIGHTS: Record<StoredResource, Record<string, number>> = {
   compute: { 雷艳艳: 29, 周天野: 24, 赵士杰: 13, 邸若楠: 12, Rowan: 8, 刘浩然: 6, 陈雨桐: 4, 孙佳怡: 4 },
-  sandbox: { 周天野: 5, 雷艳艳: 4, 邸若楠: 3, 赵士杰: 2, Rowan: 2 },
+  sandbox: { 周天野: 2, 雷艳艳: 2, 赵士杰: 2, 邸若楠: 1, Rowan: 1, 刘浩然: 1 },
   storage: { 雷艳艳: 43, 周天野: 17, 赵士杰: 15, 邸若楠: 11, Rowan: 9, 陈雨桐: 7, 刘浩然: 4, 孙佳怡: 3 },
   concurrency: { 邸若楠: 3, 周天野: 4, 雷艳艳: 2, Rowan: 2, 赵士杰: 1, 孙佳怡: 1 },
 };
@@ -243,9 +236,9 @@ function storedUsed(resource: StoredResource, scope: QuotaScopeKey, targetId: st
   if (scope === "space") return SPACE_USED[resource];
   if (scope === "apiKey") return API_KEY_USED[resource]?.[targetId] ?? 0;
   if (scope === "agent") {
-    const weights = AGENT_WEIGHTS[resource];
+    const weights = AGENT_WEIGHTS[resource] ?? {};
     const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
-    const used = ((weights[targetId] ?? 0) / total) * SPACE_USED[resource];
+    const used = ((weights[targetId] ?? 0) / (total || 1)) * SPACE_USED[resource];
     return Math.round(used);
   }
   return USER_WEIGHTS[resource][targetId] ?? 0;

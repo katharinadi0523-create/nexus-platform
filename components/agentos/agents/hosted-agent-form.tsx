@@ -148,7 +148,7 @@ export function HostedAgentForm() {
             <CredentialSelect value={credentialId} onChange={setCredentialId} />
           </Form.Item>
         </FormSection>
-        <FormSection title="执行环境" description="规格、存储、依赖和能访问的网络都在环境里定。每个会话单独起一个沙箱。">
+        <FormSection title="执行环境" description="规格、存储、依赖和能访问的网络都在环境里定。每个使用人一个沙箱，到期后重新拉起。">
           <Form.Item label="环境" field="environment" rules={[{ validator: requireEnvironment }]}>
             <EnvironmentSelect />
           </Form.Item>

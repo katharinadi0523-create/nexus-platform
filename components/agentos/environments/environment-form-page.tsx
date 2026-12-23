@@ -68,8 +68,7 @@ function toConfig(values: EnvironmentValues): EnvironmentConfig {
     buildDomains: values.buildDomains ?? [],
     outbound: values.outbound,
     outboundDomains: values.outbound === "limited" ? (values.outboundDomains ?? []) : [],
-    idleMinutes: values.idleMinutes,
-    maxHours: values.maxHours,
+    lifeHours: values.lifeHours,
   };
 }
 
@@ -298,18 +297,14 @@ export function EnvironmentFormPage({ id }: { id?: string }) {
               <Form.Item label="环境变量" extra="只放不敏感的配置。密钥请在智能体里选凭证，不要写在这里">
                 <VariableList />
               </Form.Item>
-              <Grid.Row gutter={16}>
-                <Grid.Col span={12}>
-                  <Form.Item label="空闲多久后回收" field="idleMinutes" rules={[{ required: true, message: "请输入时间" }]}>
-                    <InputNumber min={5} max={1440} precision={0} suffix="分钟" />
-                  </Form.Item>
-                </Grid.Col>
-                <Grid.Col span={12}>
-                  <Form.Item label="最长运行" field="maxHours" rules={[{ required: true, message: "请输入时间" }]}>
-                    <InputNumber min={1} max={72} precision={0} suffix="小时" />
-                  </Form.Item>
-                </Grid.Col>
-              </Grid.Row>
+              <Form.Item
+                label="沙箱多久后到期"
+                field="lifeHours"
+                extra="每个使用人一个沙箱，用到的智能体和会话共用。到期后回收，下次使用时按最新配置重新拉起"
+                rules={[{ required: true, message: "请输入时间" }]}
+              >
+                <InputNumber min={1} max={168} precision={0} suffix="小时" />
+              </Form.Item>
             </FormSection>
           </>
         )}

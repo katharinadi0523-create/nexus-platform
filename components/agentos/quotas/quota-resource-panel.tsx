@@ -127,13 +127,15 @@ export function QuotaResourcePanel({ resource }: { resource: QuotaResource }) {
         title="分别设置"
         description="各项加起来可以超过空间总上限，实际用量仍受总上限约束。"
         extra={
-          <Radio.Group
-            type="button"
-            className="yb-radio-button-group"
-            value={scope}
-            onChange={(next: QuotaTargetScope) => setScope(next)}
-            options={resource.scopes.map((value) => ({ value, label: `按${QUOTA_TARGET_SCOPES[value].inline}`.trim() }))}
-          />
+          resource.scopes.length > 1 ? (
+            <Radio.Group
+              type="button"
+              className="yb-radio-button-group"
+              value={scope}
+              onChange={(next: QuotaTargetScope) => setScope(next)}
+              options={resource.scopes.map((value) => ({ value, label: `按${QUOTA_TARGET_SCOPES[value].inline}`.trim() }))}
+            />
+          ) : null
         }
       >
         <div className="flex min-w-0 flex-col gap-4">
