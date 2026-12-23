@@ -15,6 +15,7 @@ function ClawClientPageInner() {
       projectId={searchParams.get("projectId")}
       taskId={searchParams.get("taskId")}
       fromChatId={searchParams.get("fromChat")}
+      teamId={searchParams.get("team")}
       agentId={searchParams.get("agentId")}
       settings={searchParams.get("settings")}
     />

@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button, Form, Input, Modal, Select } from "@arco-design/web-react";
+import { AgentEnvironment } from "@/components/agentos/agents/agent-environment";
+import { TeamOverview } from "@/components/agentos/agents/team-overview";
 import { AgentNameLink, agentTypeLabel } from "@/components/agentos/shared/agent-fields";
 import { FieldList, type Field } from "@/components/agentos/shared/field-list";
 import { FormDrawer } from "@/components/agentos/shared/form-drawer";
@@ -162,6 +165,7 @@ function GatewayAccess({ agent }: { agent: AgentRecord }) {
 }
 
 export function AgentOverviewTab({ agent, detail }: { agent: AgentRecord; detail: AgentDetail }) {
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const { runtime } = detail;
   const basics: Field[] = [
@@ -177,7 +181,7 @@ export function AgentOverviewTab({ agent, detail }: { agent: AgentRecord; detail
       <SectionCard
         title="基本信息"
         extra={
-          <Button type="secondary" onClick={() => setEditing(true)}>
+          <Button type="secondary" onClick={() => (detail.team ? router.push(`/agents/create/team?id=${agent.id}`) : setEditing(true))}>
             编辑
           </Button>
         }
@@ -201,20 +205,10 @@ export function AgentOverviewTab({ agent, detail }: { agent: AgentRecord; detail
           />
         </SectionCard>
       ) : null}
-      {runtime ? (
-        <SectionCard title="运行资源">
-          <FieldList
-            fields={[
-              { label: "框架版本", value: runtime.version },
-              { label: "规格", value: runtime.spec },
-              { label: "空闲回收", value: `${runtime.idleMinutes} 分钟` },
-              { label: "存储", value: runtime.storage },
-            ]}
-          />
-        </SectionCard>
-      ) : null}
+      {runtime ? <AgentEnvironment agent={agent} frameworkVersion={runtime.version} /> : null}
+      {detail.team ? <TeamOverview team={detail.team} /> : null}
       {agent.kind === "local-cli" ? <GatewayAccess agent={agent} /> : null}
-      <MemberOf agent={agent} detail={detail} />
+      {detail.team ? null : <MemberOf agent={agent} detail={detail} />}
       <EditConfigDrawer agent={agent} detail={detail} visible={editing} onClose={() => setEditing(false)} />
     </div>
   );

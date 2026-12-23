@@ -28,7 +28,13 @@ const KIND_OPTIONS = (Object.keys(AGENT_KINDS) as AgentKind[])
 
 const SECURITY_LEVELS: SecurityLevel[] = ["公开", "内部", "秘密"];
 
-/** 创建后进入各自的配置页。托管 Agent 要先选框架，走单独的表单页，不在这里。 */
+/** 要填的内容多，走单独的表单页。 */
+const FORM_PAGES: Partial<Record<AgentKind, string>> = {
+  team: "/agents/create/team",
+  hosted: "/agents/create/hosted",
+};
+
+/** 创建后进入各自的配置页。 */
 const CONFIG_PAGES: Partial<Record<AgentKind, (id: string, params: URLSearchParams) => string>> = {
   claw: (id, params) => `/claw-hub-next/claws/${id}?${params.toString()}`,
   multi: (id) => `/multi-agent/create?id=${id}`,
@@ -43,7 +49,7 @@ export function CreateAgentModal({ visible, onClose }: { visible: boolean; onClo
 
   const submit = async () => {
     if (!configPage) {
-      router.push("/agents/create/hosted");
+      router.push(FORM_PAGES[kind] ?? "/agents");
       return;
     }
     let values: AgentFormValues;
