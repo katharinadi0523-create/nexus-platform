@@ -39,8 +39,8 @@ import {
   DrillName,
   EffectLevelDot,
   formatCount,
-  formatMoney,
   formatScore,
+  formatTokens,
   MetricSelector,
   RangeSwitch,
   readRange,
@@ -49,20 +49,20 @@ import {
 } from "./parts";
 import { useQueryState } from "./use-query-state";
 
-type MetricKey = "sessions" | "users" | "completion" | "cost";
+type MetricKey = "sessions" | "users" | "completion" | "tokens";
 
 const METRIC_LABEL: Record<MetricKey, string> = {
   sessions: "会话数",
   users: "使用人数",
   completion: "完成率",
-  cost: "费用",
+  tokens: "Token 用量",
 };
 
 const METRIC_FORMAT: Record<MetricKey, (value: number) => string> = {
   sessions: formatCount,
   users: (value) => `${formatCount(value)} 人`,
   completion: (value) => formatPercent(value),
-  cost: formatMoney,
+  tokens: formatTokens,
 };
 
 function readMetric(value: string | null): MetricKey {
@@ -119,7 +119,7 @@ export function OperationsOverviewPage() {
       metric === "completion"
         ? effectDays(scoped.map((item) => item.id), data.window).map(completionOf)
         : days.map((records) =>
-            metric === "users" ? countActiveUsers(records) : metric === "cost" ? sumUsage(records).cost : sumUsage(records).sessions
+            metric === "users" ? countActiveUsers(records) : metric === "tokens" ? sumUsage(records).tokens : sumUsage(records).sessions
           );
     return {
       labels: DAY_LABELS.slice(data.window.start, data.window.end),
@@ -146,7 +146,7 @@ export function OperationsOverviewPage() {
   const measure = (records: UsageRecord[], agentIds: string[]) => {
     if (metric === "users") return countActiveUsers(records);
     if (metric === "completion") return completionOf(sumEffect(agentIds, data.window));
-    return metric === "cost" ? sumUsage(records).cost : sumUsage(records).sessions;
+    return metric === "tokens" ? sumUsage(records).tokens : sumUsage(records).sessions;
   };
 
   const toItem = (key: string, label: string, value: number, onClick?: () => void): BreakdownItem => ({
@@ -163,16 +163,16 @@ export function OperationsOverviewPage() {
     if (agent) {
       // 完成率没有按来源记录，改看会话数
       const bySource = groupUsage(
-        data.records.filter((record) => record.source || metric === "cost"),
+        data.records.filter((record) => record.source),
         (record) => record.source
       );
-      const key = metric === "cost" ? "cost" : "sessions";
+      const key = metric === "tokens" ? "tokens" : "sessions";
       return {
         title: `${METRIC_LABEL[key]}按来源`,
         items: [...bySource]
           .map(([source, records]) => {
             const value = sumUsage(records)[key];
-            return { key: source ?? "storage", label: source ? sourceName(source) : "存储，不分来源", value, text: METRIC_FORMAT[key](value) };
+            return { key: source!, label: sourceName(source!), value, text: METRIC_FORMAT[key](value) };
           })
           .sort((a, b) => b.value - a.value),
       };
@@ -246,10 +246,10 @@ export function OperationsOverviewPage() {
       render: (_: unknown, row: AgentRecord) => formatScore(effectScore(metrics, sumEffect([row.id], data.window))),
     },
     {
-      title: "费用",
+      title: "Token 用量",
       width: 110,
       render: (_: unknown, row: AgentRecord) =>
-        hasUsage(row.id) ? formatMoney(sumUsage(data.byAgent.get(row.id) ?? []).cost) : "—",
+        hasUsage(row.id) ? formatTokens(sumUsage(data.byAgent.get(row.id) ?? []).tokens) : "—",
     },
     { title: "效果判断", width: 110, render: (_: unknown, row: AgentRecord) => <EffectLevelDot level={analyses.get(row.id)!.level} /> },
   ];
@@ -380,10 +380,10 @@ export function OperationsOverviewPage() {
                         : `较上一周期 ${completionChange > 0 ? "+" : "−"}${Math.abs(completionChange).toFixed(1)} 个百分点`,
                   },
                   {
-                    key: "cost",
-                    label: METRIC_LABEL.cost,
-                    value: formatMoney(data.totals.cost),
-                    note: changeText(data.totals.cost, data.previousTotals.cost),
+                    key: "tokens",
+                    label: METRIC_LABEL.tokens,
+                    value: formatTokens(data.totals.tokens),
+                    note: changeText(data.totals.tokens, data.previousTotals.tokens),
                   },
                 ]}
               />

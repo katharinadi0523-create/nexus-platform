@@ -1,15 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useMemo, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  Button,
-  Modal,
-  Radio,
-  Select,
-  Table,
-  type TableColumnProps,
-} from "@arco-design/web-react";
+import { Button, Radio, Select, type TableColumnProps } from "@arco-design/web-react";
 import { DataTable } from "@/components/agentos/shared/data-table";
 import { PageHeader } from "@/components/agentos/shared/page-header";
 import { SectionCard } from "@/components/agentos/shared/section-card";
@@ -18,31 +11,39 @@ import { PageLevelEmpty } from "@/components/aiux/components/PageLevelEmpty";
 import { TableEllipsisCell } from "@/components/aiux/components/TableEllipsisCell";
 import { useCurrentWorkspace } from "@/components/layout/workspace-store";
 import { useAgents } from "@/lib/agentos/agent-store";
-import { formatCompact, formatPercent } from "@/lib/agentos/format";
+import { formatPercent } from "@/lib/agentos/format";
 import {
-  COST_TYPES,
-  costlyTasks,
+  heavyTasks,
   DAY_LABELS,
   groupUsage,
-  MODEL_PRICES,
+  MODEL_IDS,
   queryUsage,
   rangeWindows,
-  SANDBOX_PRICE_PER_HOUR,
   SOURCE_OPTIONS,
   sourceName,
   splitByDay,
-  STORAGE_PRICE_PER_GB_DAY,
   sumUsage,
-  type CostlyTask,
+  type HeavyTask,
   type UsageFilter,
   type UsageRecord,
   type UsageTotals,
 } from "@/lib/mock/agentos/operations";
 import { SPACE_USERS } from "@/lib/mock/agentos/usage";
-import { changeText, DrillName, formatMoney, formatUnitMoney, MetricSelector, RangeSwitch, readRange, TEXT_LINK_CLASS } from "./parts";
+import { cn } from "@/lib/utils";
+import {
+  changeText,
+  DrillName,
+  formatHours,
+  formatStorage,
+  formatTokens,
+  MetricSelector,
+  RangeSwitch,
+  readRange,
+  TEXT_LINK_CLASS,
+} from "./parts";
 import { readList, useQueryState } from "./use-query-state";
 
-type MetricKey = "cost" | "tokens" | "average";
+type MetricKey = "tokens" | "average" | "sandbox" | "storage";
 type Dimension = "agent" | "key" | "model" | "user";
 
 const DIMENSIONS: Record<Dimension, { label: string; column: string; search: string; empty: string; keyOf: (record: UsageRecord) => string | undefined }> = {
@@ -54,53 +55,43 @@ const DIMENSIONS: Record<Dimension, { label: string; column: string; search: str
 
 const PARAM_OF: Record<Dimension, string> = { agent: "agent", key: "key", model: "model", user: "user" };
 
-interface CostRow {
+const averageTokens = (totals: UsageTotals) => (totals.sessions > 0 ? totals.tokens / totals.sessions : 0);
+
+const METRICS: Record<MetricKey, { label: string; valueOf: (totals: UsageTotals) => number; format: (value: number) => string }> = {
+  tokens: { label: "Token 用量", valueOf: (totals) => totals.tokens, format: formatTokens },
+  average: { label: "每次会话 Token", valueOf: averageTokens, format: formatTokens },
+  sandbox: { label: "沙箱时长", valueOf: (totals) => totals.sandboxHours, format: formatHours },
+  storage: { label: "存储占用", valueOf: (totals) => totals.storageGb, format: formatStorage },
+};
+
+const METRIC_KEYS = Object.keys(METRICS) as MetricKey[];
+
+/** 没有用量，或者用量归不到当前维度时显示“—” */
+const metricText = (metric: MetricKey, totals: UsageTotals) => {
+  const value = METRICS[metric].valueOf(totals);
+  return value > 0 ? METRICS[metric].format(value) : "—";
+};
+
+interface UsageRow {
   id: string;
-  /** 归不到这个维度的费用没有 key，不能下钻 */
+  /** 归不到这个维度的用量没有 key，不能下钻 */
   key?: string;
   name: string;
   totals: UsageTotals;
-  previousCost: number;
+  /** 下面三项都按选中的指标算 */
+  value: number;
+  previousValue: number;
   share: number;
-}
-
-const averageCost = (totals: UsageTotals) => (totals.sessions > 0 ? totals.cost / totals.sessions : 0);
-
-function PriceModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <Modal title="计费口径" visible={visible} onCancel={onClose} footer={null} style={{ width: 600 }}>
-      <Table
-        className="service-manage-table service-manage-list-table--row48-flex"
-        border={false}
-        pagination={false}
-        rowKey="id"
-        data={MODEL_PRICES}
-        columns={[
-          { title: "模型", dataIndex: "id" },
-          { title: "输入单价", dataIndex: "input", width: 180 },
-          { title: "输出单价", dataIndex: "output", width: 180 },
-        ]}
-      />
-      <ul className="mt-4 flex flex-col gap-1 text-[14px] leading-[22px] text-[color:var(--color-text-2)]">
-        <li>模型单价的单位是元 / 百万 Token。</li>
-        <li>沙箱：{SANDBOX_PRICE_PER_HOUR} 元 / 小时，按实际运行时长计算。</li>
-        <li>存储：{STORAGE_PRICE_PER_GB_DAY} 元 / GB / 天，只能归到智能体，不分来源、模型和使用人。</li>
-        <li>外部接入的智能体只计算经过平台的模型调用。</li>
-        <li>以上都是示例单价。</li>
-      </ul>
-    </Modal>
-  );
 }
 
 export function CostAnalysisPage() {
   const workspace = useCurrentWorkspace();
   const agents = useAgents();
   const { params, setQuery } = useQueryState();
-  const [priceVisible, setPriceVisible] = useState(false);
 
   const range = readRange(params.get("range"));
   const requestedMetric = params.get("metric");
-  const metric: MetricKey = requestedMetric === "tokens" || requestedMetric === "average" ? requestedMetric : "cost";
+  const metric: MetricKey = requestedMetric !== null && requestedMetric in METRICS ? (requestedMetric as MetricKey) : "tokens";
   const requestedDimension = params.get("by");
   const dimension: Dimension =
     requestedDimension !== null && requestedDimension in DIMENSIONS ? (requestedDimension as Dimension) : "agent";
@@ -138,43 +129,44 @@ export function CostAnalysisPage() {
     };
   }, [filter, range]);
 
-  const rows = useMemo<CostRow[]>(() => {
+  const rows = useMemo<UsageRow[]>(() => {
     const { keyOf, empty } = DIMENSIONS[dimension];
+    const { valueOf } = METRICS[metric];
+    const total = valueOf(data.totals);
     const previous = groupUsage(data.previousRecords, keyOf);
     return [...groupUsage(data.records, keyOf)]
       .map(([key, records]) => {
         const totals = sumUsage(records);
+        const value = valueOf(totals);
         return {
           id: key ?? "none",
           key,
           name: key === undefined ? empty : nameOf(dimension, key),
           totals,
-          previousCost: sumUsage(previous.get(key) ?? []).cost,
-          share: data.totals.cost > 0 ? totals.cost / data.totals.cost : 0,
+          value,
+          previousValue: valueOf(sumUsage(previous.get(key) ?? [])),
+          share: total > 0 ? value / total : 0,
         };
       })
-      .sort((a, b) => Number(a.key === undefined) - Number(b.key === undefined) || b.totals.cost - a.totals.cost);
-  }, [data, dimension, nameOf]);
+      .sort((a, b) => Number(a.key === undefined) - Number(b.key === undefined) || b.value - a.value);
+  }, [data, dimension, metric, nameOf]);
 
   const trend = useMemo(() => {
     const labels = DAY_LABELS.slice(data.window.start, data.window.end);
-    let series: TrendSeries[];
-    if (metric === "cost") {
-      series = COST_TYPES.filter((type) => data.totals.costByType[type.value] > 0).map((type) => ({
-        name: type.label,
-        color: type.color,
-        type: "bar",
-        stack: "cost",
-        data: data.days.map((day) => day.costByType[type.value]),
-      }));
-    } else if (metric === "tokens") {
-      series = [
-        { name: "输入 Token", color: "#184ff2", type: "bar", stack: "tokens", data: data.days.map((day) => day.inputTokens) },
-        { name: "输出 Token", color: "#13a8a8", type: "bar", stack: "tokens", data: data.days.map((day) => day.outputTokens) },
-      ];
-    } else {
-      series = [{ name: "每次会话费用", color: "#184ff2", data: data.days.map(averageCost) }];
-    }
+    const series: TrendSeries[] =
+      metric === "tokens"
+        ? [
+            { name: "输入 Token", color: "#184ff2", type: "bar", stack: "tokens", data: data.days.map((day) => day.inputTokens) },
+            { name: "输出 Token", color: "#13a8a8", type: "bar", stack: "tokens", data: data.days.map((day) => day.outputTokens) },
+          ]
+        : [
+            {
+              name: METRICS[metric].label,
+              color: "#184ff2",
+              type: metric === "sandbox" ? "bar" : "line",
+              data: data.days.map(METRICS[metric].valueOf),
+            },
+          ];
     return { labels, series };
   }, [data, metric]);
 
@@ -182,7 +174,7 @@ export function CostAnalysisPage() {
     return (
       <div className="flex h-full min-h-0 flex-col bg-[color:var(--color-bg-2)]">
         <PageHeader title="成本分析" />
-        <PageLevelEmpty description="这个空间还没有智能体，使用后才有费用" />
+        <PageLevelEmpty description="这个空间还没有智能体，使用后才有用量" />
       </div>
     );
   }
@@ -190,7 +182,7 @@ export function CostAnalysisPage() {
   const hasFilter = Object.values(filter).some((list) => list.length > 0);
   const { totals, previousTotals } = data;
 
-  const tasks = costlyTasks.filter(
+  const tasks = heavyTasks.filter(
     (task) =>
       task.day >= data.window.start &&
       (filter.agentIds.length === 0 || filter.agentIds.includes(task.agentId)) &&
@@ -205,59 +197,53 @@ export function CostAnalysisPage() {
     setQuery({ [PARAM_OF[dimension]]: key, by: next ?? dimension }, "push");
   };
 
-  const columns: TableColumnProps<CostRow>[] = [
+  const columns: TableColumnProps<UsageRow>[] = [
     {
       title: DIMENSIONS[dimension].column,
       width: 220,
-      render: (_: unknown, row: CostRow) =>
+      render: (_: unknown, row: UsageRow) =>
         row.key === undefined ? (
           <span className="text-[color:var(--color-text-3)]">{row.name}</span>
         ) : (
           <DrillName onClick={() => drillInto(row.key!)}>{row.name}</DrillName>
         ),
     },
-    {
-      title: "费用",
-      width: 110,
-      render: (_: unknown, row: CostRow) => (
-        <span className="font-medium text-[color:var(--color-text-1)] tabular-nums">{formatMoney(row.totals.cost)}</span>
+    ...METRIC_KEYS.map((key) => ({
+      title: METRICS[key].label,
+      width: 130,
+      render: (_: unknown, row: UsageRow) => (
+        <span className={cn("tabular-nums", key === metric && "font-medium text-[color:var(--color-text-1)]")}>
+          {metricText(key, row.totals)}
+        </span>
       ),
-    },
-    { title: "占比", width: 80, render: (_: unknown, row: CostRow) => formatPercent(row.share) },
+    })),
+    // 平均值不能相加，没有占比
+    ...(metric === "average"
+      ? []
+      : [
+          {
+            title: `${METRICS[metric].label}占比`,
+            width: 130,
+            render: (_: unknown, row: UsageRow) => (row.value > 0 ? formatPercent(row.share) : "—"),
+          },
+        ]),
     {
       title: "较上一周期",
       width: 110,
-      render: (_: unknown, row: CostRow) => {
-        if (row.previousCost <= 0) return "—";
-        const ratio = row.totals.cost / row.previousCost - 1;
+      render: (_: unknown, row: UsageRow) => {
+        if (row.value <= 0 || row.previousValue <= 0) return "—";
+        const ratio = row.value / row.previousValue - 1;
         return `${ratio > 0 ? "+" : "−"}${formatPercent(Math.abs(ratio))}`;
       },
     },
-    ...COST_TYPES.map((type) => ({
-      title: `${type.label}费用`,
-      width: 110,
-      render: (_: unknown, row: CostRow) =>
-        row.totals.costByType[type.value] > 0 ? formatMoney(row.totals.costByType[type.value]) : "—",
-    })),
-    {
-      title: "Token",
-      width: 110,
-      render: (_: unknown, row: CostRow) => (row.totals.tokens > 0 ? formatCompact(Math.round(row.totals.tokens)) : "—"),
-    },
-    {
-      title: "每次会话",
-      width: 100,
-      render: (_: unknown, row: CostRow) => (row.totals.sessions > 0 ? formatUnitMoney(averageCost(row.totals)) : "—"),
-    },
   ];
 
-  const taskColumns: TableColumnProps<CostlyTask>[] = [
-    { title: "任务", width: 300, render: (_: unknown, row: CostlyTask) => <TableEllipsisCell tooltip={row.title}>{row.title}</TableEllipsisCell> },
-    { title: "智能体", width: 160, render: (_: unknown, row: CostlyTask) => nameOf("agent", row.agentId) },
-    { title: "来源", width: 140, render: (_: unknown, row: CostlyTask) => (row.user ? `平台内 · ${row.user}` : sourceName(row.source)) },
+  const taskColumns: TableColumnProps<HeavyTask>[] = [
+    { title: "任务", width: 300, render: (_: unknown, row: HeavyTask) => <TableEllipsisCell tooltip={row.title}>{row.title}</TableEllipsisCell> },
+    { title: "智能体", width: 160, render: (_: unknown, row: HeavyTask) => nameOf("agent", row.agentId) },
+    { title: "来源", width: 140, render: (_: unknown, row: HeavyTask) => (row.user ? `平台内 · ${row.user}` : sourceName(row.source)) },
     { title: "模型", dataIndex: "model", width: 150 },
-    { title: "Token", width: 90, render: (_: unknown, row: CostlyTask) => formatCompact(row.tokens) },
-    { title: "模型费用", width: 100, render: (_: unknown, row: CostlyTask) => formatMoney(row.cost) },
+    { title: "Token", width: 90, render: (_: unknown, row: HeavyTask) => formatTokens(row.tokens) },
     { title: "时间", dataIndex: "time", width: 120 },
     {
       title: "操作",
@@ -294,20 +280,13 @@ export function CostAnalysisPage() {
 
   return (
     <div className="flex min-h-full min-w-[1000px] flex-col bg-[color:var(--color-bg-2)]">
-      <PageHeader
-        title="成本分析"
-        extra={
-          <Button type="secondary" onClick={() => setPriceVisible(true)}>
-            计费口径
-          </Button>
-        }
-      />
+      <PageHeader title="成本分析" />
       <div className="flex flex-1 flex-col gap-4 p-6">
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <RangeSwitch value={range} onChange={(next) => setQuery({ range: next })} />
           {multiSelect("agent", filter.agentIds, "全部智能体", agents)}
           {multiSelect("key", filter.sources, "全部来源和 API Key", SOURCE_OPTIONS)}
-          {multiSelect("model", filter.models, "全部模型", MODEL_PRICES.map((item) => ({ id: item.id, name: item.id })))}
+          {multiSelect("model", filter.models, "全部模型", MODEL_IDS.map((id) => ({ id, name: id })))}
           {multiSelect("user", filter.users, "全部使用人", SPACE_USERS.map((name) => ({ id: name, name })))}
           {hasFilter ? (
             <Button type="text" onClick={() => setQuery({ agent: undefined, key: undefined, model: undefined, user: undefined })}>
@@ -316,54 +295,52 @@ export function CostAnalysisPage() {
           ) : null}
         </div>
 
-        {totals.cost === 0 ? (
-          <SectionCard title="费用概况">
-            <PageLevelEmpty layout="inline" description="没有符合筛选条件的费用" />
+        {data.records.length === 0 ? (
+          <SectionCard title="用量概况">
+            <PageLevelEmpty layout="inline" description="没有符合筛选条件的用量" />
           </SectionCard>
         ) : (
           <>
             <SectionCard
-              title="费用概况"
+              title="用量概况"
               description={
                 filter.models.length > 0
-                  ? "筛选了模型，沙箱和存储费用不计入。"
+                  ? "筛选了模型，沙箱时长和存储占用不计入。"
                   : filter.sources.length > 0 || filter.users.length > 0
-                    ? "筛选了来源或使用人，存储费用不计入。"
-                    : undefined
+                    ? "筛选了来源或使用人，存储占用不计入。"
+                    : "外部接入的智能体只统计经过平台的模型调用，存储占用取最后一天的值。"
               }
             >
               <MetricSelector
                 value={metric}
                 onChange={(key) => setQuery({ metric: key })}
-                options={[
-                  { key: "cost", label: "总费用", value: formatMoney(totals.cost), note: changeText(totals.cost, previousTotals.cost) },
-                  {
-                    key: "tokens",
-                    label: "Token 用量",
-                    value: formatCompact(Math.round(totals.tokens)),
-                    note: `输入 ${formatCompact(Math.round(totals.inputTokens))}，输出 ${formatCompact(Math.round(totals.outputTokens))}`,
-                  },
-                  {
-                    key: "average",
-                    label: "每次会话费用",
-                    value: formatUnitMoney(averageCost(totals)),
-                    note: changeText(averageCost(totals), averageCost(previousTotals)),
-                  },
-                ]}
+                options={METRIC_KEYS.map((key) => {
+                  const value = METRICS[key].valueOf(totals);
+                  return {
+                    key,
+                    label: METRICS[key].label,
+                    value: metricText(key, totals),
+                    note: value > 0 ? changeText(value, METRICS[key].valueOf(previousTotals)) : "当前筛选下没有用量",
+                  };
+                })}
               />
               <div className="mt-6">
-                <TrendChart
-                  labels={trend.labels}
-                  series={trend.series}
-                  formatValue={metric === "tokens" ? formatTokens : metric === "average" ? formatUnitMoney : formatMoney}
-                  ariaLabel={{ cost: "每日费用，分模型、沙箱和存储", tokens: "每日 Token 用量，分输入和输出", average: "每日平均每次会话费用" }[metric]}
-                  height={260}
-                />
+                {METRICS[metric].valueOf(totals) > 0 ? (
+                  <TrendChart
+                    labels={trend.labels}
+                    series={trend.series}
+                    formatValue={METRICS[metric].format}
+                    ariaLabel={`每日${METRICS[metric].label}趋势`}
+                    height={260}
+                  />
+                ) : (
+                  <PageLevelEmpty layout="inline" description={`当前筛选下没有${METRICS[metric].label}`} />
+                )}
               </div>
             </SectionCard>
 
             <SectionCard
-              title="费用明细"
+              title="用量明细"
               extra={
                 <Radio.Group
                   type="button"
@@ -379,7 +356,7 @@ export function CostAnalysisPage() {
                 </Radio.Group>
               }
             >
-              <DataTable<CostRow>
+              <DataTable<UsageRow>
                 key={dimension}
                 rows={rows}
                 columns={columns}
@@ -390,15 +367,12 @@ export function CostAnalysisPage() {
               />
             </SectionCard>
 
-            <SectionCard title="费用最高的任务">
-              <DataTable<CostlyTask> rows={tasks} columns={taskColumns} rowKey={(row) => row.id} scrollX={1160} />
+            <SectionCard title="Token 用量最高的任务">
+              <DataTable<HeavyTask> rows={tasks} columns={taskColumns} rowKey={(row) => row.id} scrollX={1060} />
             </SectionCard>
           </>
         )}
       </div>
-      <PriceModal visible={priceVisible} onClose={() => setPriceVisible(false)} />
     </div>
   );
 }
-
-const formatTokens = (value: number) => formatCompact(Math.round(value));

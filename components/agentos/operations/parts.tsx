@@ -5,6 +5,7 @@ import { Radio } from "@arco-design/web-react";
 import { IconRight } from "@arco-design/web-react/icon";
 import { ListTableStatusDot, STATUS_DOT_COLOR } from "@/components/aiux/components/ListTableStatusDot";
 import { EFFECT_LEVEL_LABEL, type EffectLevel } from "@/lib/agentos/effect-analysis";
+import { formatCompact } from "@/lib/agentos/format";
 import { OPERATIONS_RANGES, type OperationsRange } from "@/lib/mock/agentos/operations";
 import { cn } from "@/lib/utils";
 
@@ -24,13 +25,18 @@ export function RangeSwitch({ value, onChange }: { value: OperationsRange; onCha
   );
 }
 
-export function formatMoney(value: number) {
-  return `¥${value.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export function formatTokens(value: number) {
+  return formatCompact(Math.round(value));
 }
 
-/** 单次会话的费用很小，保留到厘。 */
-export function formatUnitMoney(value: number) {
-  return `¥${value.toFixed(3)}`;
+const formatDecimal = (value: number) => value.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+
+export function formatHours(value: number) {
+  return `${formatDecimal(value)} 小时`;
+}
+
+export function formatStorage(value: number) {
+  return `${formatDecimal(value)} GB`;
 }
 
 export function formatCount(value: number) {

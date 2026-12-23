@@ -48,18 +48,7 @@ export function rangeWindows(range: OperationsRange): { current: DayWindow; prev
 
 // ---- 维度 ----
 
-/** 示例单价，元 / 百万 Token */
-export const MODEL_PRICES: { id: string; input: number; output: number }[] = [
-  { id: "qwen-plus", input: 0.8, output: 2 },
-  { id: "deepseek-chat", input: 2, output: 8 },
-  { id: "qwen-max", input: 2.4, output: 9.6 },
-  { id: "moonshot-v1-128k", input: 10, output: 30 },
-  { id: "abab6.5s-chat", input: 1, output: 1 },
-];
-/** 示例单价，元 / 沙箱小时 */
-export const SANDBOX_PRICE_PER_HOUR = 0.36;
-/** 示例单价，元 / GB / 天 */
-export const STORAGE_PRICE_PER_GB_DAY = 0.012;
+export const MODEL_IDS = ["qwen-plus", "deepseek-chat", "qwen-max", "moonshot-v1-128k", "abab6.5s-chat"];
 
 /** 在平台里直接使用，不经过 API Key */
 export const PLATFORM_SOURCE = "platform";
@@ -156,26 +145,19 @@ export function addCounts(a: EffectCounts, b: EffectCounts): EffectCounts {
   };
 }
 
-export type CostType = "model" | "sandbox" | "storage";
-
-export const COST_TYPES: { value: CostType; label: string; color: string }[] = [
-  { value: "model", label: "模型", color: "#184ff2" },
-  { value: "sandbox", label: "沙箱", color: "#13a8a8" },
-  { value: "storage", label: "存储", color: "#ff7d00" },
-];
-
-/** 一条用量。沙箱没有模型，存储没有模型、来源和使用人。 */
+/** 一条用量。沙箱时长没有模型，存储占用没有模型、来源和使用人。 */
 export interface UsageRecord {
   day: number;
   agentId: string;
-  type: CostType;
   source?: string;
   user?: string;
   model?: string;
   sessions: number;
   inputTokens: number;
   outputTokens: number;
-  cost: number;
+  sandboxHours: number;
+  /** 当天的占用量，不能跨天相加 */
+  storageGb: number;
 }
 
 /** 固定种子，服务端和浏览器算出来一致。 */
@@ -204,8 +186,6 @@ const dailyTotals: UsagePoint[] = (() => {
   });
   return [...earlier, ...points];
 })();
-
-const priceOf = new Map(MODEL_PRICES.map((item) => [item.id, item]));
 
 const { usageRecords, effectByAgent } = (() => {
   const random = createRandom(1224);
@@ -255,28 +235,27 @@ const { usageRecords, effectByAgent } = (() => {
         Object.entries(profile.models).forEach(([model, modelShare]) => {
           const inputTokens = total.inputTokens * tokenPart * share * modelShare;
           const outputTokens = total.outputTokens * tokenPart * share * modelShare;
-          const price = priceOf.get(model)!;
           records.push({
             day,
             agentId: profile.id,
-            type: "model",
             source,
             user,
             model,
             sessions: sessions * share * modelShare,
             inputTokens,
             outputTokens,
-            cost: (inputTokens * price.input + outputTokens * price.output) / 1_000_000,
+            sandboxHours: 0,
+            storageGb: 0,
           });
         });
         if (profile.sandboxMinutes) {
-          const hours = (sessions * share * profile.sandboxMinutes) / 60;
-          records.push({ day, agentId: profile.id, type: "sandbox", source, user, sessions: 0, inputTokens: 0, outputTokens: 0, cost: hours * SANDBOX_PRICE_PER_HOUR });
+          const sandboxHours = (sessions * share * profile.sandboxMinutes) / 60;
+          records.push({ day, agentId: profile.id, source, user, sessions: 0, inputTokens: 0, outputTokens: 0, sandboxHours, storageGb: 0 });
         }
       });
       if (profile.storageGb) {
-        const cost = profile.storageGb * (0.8 + (day / TOTAL_DAYS) * 0.2) * STORAGE_PRICE_PER_GB_DAY;
-        records.push({ day, agentId: profile.id, type: "storage", sessions: 0, inputTokens: 0, outputTokens: 0, cost });
+        const storageGb = profile.storageGb * (0.8 + (day / TOTAL_DAYS) * 0.2);
+        records.push({ day, agentId: profile.id, sessions: 0, inputTokens: 0, outputTokens: 0, sandboxHours: 0, storageGb });
       }
     });
   });
@@ -296,7 +275,7 @@ export interface UsageFilter {
 const matches = (selected: string[] | undefined, value: string | undefined) =>
   !selected?.length || (value !== undefined && selected.includes(value));
 
-/** 筛了某个维度，就只算能归到这个维度的费用。 */
+/** 筛了某个维度，就只算能归到这个维度的用量。 */
 export function queryUsage(window: DayWindow, filter: UsageFilter = {}): UsageRecord[] {
   return usageRecords.filter(
     (record) =>
@@ -314,18 +293,20 @@ export interface UsageTotals {
   inputTokens: number;
   outputTokens: number;
   tokens: number;
-  cost: number;
-  costByType: Record<CostType, number>;
+  sandboxHours: number;
+  /** 最后一天的存储占用 */
+  storageGb: number;
 }
 
 export function sumUsage(records: UsageRecord[]): UsageTotals {
-  const totals: UsageTotals = { sessions: 0, inputTokens: 0, outputTokens: 0, tokens: 0, cost: 0, costByType: { model: 0, sandbox: 0, storage: 0 } };
+  const totals: UsageTotals = { sessions: 0, inputTokens: 0, outputTokens: 0, tokens: 0, sandboxHours: 0, storageGb: 0 };
+  const lastDay = records.reduce((last, record) => Math.max(last, record.day), 0);
   for (const record of records) {
     totals.sessions += record.sessions;
     totals.inputTokens += record.inputTokens;
     totals.outputTokens += record.outputTokens;
-    totals.cost += record.cost;
-    totals.costByType[record.type] += record.cost;
+    totals.sandboxHours += record.sandboxHours;
+    if (record.day === lastDay) totals.storageGb += record.storageGb;
   }
   totals.tokens = totals.inputTokens + totals.outputTokens;
   return totals;
@@ -400,9 +381,9 @@ export const DEFAULT_FAILURE_REASONS = [
   { reason: "输入文件无法解析", share: 0.23 },
 ];
 
-// ---- 费用最高的任务 ----
+// ---- Token 用量最高的任务 ----
 
-export interface CostlyTask {
+export interface HeavyTask {
   id: string;
   agentId: string;
   title: string;
@@ -412,7 +393,6 @@ export interface CostlyTask {
   day: number;
   time: string;
   tokens: number;
-  cost: number;
 }
 
 const TASK_SPECS: [agentId: string, title: string, model: string, day: number, clock: string, millions: number, source?: string][] = [
@@ -430,8 +410,7 @@ const TASK_SPECS: [agentId: string, title: string, model: string, day: number, c
   ["hosted-test", "全量回归：账号与权限模块", "deepseek-chat", 40, "23:12", 1.19, "apikey-1"],
 ];
 
-export const costlyTasks: CostlyTask[] = TASK_SPECS.map(([agentId, title, model, day, clock, millions, source], index) => {
-  const price = priceOf.get(model)!;
+export const heavyTasks: HeavyTask[] = TASK_SPECS.map(([agentId, title, model, day, clock, millions, source], index) => {
   return {
     id: `task-${index + 1}`,
     agentId,
@@ -442,8 +421,7 @@ export const costlyTasks: CostlyTask[] = TASK_SPECS.map(([agentId, title, model,
     user: source ? undefined : PROFILES.find((profile) => profile.id === agentId)?.users[0],
     time: `${DAY_LABELS[day]} ${clock}`,
     tokens: millions * 1_000_000,
-    cost: millions * (price.input * 0.85 + price.output * 0.15),
   };
-}).sort((a, b) => b.cost - a.cost);
+}).sort((a, b) => b.tokens - a.tokens);
 
 export const SPACE_MEMBER_COUNT = SPACE_USERS.length;
