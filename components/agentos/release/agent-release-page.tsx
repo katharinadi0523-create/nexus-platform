@@ -79,7 +79,7 @@ function OnlineCard({ release, onEditTarget }: { release: AgentRelease; onEditTa
             { label: "上线时间", value: online.releasedAt },
             { label: "评测", value: <VersionEvaluationDot agentId={agent.id} version={online.version} /> },
             { label: "发布渠道", value: channelText(target) },
-            { label: "可用范围", value: scopeText(target) },
+            { label: "上架范围", value: scopeText(target) },
             { label: "智能体", value: <AgentNameLink agent={agent} /> },
             { label: "版本说明", value: online.note, wide: true },
           ]}
@@ -231,7 +231,7 @@ export function AgentReleasePage({ agentId }: { agentId: string }) {
       />
       <ReasonModal
         title={`确定要回滚到 ${rollbackTo?.version ?? ""} 吗？`}
-        description={`立即生效，不需要再次审批。新会话从 ${online?.version ?? "当前版本"} 换回 ${rollbackTo?.version ?? ""}${canary ? "，正在进行的灰度同时结束" : ""}，渠道和可用范围不变。`}
+        description={`立即生效，不需要再次审批。新会话从 ${online?.version ?? "当前版本"} 换回 ${rollbackTo?.version ?? ""}${canary ? "，正在进行的灰度同时结束" : ""}，渠道和上架范围不变。`}
         placeholder="例如：线上版本出现误判"
         okText="回滚"
         visible={Boolean(rollbackTo)}

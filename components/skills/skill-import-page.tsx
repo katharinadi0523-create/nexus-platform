@@ -14,12 +14,13 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { PublishScopeField } from "@/components/agentos/shared/publish-scope-field";
+import type { PublishScope } from "@/lib/agentos/publish-scope";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
@@ -40,7 +41,6 @@ export const SKILL_IMPORT_TYPE_OPTIONS = [
   { value: "安全合规", label: "安全合规" },
 ] as const;
 
-export type SkillImportPublishScope = "public" | "org";
 export type SkillImportValidationStatus = "idle" | "validating" | "valid" | "invalid";
 
 export interface SkillImportDependencyOption {
@@ -71,8 +71,8 @@ interface SkillImportPageProps {
   onToggleDependency: (id: string) => void;
   dependencySearch: string;
   onDependencySearchChange: (value: string) => void;
-  publishScope: SkillImportPublishScope;
-  onPublishScopeChange: (value: SkillImportPublishScope) => void;
+  publishScope: PublishScope;
+  onPublishScopeChange: (value: PublishScope) => void;
   skillTypes: string[];
   onToggleSkillType: (value: string) => void;
   releaseNotes: string;
@@ -482,22 +482,9 @@ export function SkillImportPage({
           <section className="animate-in fade-in slide-in-from-top-2 duration-300">
             <SectionTitle>更新版本信息</SectionTitle>
             <div className="space-y-5">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <span className="w-28 shrink-0 text-sm text-[#1e293b]">发布范围</span>
-                <RadioGroup
-                  value={publishScope}
-                  onValueChange={(value) => onPublishScopeChange(value as SkillImportPublishScope)}
-                  className="grid-flow-col auto-cols-max gap-6"
-                >
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#1e293b]">
-                    <RadioGroupItem value="org" className="border-[#cbd5e1] text-[#2773ff]" />
-                    组织发布
-                  </label>
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#1e293b]">
-                    <RadioGroupItem value="public" className="border-[#cbd5e1] text-[#2773ff]" />
-                    公开发布
-                  </label>
-                </RadioGroup>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                <span className="mt-1.5 w-28 shrink-0 text-sm text-[#1e293b]">上架范围</span>
+                <PublishScopeField value={publishScope} onChange={onPublishScopeChange} />
               </div>
 
               <div>
