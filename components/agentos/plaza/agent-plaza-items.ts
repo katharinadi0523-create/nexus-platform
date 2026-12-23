@@ -1,5 +1,5 @@
 import { agentTypeLabel } from "@/components/agentos/shared/agent-fields";
-import type { AgentKind } from "@/lib/agentos/agent-kinds";
+import { projectFromTeamHref, type AgentKind } from "@/lib/agentos/agent-kinds";
 import type { PlazaAgent } from "@/lib/mock/agentos/plaza";
 import type { ShelvedMultiAgentItem } from "@/lib/published-multi-agents";
 
@@ -195,7 +195,7 @@ export function agentToItem(agent: PlazaAgent): AgentPlazaItem {
     kind: agent.kind,
     location: agent.location,
     offline: agent.offline,
-    href: "/claw-client",
+    href: agent.kind === "team" ? projectFromTeamHref(agent.id) : "/claw-client",
     newTab: true,
   };
 }
@@ -210,7 +210,7 @@ export function shelvedToItem(item: ShelvedMultiAgentItem): AgentPlazaItem {
     description: item.description,
     tags: item.agentTypes.length > 0 ? item.agentTypes : ["多智能体"],
     source: "organization",
-    kind: "claw",
+    kind: "multi",
     href: `/app-marketplace/multi-agent/${item.id}`,
   };
 }

@@ -42,6 +42,7 @@ function noteFor(type: string, location: string, online: boolean) {
 
 /**
  * 本人的 Claw、本人电脑上的 Agent，加上已发布的 Agent。
+ * Team Agent 不在这里，它是用来新建项目的。
  * 别人电脑上的 Agent 只接主人自己的任务，发布后才会出现在这里。
  */
 export function useWorkAgents(): WorkAgent[] {
@@ -63,7 +64,7 @@ export function useWorkAgents(): WorkAgent[] {
         })),
       ),
       ...agents
-        .filter((agent) => agent.publish === "published" && agent.kind !== "legacy")
+        .filter((agent) => agent.publish === "published" && agent.kind !== "legacy" && agent.kind !== "team")
         .map<WorkAgent>((agent) => {
           const online = agent.health === "running" || agent.health === "abnormal";
           return {
@@ -72,7 +73,7 @@ export function useWorkAgents(): WorkAgent[] {
             kind: agent.kind,
             note: noteFor(AGENT_KINDS[agent.kind].label, agent.location, online),
             location: agent.location,
-            description: agentDetails[agent.id]?.description,
+            description: agentDetails[agent.id]?.description ?? agent.description,
             online,
             group: "已发布",
           };

@@ -44,10 +44,13 @@ export function agentTypeLabel(agent: Pick<AgentRecord, "kind" | "framework">) {
 
 const KIND_BADGE_CLASS: Record<AgentKindMeta["color"], string> = {
   blue: "bg-[#e8f0ff] text-[#184ff2]",
+  indigo: "bg-[#e4e7fb] text-[#33399b]",
+  green: "bg-[#e1f5e6] text-[#1b7038]",
   purple: "bg-[#f1eaff] text-[#6b3fd4]",
   teal: "bg-[#dff6f5] text-[#0b7378]",
   pink: "bg-[#ffe9f3] text-[#b8246c]",
   amber: "bg-[#fff1d6] text-[#8f5300]",
+  orange: "bg-[#ffece0] text-[#a33d00]",
   gray: "bg-[color:var(--color-fill-2)] text-[#5b6478]",
 };
 

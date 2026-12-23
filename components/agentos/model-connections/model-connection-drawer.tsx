@@ -118,7 +118,7 @@ export function ModelConnectionDrawer({
 
   return (
     <FormDrawer<DrawerValues>
-      title={record ? "编辑模型连接" : "创建模型连接"}
+      title={record ? "编辑模型服务" : "接入模型"}
       visible={visible}
       form={form}
       initialValues={initialValues}

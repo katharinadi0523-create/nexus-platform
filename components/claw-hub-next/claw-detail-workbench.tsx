@@ -138,6 +138,7 @@ import {
 } from "@/lib/mock/claw-hub-next";
 import { getApprovalActionState } from "@/lib/security-level";
 import { ModelSelector, type ModelParams } from "@/components/agent-editor/ModelSelector";
+import { currentTimestamp, updateAgent } from "@/lib/agentos/agent-store";
 import { PRESET_MODEL_IDS, getDefaultModelParams, type ModelParamKey } from "@/lib/model-schemas";
 import {
   formatMultiAgentUpdatedAt,
@@ -1333,6 +1334,7 @@ export function ClawDetailWorkbench({
           approvalStatus: "publish",
           status: wasPublished ? "已发布" : "未发布",
         });
+        if (!wasPublished) updateAgent(detail.overview.id, { publish: "pending", updatedAt: currentTimestamp() });
         toast.success(
           wasPublished
             ? `已提交发布审批：${publishedName}，审批通过前仍按当前已发布版本运行。`
@@ -1353,8 +1355,9 @@ export function ClawDetailWorkbench({
       setPublishStatus("已发布");
       setApiPublishEffective(true);
       setApprovalStatus("none");
+      updateAgent(detail.overview.id, { name: publishedName, publish: "published", updatedAt: currentTimestamp() });
       toast.success(`已发布：${publishedName}`);
-      router.push("/multi-agent");
+      router.push("/agents");
       return;
     }
 

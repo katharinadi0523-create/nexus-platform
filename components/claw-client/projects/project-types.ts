@@ -107,6 +107,8 @@ export interface Project {
   messages: ProjectMessage[];
   tasks: ProjectTask[];
   paused: boolean;
+  /** 平台端调试 Team Agent 时开的，不出现在使用端 */
+  trialOf?: string;
   updatedAt: number;
 }
 
