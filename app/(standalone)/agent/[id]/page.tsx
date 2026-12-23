@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Rocket } from "lucide-react";
-import { toast } from "sonner";
+import { toast, Toaster } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import { AgentLogsView } from "@/components/agent/agent-logs-view";
 import { WorkflowEditor } from "@/components/workflow/workflow-editor";
 import { AutonomousEditor } from "@/components/agent/autonomous-editor";
 import { getAgentById } from "@/lib/agent-data";
+import { currentTimestamp, updateAgent, useAgent } from "@/lib/agentos/agent-store";
 import { ProtectionStatusBadge } from "@/components/security/ProtectionStatusBadge";
 import {
   SecurityLevelBadge,
@@ -152,8 +153,10 @@ export default function AgentDetailPage() {
 
   const agentData = agentId ? AGENTS_DETAIL_DATA[agentId] || null : null;
   const agentProfile = agentId ? getAgentById(agentId) : null;
-  const isWorkflow = agentProfile?.type === "workflow";
-  const initialDisplayName = agentData?.name || agentProfile?.name || "加载中...";
+  /** Agent 列表里的这一条，新建的只在这里有 */
+  const { agent: agentRecord } = useAgent(agentId);
+  const isWorkflow = agentProfile?.type === "workflow" || agentRecord?.kind === "workflow";
+  const initialDisplayName = agentData?.name || agentProfile?.name || agentRecord?.name || "加载中...";
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [publishStatus, setPublishStatus] = useState<"已发布" | "未发布">(
     agentProfile?.publishStatus ?? "未发布"
@@ -188,6 +191,15 @@ export default function AgentDetailPage() {
     setDraftSecurityLevel(agentProfile.securityLevel ?? "公开");
   }, [agentProfile]);
 
+  useEffect(() => {
+    if (!agentRecord) return;
+    setPublishStatus(agentRecord.publish === "published" ? "已发布" : "未发布");
+    setApprovalStatus(agentRecord.publish === "pending" ? "publish" : "none");
+    if (!agentRecord.securityLevel) return;
+    setSecurityLevel(agentRecord.securityLevel);
+    setDraftSecurityLevel(agentRecord.securityLevel);
+  }, [agentRecord]);
+
   function handlePublish() {
     const action = getApprovalActionState(approvalStatus);
     if (action.publishLocked) {
@@ -197,6 +209,7 @@ export default function AgentDetailPage() {
 
     if (isHighSecurityLevel(securityLevel)) {
       setApprovalStatus("publish");
+      if (!isPublished) updateAgent(agentId, { publish: "pending", updatedAt: currentTimestamp() });
       toast.success(
         isPublished
           ? `已提交发布审批：${displayName}，审批通过前仍按当前已发布版本运行。`
@@ -207,6 +220,7 @@ export default function AgentDetailPage() {
 
     setPublishStatus("已发布");
     setApprovalStatus("none");
+    updateAgent(agentId, { publish: "published", updatedAt: currentTimestamp() });
     toast.success(`已发布：${displayName}`);
   }
 
@@ -227,6 +241,7 @@ export default function AgentDetailPage() {
 
   function handleSaveDraftSecurity() {
     setSecurityLevel(draftSecurityLevel);
+    updateAgent(agentId, { securityLevel: draftSecurityLevel, updatedAt: currentTimestamp() });
     setDraftSecurityOpen(false);
     toast.success("密级已更新。");
   }
@@ -238,7 +253,7 @@ export default function AgentDetailPage() {
           <Button
             variant="ghost"
             className="gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm hover:bg-slate-50 hover:text-slate-900"
-            onClick={() => router.push("/agent")}
+            onClick={() => router.push("/agents")}
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="text-sm font-medium">返回</span>
@@ -433,6 +448,7 @@ export default function AgentDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Toaster position="top-center" />
     </div>
   );
 }

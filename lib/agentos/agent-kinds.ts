@@ -1,6 +1,6 @@
 /** Agent 的类别和框架。以后支持新的类别或框架，只在这里加一条。 */
 
-export type AgentKind = "claw" | "hosted" | "custom" | "local-cli" | "a2a" | "api" | "legacy";
+export type AgentKind = "claw" | "multi" | "workflow" | "hosted" | "local-cli" | "a2a" | "api" | "legacy";
 
 export interface AgentFramework {
   key: string;
@@ -15,7 +15,7 @@ export interface AgentKindMeta {
   description: string;
   available: boolean;
   /** 类型徽标的颜色 */
-  color: "blue" | "purple" | "teal" | "pink" | "amber" | "gray";
+  color: "blue" | "indigo" | "green" | "purple" | "teal" | "pink" | "amber" | "gray";
   frameworks?: AgentFramework[];
 }
 
@@ -26,7 +26,20 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindMeta> = {
     entry: "create",
     description: "平台自研的 Agent，配置好就能用",
     available: true,
-    frameworks: [{ key: "multi", label: "多智能体", available: true }],
+  },
+  multi: {
+    label: "多智能体",
+    color: "indigo",
+    entry: "create",
+    description: "一个主智能体带几个子智能体，分工完成",
+    available: true,
+  },
+  workflow: {
+    label: "工作流 Agent",
+    color: "green",
+    entry: "create",
+    description: "步骤提前排好，每次照着走",
+    available: true,
   },
   hosted: {
     label: "托管 Agent",
@@ -35,13 +48,6 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindMeta> = {
     description: "选一个现成的 Agent 框架，由平台运行",
     available: true,
     frameworks: [{ key: "dsh", label: "DSH", available: true }],
-  },
-  custom: {
-    label: "自定义代码",
-    color: "gray",
-    entry: "create",
-    description: "上传自己写好的 Agent 程序，由平台运行",
-    available: false,
   },
   "local-cli": {
     label: "本地 CLI Agent",
@@ -74,7 +80,7 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindMeta> = {
     label: "旧版智能体",
     color: "gray",
     entry: "legacy",
-    description: "自主规划和工作流智能体，可以继续使用，不再新建",
+    description: "自主规划智能体，可以继续使用，不再新建",
     available: false,
   },
 };

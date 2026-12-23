@@ -63,7 +63,7 @@ function EditConfigDrawer({ agent, detail, visible, onClose }: { agent: AgentRec
 
 function MemberOf({ agent, detail }: { agent: AgentRecord; detail: AgentDetail }) {
   const agents = useAgents();
-  const claws = agents.filter((item) => item.kind === "claw" && !item.framework);
+  const claws = agents.filter((item) => item.kind === "claw");
   const members = claws.filter((claw) => detail.memberOf.includes(claw.id));
   const [picking, setPicking] = useState(false);
   const [selected, setSelected] = useState<string>();

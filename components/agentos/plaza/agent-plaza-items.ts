@@ -210,7 +210,7 @@ export function shelvedToItem(item: ShelvedMultiAgentItem): AgentPlazaItem {
     description: item.description,
     tags: item.agentTypes.length > 0 ? item.agentTypes : ["多智能体"],
     source: "organization",
-    kind: "claw",
+    kind: "multi",
     href: `/app-marketplace/multi-agent/${item.id}`,
   };
 }
