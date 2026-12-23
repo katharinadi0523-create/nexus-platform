@@ -45,15 +45,21 @@ export function AgentMenu({ label, agents, value, align = "end", onPick, childre
 }
 
 export function LeadField({ agents, value, onChange }: { agents: WorkAgent[]; value: string; onChange: (id: string) => void }) {
-  const lead = findWorkAgent(agents, value);
+  const lead = value ? findWorkAgent(agents, value) : undefined;
   return (
     <AgentMenu label="选择主 Agent" agents={agents.filter(canLead)} value={value} onPick={onChange}>
-      <button type="button" aria-label={`主 Agent：${lead.name}`} className="flex w-full items-center gap-2.5 rounded-[8px] border border-[#dfe2eb] bg-white px-3 py-2 text-left hover:bg-[#fafbfe]">
-        <AgentMark agent={lead} size={28} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] leading-[22px] text-[#292f42]">{lead.name}</span>
-          <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{lead.note}</span>
-        </span>
+      <button type="button" aria-label={`主 Agent：${lead?.name ?? "未选择"}`} className="flex w-full items-center gap-2.5 rounded-[8px] border border-[#dfe2eb] bg-white px-3 py-2 text-left hover:bg-[#fafbfe]">
+        {lead ? (
+          <>
+            <AgentMark agent={lead} size={28} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] leading-[22px] text-[#292f42]">{lead.name}</span>
+              <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{lead.note}</span>
+            </span>
+          </>
+        ) : (
+          <span className="min-w-0 flex-1 text-[14px] leading-[22px] text-[#9ca3b8]">请选择 Claw</span>
+        )}
         <ChevronDown className="h-4 w-4 shrink-0 text-[#9ca3b8]" />
       </button>
     </AgentMenu>
