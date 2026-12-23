@@ -79,7 +79,7 @@ export function QuotaOverview({ onOpen }: { onOpen: (key: QuotaResourceKey) => v
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <SectionCard title="本空间" description="一次运行会同时计入空间、智能体、使用人和 API Key 的配额，哪条先到上限哪条生效。">
-        <div className="grid grid-cols-3 gap-x-8 gap-y-6">
+        <div className="grid grid-cols-5 gap-x-6 gap-y-6">
           {QUOTA_RESOURCES.map((resource) => {
             const item = items.find((entry) => entry.resource === resource.key && entry.scope === "space");
             if (!item) return null;

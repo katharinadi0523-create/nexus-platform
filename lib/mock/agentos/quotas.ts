@@ -23,7 +23,7 @@ import {
   type QuotaTempBoost,
 } from "@/lib/mock/agentos/usage";
 
-export type QuotaResourceKey = "token" | "budget" | "compute" | "sandbox" | "storage" | "concurrency";
+export type QuotaResourceKey = "token" | "compute" | "sandbox" | "storage" | "concurrency";
 export type QuotaTargetScope = Exclude<QuotaScopeKey, "space">;
 
 export interface QuotaResource {
@@ -63,21 +63,6 @@ export const QUOTA_RESOURCES: QuotaResource[] = [
       { value: "block", title: "拦截新任务", description: "拒绝新任务，正在运行的会跑完" },
     ],
     format: formatCompact,
-  },
-  {
-    key: "budget",
-    title: "预算",
-    description: "模型、计算、沙箱和存储折算成的费用，单价在“成本分析”里看。",
-    unit: "元",
-    unitScale: 1,
-    kind: "period",
-    usedLabel: "已花",
-    scopes: ["agent", "apiKey"],
-    exceed: [
-      { value: "warn", title: "只提醒", description: "超支后发提醒，新任务照常执行" },
-      { value: "block", title: "拦截新任务", description: "拒绝新任务，正在运行的会跑完" },
-    ],
-    format: (value) => `¥${number(value)}`,
   },
   {
     key: "compute",
@@ -198,12 +183,6 @@ const INITIAL_ITEMS: QuotaItem[] = [
     record.limit ? [seed("token", "apiKey", [record.id, record.name], record.limit, record.onExceed, record.alertThreshold)] : []
   ),
 
-  seed("budget", "space", SPACE_TARGET, 12_000, "warn"),
-  seed("budget", "agent", "default", 1_500, "warn"),
-  seed("budget", "agent", ["claw-research-pm", "研发生命周期 Claw"], 2_400),
-  seed("budget", "agent", ["claw-ops-watch", "运维值守 Claw"], 2_000, "warn"),
-  seed("budget", "apiKey", ["apikey-4", "生产环境主密钥"], 2_000),
-
   seed("compute", "space", SPACE_TARGET, 2_000),
   seed("compute", "agent", "default", 240, "warn"),
   seed("compute", "agent", ["claw-scientific-research", "科研 Claw"], 600),
@@ -233,7 +212,6 @@ const store = createBrowserStore<QuotaItem[]>("agentos.quotas.v1", INITIAL_ITEMS
 
 /** 空间合计。单个对象的用量按权重分，加起来等于合计。 */
 const SPACE_USED: Record<StoredResource, number> = {
-  budget: 9_360,
   compute: 1_318,
   sandbox: 37,
   storage: 342,
@@ -241,7 +219,6 @@ const SPACE_USED: Record<StoredResource, number> = {
 };
 
 const AGENT_WEIGHTS: Record<StoredResource, Record<string, number>> = {
-  budget: { "claw-research-pm": 24, "claw-ops-watch": 18, "claw-office-assist": 15, "claw-scientific-research": 13, "hosted-tender": 11, "claw-risk-review": 8, "hosted-test": 6, "legacy-faq": 5 },
   compute: { "claw-scientific-research": 39, "claw-research-pm": 14, "hosted-test": 21, "claw-ops-watch": 11, "hosted-tender": 8, "claw-office-assist": 7 },
   sandbox: { "claw-research-pm": 12, "hosted-test": 9, "claw-scientific-research": 6, "claw-ops-watch": 5, "hosted-tender": 3, "claw-office-assist": 2 },
   storage: { "claw-scientific-research": 33, "claw-research-pm": 11, "hosted-tender": 10, "claw-office-assist": 9, "legacy-faq": 8, "claw-ops-watch": 7, "claw-risk-review": 5 },
@@ -249,7 +226,6 @@ const AGENT_WEIGHTS: Record<StoredResource, Record<string, number>> = {
 };
 
 const USER_WEIGHTS: Record<StoredResource, Record<string, number>> = {
-  budget: {},
   compute: { 雷艳艳: 29, 周天野: 24, 赵士杰: 13, 邸若楠: 12, Rowan: 8, 刘浩然: 6, 陈雨桐: 4, 孙佳怡: 4 },
   sandbox: { 周天野: 5, 雷艳艳: 4, 邸若楠: 3, 赵士杰: 2, Rowan: 2 },
   storage: { 雷艳艳: 43, 周天野: 17, 赵士杰: 15, 邸若楠: 11, Rowan: 9, 陈雨桐: 7, 刘浩然: 4, 孙佳怡: 3 },
@@ -257,7 +233,6 @@ const USER_WEIGHTS: Record<StoredResource, Record<string, number>> = {
 };
 
 const API_KEY_USED: Partial<Record<StoredResource, Record<string, number>>> = {
-  budget: { "apikey-4": 1_520, "apikey-5": 868, "apikey-1": 556, "apikey-2": 141, "apikey-3": 37 },
   concurrency: { "apikey-4": 34, "apikey-5": 6, "apikey-1": 3 },
 };
 
