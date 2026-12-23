@@ -128,7 +128,7 @@ export interface SkillWorkOrder {
   steps: WorkOrderStep[];
 }
 
-export type SkillDetailTab = "overview" | "files" | "dependencies" | "versions";
+export type SkillDetailTab = "overview" | "files" | "dependencies" | "versions" | "evaluation" | "insight";
 
 export type SkillHubScreen =
   | { kind: "list"; tab: "skills" | "work-orders" }

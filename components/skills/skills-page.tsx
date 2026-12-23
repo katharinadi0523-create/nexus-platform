@@ -117,7 +117,7 @@ import {
 } from "@/components/skill-ai-edit/skillhub-v2-workbench";
 import { WorkOrderList } from "@/components/skillhub-v2/work-order-list";
 import { INITIAL_WORK_ORDERS } from "@/components/skillhub-v2/mock-data";
-import type { SkillHubScreen } from "@/components/skillhub-v2/types";
+import type { SkillDetailTab, SkillHubScreen } from "@/components/skill-ai-edit/types";
 import {
   Tooltip,
   TooltipContent,
@@ -1749,6 +1749,10 @@ export interface SkillsPageProps {
   managementCount?: number;
   /** 从 API 创建的技能，排在列表最前 */
   generatedSkills?: GeneratedSkill[];
+  /** 从链接直接打开某个技能的详情 */
+  initialDetail?: { skillId: string; tab: SkillDetailTab };
+  /** 打开、切换页签和返回列表时通知外层，用来更新地址 */
+  onDetailChange?: (detail: { skillId: string; tab: SkillDetailTab } | null) => void;
 }
 
 /** Embeddable skills hub/management UI. Route entry is the default export below. */
@@ -1762,6 +1766,8 @@ export function SkillsPage({
   onOpenManagement,
   managementCount,
   generatedSkills,
+  initialDetail,
+  onDetailChange,
 }: SkillsPageProps) {
   const [activeTab, setActiveTab] = useState<SkillsTab>(
     moduleView === "management" ? "mine" : "marketplace"
@@ -1779,8 +1785,19 @@ export function SkillsPage({
   const [marketSearch, setMarketSearch] = useState("");
   const [mySkillSearch, setMySkillSearch] = useState("");
   const [selectedMarketplaceDetailId, setSelectedMarketplaceDetailId] = useState("");
-  const [selectedMySkillDetailId, setSelectedMySkillDetailId] = useState("");
-  const [skillHubV2Screen, setSkillHubV2Screen] = useState<SkillHubScreen | null>(null);
+  const [openedDetail] = useState(() =>
+    initialDetail && mySkills.some((skill) => skill.id === initialDetail.skillId) ? initialDetail : null
+  );
+  const [selectedMySkillDetailId, setSelectedMySkillDetailId] = useState(openedDetail?.skillId ?? "");
+  const [skillHubV2Screen, setSkillHubV2Screen] = useState<SkillHubScreen | null>(
+    openedDetail ? { kind: "detail", ...openedDetail } : null
+  );
+  const openSkillId = skillHubV2Screen?.kind === "detail" ? skillHubV2Screen.skillId : "";
+  const openSkillTab = skillHubV2Screen?.kind === "detail" ? skillHubV2Screen.tab : "files";
+
+  useEffect(() => {
+    onDetailChange?.(openSkillId ? { skillId: openSkillId, tab: openSkillTab } : null);
+  }, [onDetailChange, openSkillId, openSkillTab]);
   const [managementSubTab, setManagementSubTab] = useState<"skills" | "work-orders">("skills");
   const [mySkillStatusFilters, setMySkillStatusFilters] = useState<SkillStatus[]>([]);
   const [draftMySkillStatusFilters, setDraftMySkillStatusFilters] = useState<SkillStatus[]>([]);
@@ -3772,7 +3789,7 @@ source_url: "${parsedUrl.toString()}"
           "min-h-[calc(100dvh-5rem)]",
         (Boolean(skillHubV2Screen) || importDialogOpen) &&
           !embedded &&
-          "h-[calc(100dvh-108px)] min-h-0 overflow-hidden"
+          "h-[calc(100dvh-66px)] min-h-0 overflow-hidden"
       )}
     >
       {!embedded ? (
