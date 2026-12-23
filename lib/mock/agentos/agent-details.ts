@@ -80,7 +80,7 @@ export const agentDetails: Record<string, AgentDetail> = {
   },
   "hosted-tender": {
     description: "对照招标文件逐条检查标书，列出缺项、错项和不合规的地方。",
-    model: "DeepSeek V3",
+    model: "材料审核",
     prompt:
       "你负责审查投标文件。\n1. 先读招标文件，列出资格要求、评分项和废标条款。\n2. 逐条核对标书，给出结论和出处页码。\n3. 只指出问题，不修改原文件。",
     skills: ["标书合规检查", "文档解析"],

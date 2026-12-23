@@ -207,7 +207,7 @@ export function configFromDetail(detail: (typeof agentDetails)[string] | undefin
     { label: "技能", value: list(detail.skills) },
     { label: "连接器", value: list(detail.connectors) },
     { label: "凭证", value: list(detail.credentials) },
-    ...(detail.runtime ? [{ label: "运行规格", value: detail.runtime.spec }] : []),
+    ...(detail.runtime ? [{ label: "框架版本", value: detail.runtime.version }] : []),
   ];
 }
 
@@ -312,7 +312,7 @@ export const INITIAL_VERSIONS: AgentVersion[] = [
   ...seedVersions("hosted-tender", [
     ["v1.4", "draft", "赵士杰", "2026-12-22 11:46", "废标条款改为逐条给出处；增加企业资质核验。"],
     ["v1.3", "online", "赵士杰", "2026-12-12 09:15", "评分项按权重输出。", "2026-12-13 10:20", { 连接器: "无", 凭证: "无" }],
-    ["v1.2", "history", "赵士杰", "2026-12-01 16:00", "支持扫描件识别。", "2026-12-02 09:00", { 连接器: "无", 凭证: "无", 技能: "文档解析", 运行规格: "1 核 2 GB" }],
+    ["v1.2", "history", "赵士杰", "2026-12-01 16:00", "支持扫描件识别。", "2026-12-02 09:00", { 连接器: "无", 凭证: "无", 技能: "文档解析", 框架版本: "0.9.1" }],
   ]),
   ...seedVersions("hosted-test", [
     ["v1.0", "reviewing", "周天野", "2026-12-23 09:02", "首个版本，按改动范围挑选用例。"],

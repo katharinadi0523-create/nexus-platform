@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { Button, Form, Input, Modal, Select } from "@arco-design/web-react";
 import { AgentEnvironment } from "@/components/agentos/agents/agent-environment";
 import { TeamOverview } from "@/components/agentos/agents/team-overview";
+import { AgentModelSelect } from "@/components/agentos/model-connections/model-fields";
 import { AgentNameLink, agentTypeLabel } from "@/components/agentos/shared/agent-fields";
 import { FieldList, type Field } from "@/components/agentos/shared/field-list";
 import { FormDrawer } from "@/components/agentos/shared/form-drawer";
 import { SectionCard } from "@/components/agentos/shared/section-card";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { currentTimestamp, CURRENT_USER, updateAgent, updateAgentDetail, useAgents } from "@/lib/agentos/agent-store";
-import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
+import { assignModelRoute } from "@/lib/mock/agentos/model-routes";
 import type { AgentDetail } from "@/lib/mock/agentos/agent-details";
 import type { AgentRecord } from "@/lib/mock/agentos/agents";
 import { gatewayKeyHref, summarizeGatewayScopes, useAgentGatewayKey } from "@/lib/mock/agentos/resource-gateway";
@@ -41,6 +42,7 @@ function EditConfigDrawer({ agent, detail, visible, onClose }: { agent: AgentRec
       onSubmit={(values) => {
         updateAgent(agent.id, { name: values.name, updatedAt: currentTimestamp(), updatedBy: CURRENT_USER });
         updateAgentDetail(agent.id, { description: values.description, model: values.model, prompt: values.prompt });
+        if (hosted) assignModelRoute(agent.id, values.model);
         globalMessage.ok("保存");
       }}
     >
@@ -53,7 +55,7 @@ function EditConfigDrawer({ agent, detail, visible, onClose }: { agent: AgentRec
       {hosted ? (
         <>
           <Form.Item label="模型" field="model" rules={[{ required: true }]}>
-            <Select options={PRESET_MODEL_IDS} />
+            <AgentModelSelect />
           </Form.Item>
           <Form.Item label="系统提示词" field="prompt" rules={[{ required: true, message: "请输入系统提示词" }]}>
             <Input.TextArea autoSize={{ minRows: 8, maxRows: 16 }} />

@@ -1,5 +1,10 @@
-import { ModelConnectionsPage } from "@/components/agentos/model-connections/model-connections-page";
+import { Suspense } from "react";
+import { ModelManagementPage } from "@/components/agentos/model-connections/model-management-page";
 
 export default function Page() {
-  return <ModelConnectionsPage />;
+  return (
+    <Suspense>
+      <ModelManagementPage />
+    </Suspense>
+  );
 }

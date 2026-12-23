@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Form, Grid, Input, Select } from "@arco-design/web-react";
 import { EnvironmentSelect, requireEnvironment, type EnvironmentChoice } from "@/components/agentos/environments/environment-select";
+import { AgentModelSelect } from "@/components/agentos/model-connections/model-fields";
 import { CredentialSelect } from "@/components/agentos/shared/credential-select";
 import { FormPage, FormSection } from "@/components/agentos/shared/form-page";
 import { FORM_PAGE_ARCO_CLASS, FORM_PAGE_FORM_STYLE } from "@/components/aiux/patterns/formPageLayout";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { AGENT_KINDS } from "@/lib/agentos/agent-kinds";
 import { addAgent, currentTimestamp, CURRENT_USER } from "@/lib/agentos/agent-store";
-import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
+import { assignModelRoute } from "@/lib/mock/agentos/model-routes";
 import { bindEnvironment } from "@/lib/mock/agentos/environments";
 import { useCredentialVault } from "@/lib/mock/credential-vault";
 
@@ -25,6 +26,9 @@ interface HostedAgentValues {
   connectors: string[];
   environment: EnvironmentChoice;
 }
+
+/** 默认走路由，模型出问题时能自动换备选。 */
+const DEFAULT_MODEL = "通用对话";
 
 const FRAMEWORKS = AGENT_KINDS.hosted.frameworks ?? [];
 const VERSIONS = [
@@ -76,6 +80,7 @@ export function HostedAgentForm() {
         memberOf: [],
       }
     );
+    assignModelRoute(id, values.model);
     bindEnvironment({ agentId: id, ...values.environment });
     globalMessage.ok("创建");
     router.push(`/agents/${id}`);
@@ -92,7 +97,7 @@ export function HostedAgentForm() {
         initialValues={{
           framework: FRAMEWORKS[0]?.key,
           version: VERSIONS[0].value,
-          model: PRESET_MODEL_IDS[0],
+          model: DEFAULT_MODEL,
           skills: [],
           connectors: [],
           environment: { environmentId: "env-general", version: "latest" },
@@ -124,7 +129,7 @@ export function HostedAgentForm() {
             </Grid.Col>
             <Grid.Col span={8}>
               <Form.Item label="模型" field="model" rules={[{ required: true }]}>
-                <Select options={PRESET_MODEL_IDS} />
+                <AgentModelSelect />
               </Form.Item>
             </Grid.Col>
           </Grid.Row>
