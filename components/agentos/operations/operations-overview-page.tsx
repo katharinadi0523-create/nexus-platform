@@ -390,7 +390,7 @@ export function OperationsOverviewPage() {
               <div className="mt-6 grid grid-cols-[minmax(0,1fr)_360px] gap-8">
                 <div className="min-w-0">
                   <h3 className="mb-2 text-[14px] leading-[22px] font-semibold text-[color:var(--color-text-1)]">
-                    每日{METRIC_LABEL[metric]}
+                    {METRIC_LABEL[metric]}趋势
                   </h3>
                   <TrendChart
                     labels={trend.labels}

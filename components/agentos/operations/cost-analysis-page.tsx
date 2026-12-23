@@ -148,7 +148,7 @@ export function CostAnalysisPage() {
           share: total > 0 ? value / total : 0,
         };
       })
-      .sort((a, b) => Number(a.key === undefined) - Number(b.key === undefined) || b.value - a.value);
+      .sort((a, b) => Number(a.key === undefined) - Number(b.key === undefined) || b.value - a.value || b.totals.tokens - a.totals.tokens);
   }, [data, dimension, metric, nameOf]);
 
   const trend = useMemo(() => {
