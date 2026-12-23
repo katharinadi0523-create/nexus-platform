@@ -68,7 +68,7 @@ export const navGroups: NavGroup[] = [
       },
       { key: "knowledge-base", label: "知识库", icon: "knowledge-base", href: "/knowledge-base" },
       { key: "database", label: "数据库连接", icon: "database", href: "/database", fullBleed: "all" },
-      { key: "term-bank", label: "术语库", icon: "term-bank", href: "/term-bank" },
+      { key: "term-bank", label: "术语库", icon: "term-bank", href: "/term-bank", fullBleed: "all" },
       {
         key: "model-connection",
         label: "模型连接",
