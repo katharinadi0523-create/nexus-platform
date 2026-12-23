@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Pagination, Table, type TableColumnProps } from "@arco-design/web-react";
+import { Pagination, Table, type TableColumnProps, type TableProps } from "@arco-design/web-react";
 import { SearchWithRefresh } from "@/components/aiux/components/SearchBox";
 import { LIST_DEFAULT_PAGE_SIZE } from "@/components/aiux/patterns/listPageLayout";
 import { LIST_TABLE_NO_DATA_ELEMENT } from "@/components/aiux/patterns/listTableNoDataElement";
@@ -16,6 +16,8 @@ export function DataTable<Row>({
   filters,
   actions,
   scrollX = 860,
+  rowSelection,
+  showJumper,
 }: {
   rows: Row[];
   columns: TableColumnProps<Row>[];
@@ -27,6 +29,10 @@ export function DataTable<Row>({
   filters?: ReactNode;
   actions?: ReactNode;
   scrollX?: number;
+  /** 需要批量操作时传入 */
+  rowSelection?: TableProps<Row>["rowSelection"];
+  /** 分页显示“前往 X 页” */
+  showJumper?: boolean;
 }) {
   const [keyword, setKeyword] = useState("");
   const [page, setPage] = useState(1);
@@ -73,6 +79,7 @@ export function DataTable<Row>({
           rowKey={rowKey}
           noDataElement={LIST_TABLE_NO_DATA_ELEMENT}
           scroll={{ x: scrollX }}
+          rowSelection={rowSelection}
         />
       </div>
       <div className="mt-4 flex shrink-0 items-center justify-between">
@@ -82,6 +89,7 @@ export function DataTable<Row>({
           pageSize={pageSize}
           total={filtered.length}
           showTotal={false}
+          showJumper={showJumper}
           sizeCanChange
           pageSizeChangeResetCurrent
           onChange={(next: number, size: number) => {

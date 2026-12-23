@@ -407,6 +407,18 @@ export function addImage(input: Pick<EnvironmentImage, "name" | "address" | "sof
   }, 2500);
 }
 
+/** 审批结果。镜像准入在“准入与审批”里处理。 */
+export function approveImage(id: string, passed: boolean, reason?: string) {
+  store.set((state) => ({
+    ...state,
+    images: state.images.map((image) =>
+      image.id === id
+        ? { ...image, status: passed ? "ready" : "failed", failReason: passed ? undefined : reason, updatedAt: currentTimestamp() }
+        : image
+    ),
+  }));
+}
+
 export function removeImage(id: string) {
   store.set((state) => ({ ...state, images: state.images.filter((image) => image.id !== id) }));
 }
