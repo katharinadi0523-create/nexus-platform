@@ -16,8 +16,8 @@ export function MultiAgentDetailWorkbench({
     <ClawDetailWorkbench
       detail={detail}
       mode="multi-agent"
-      backHref="/multi-agent"
-      backAriaLabel="返回多智能体列表"
+      backHref="/agents"
+      backAriaLabel="返回 Agent 列表"
     />
   );
 }

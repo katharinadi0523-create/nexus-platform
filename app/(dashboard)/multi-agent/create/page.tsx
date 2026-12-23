@@ -8,6 +8,7 @@ import {
   getMultiAgentCreateDetail,
 } from "@/lib/mock/multi-agent-create";
 import { getPublishedMultiAgentById } from "@/lib/published-multi-agents";
+import { getAgent } from "@/lib/agentos/agent-store";
 import type { ClawDetailData } from "@/lib/mock/claw-hub-next";
 
 function buildMultiAgentDetail(id: string | null): ClawDetailData {
@@ -27,15 +28,22 @@ function buildMultiAgentDetail(id: string | null): ClawDetailData {
     };
   }
 
-  // 编辑已有项：保留科研模板中的子智能体与配置
-  const base = getMultiAgentCreateDetail();
+  // 在「新建 Agent」里建的从空白开始，内置示例保留科研模板中的子智能体与配置
+  const record = getAgent(id);
+  const created = record?.description !== undefined;
+  const base = created ? getMultiAgentBlankCreateDetail() : getMultiAgentCreateDetail();
   const published = getPublishedMultiAgentById(id);
-  if (!published) {
+  if (published) {
     return {
       ...base,
       overview: {
         ...base.overview,
-        id,
+        id: published.id,
+        name: published.name,
+        summary: published.desc,
+        publishStatus: published.status,
+        securityLevel: published.securityLevel,
+        approvalStatus: published.approvalStatus ?? "none",
       },
     };
   }
@@ -44,12 +52,14 @@ function buildMultiAgentDetail(id: string | null): ClawDetailData {
     ...base,
     overview: {
       ...base.overview,
-      id: published.id,
-      name: published.name,
-      summary: published.desc,
-      publishStatus: published.status,
-      securityLevel: published.securityLevel,
-      approvalStatus: published.approvalStatus ?? "none",
+      id,
+      ...(created && {
+        name: record.name,
+        summary: record.description,
+        publishStatus: record.publish === "published" ? "已发布" : "未发布",
+        securityLevel: record.securityLevel ?? "公开",
+        approvalStatus: record.publish === "pending" ? "publish" : "none",
+      }),
     },
   };
 }

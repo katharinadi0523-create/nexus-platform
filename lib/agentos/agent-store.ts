@@ -77,6 +77,12 @@ export function useAgent(id: string) {
   return { agent: agents.find((agent) => agent.id === id), detail: details[id] };
 }
 
+/** 在事件或 effect 里取一次，不订阅变化。 */
+export function getAgent(id: string) {
+  load();
+  return state.agents.find((agent) => agent.id === id);
+}
+
 export function addAgent(agent: AgentRecord, detail?: AgentDetail) {
   const current = load();
   commit({

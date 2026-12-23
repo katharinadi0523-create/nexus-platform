@@ -1,4 +1,5 @@
 import type { AgentKind } from "@/lib/agentos/agent-kinds";
+import type { SecurityLevel } from "@/lib/security-level";
 
 export type AgentHealth = "running" | "abnormal" | "offline" | "stopped";
 export type AgentPublishState = "published" | "pending" | "draft";
@@ -16,6 +17,9 @@ export interface AgentRecord {
   updatedAt: string;
   updatedBy: string;
   href: string;
+  /** 新建时填写的描述和密级 */
+  description?: string;
+  securityLevel?: SecurityLevel;
 }
 
 export const AGENT_HEALTH_LABEL: Record<AgentHealth, string> = {
@@ -42,7 +46,9 @@ export const agentRecords: AgentRecord[] = [
   { id: "claw-scientific-research", name: "科研 Claw", kind: "claw", location: "平台", health: "running", publish: "published", owner: "雷艳艳", updatedAt: "2026-12-21 10:30", updatedBy: "雷艳艳", href: claw("claw-scientific-research") },
   { id: "claw-risk-review", name: "风控审核 Claw", kind: "claw", location: "平台", health: "abnormal", publish: "published", owner: "赵士杰", updatedAt: "2026-12-23 08:52", updatedBy: "刘浩然", href: claw("claw-risk-review") },
   { id: "claw-sales-pilot", name: "销售陪练 Claw", kind: "claw", location: "平台", health: "stopped", publish: "draft", owner: "Rowan", updatedAt: "2026-12-19 14:05", updatedBy: "陈雨桐", href: claw("claw-sales-pilot") },
-  { id: "multi-agent-scientific-research", name: "科研多智能体", kind: "claw", framework: "multi", location: "平台", health: "running", publish: "published", owner: "雷艳艳", updatedAt: "2026-12-16 10:30", updatedBy: "雷艳艳", href: "/multi-agent/create?id=multi-agent-scientific-research" },
+  { id: "multi-agent-scientific-research", name: "科研多智能体", kind: "multi", location: "平台", health: "running", publish: "published", owner: "雷艳艳", updatedAt: "2026-12-16 10:30", updatedBy: "雷艳艳", href: "/multi-agent/create?id=multi-agent-scientific-research" },
+  { id: "flow-01", name: "数据清洗工作流", kind: "workflow", location: "平台", health: "running", publish: "published", owner: "赵士杰", updatedAt: "2026-12-22 16:10", updatedBy: "赵士杰", href: "/agent/flow-01" },
+  { id: "process-09", name: "审批流程智能体", kind: "workflow", location: "平台", health: "stopped", publish: "draft", owner: "邸若楠", updatedAt: "2026-12-18 11:35", updatedBy: "邸若楠", href: "/agent/process-09" },
   { id: "hosted-tender", name: "标书审查 Agent", kind: "hosted", framework: "dsh", location: "平台", health: "running", publish: "published", owner: "赵士杰", updatedAt: "2026-12-22 11:46", updatedBy: "赵士杰", href: detail("hosted-tender") },
   { id: "hosted-test", name: "回归测试 Agent", kind: "hosted", framework: "dsh", location: "平台", health: "running", publish: "pending", owner: "周天野", updatedAt: "2026-12-23 09:12", updatedBy: "周天野", href: detail("hosted-test") },
   { id: "cli-code", name: "代码助手", kind: "local-cli", framework: "dsh", location: "MacBook Pro", health: "offline", publish: "draft", owner: "周天野", updatedAt: "2026-12-20 16:30", updatedBy: "周天野", href: detail("cli-code") },

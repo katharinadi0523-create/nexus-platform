@@ -49,9 +49,7 @@ export type PlazaResourceFilter = (typeof PLAZA_RESOURCE_FILTERS)[number]["value
 
 export const PLAZA_AGENT_KIND_FILTERS: { value: "all" | AgentKind; label: string }[] = [
   { value: "all", label: "全部" },
-  ...(Object.keys(AGENT_KINDS) as AgentKind[])
-    .filter((kind) => kind !== "custom")
-    .map((kind) => ({ value: kind, label: AGENT_KINDS[kind].label })),
+  ...(Object.keys(AGENT_KINDS) as AgentKind[]).map((kind) => ({ value: kind, label: AGENT_KINDS[kind].label })),
 ];
 
 const AGENT_BLURB: Record<string, string> = {
@@ -61,6 +59,7 @@ const AGENT_BLURB: Record<string, string> = {
   "claw-scientific-research": "协助检索资料、整理实验记录并起草科研说明。",
   "claw-risk-review": "审核业务材料中的风险点，给出结论和依据。",
   "multi-agent-scientific-research": "多名科研助手分工检索、核对和汇总，完成专题调研。",
+  "flow-01": "自动化数据清洗和预处理，支持多数据源输入和标准化输出。",
   "legacy-faq": "整编开源情报，按主题汇总公开信息和出处。",
 };
 
@@ -153,7 +152,7 @@ export function findPlazaConnector(id: string) {
 }
 
 function agentDescription(agent: AgentRecord) {
-  return agentDetails[agent.id]?.description ?? AGENT_BLURB[agent.id] ?? `${agent.name}已发布，可在使用端打开。`;
+  return agentDetails[agent.id]?.description ?? AGENT_BLURB[agent.id] ?? agent.description ?? `${agent.name}已发布，可在使用端打开。`;
 }
 
 function isOffline(health: AgentHealth) {

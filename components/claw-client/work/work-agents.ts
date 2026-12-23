@@ -72,7 +72,7 @@ export function useWorkAgents(): WorkAgent[] {
             kind: agent.kind,
             note: noteFor(AGENT_KINDS[agent.kind].label, agent.location, online),
             location: agent.location,
-            description: agentDetails[agent.id]?.description,
+            description: agentDetails[agent.id]?.description ?? agent.description,
             online,
             group: "已发布",
           };
