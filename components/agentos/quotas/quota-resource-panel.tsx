@@ -15,7 +15,7 @@ import {
   getTargetUsed,
   listQuotaTargets,
   QUOTA_TARGET_SCOPES,
-  quotaPeriodText,
+  quotaLimitText,
   removeQuotaItem,
   useQuotaItems,
   type QuotaItem,
@@ -47,7 +47,7 @@ export function QuotaResourcePanel({ resource }: { resource: QuotaResource }) {
     : undefined;
 
   const exceedText = (item: QuotaItem) => resource.exceed.find((option) => option.value === item.onExceed)?.title ?? "—";
-  const limitText = (item: QuotaItem) => `${quotaPeriodText(item.period)} ${resource.format(item.limit)}`;
+  const limitText = (item: QuotaItem) => quotaLimitText(resource, item);
 
   const confirmDelete = (item: QuotaItem) =>
     Modal.confirm({
@@ -132,7 +132,7 @@ export function QuotaResourcePanel({ resource }: { resource: QuotaResource }) {
             className="yb-radio-button-group"
             value={scope}
             onChange={(next: QuotaTargetScope) => setScope(next)}
-            options={resource.scopes.map((value) => ({ value, label: `按${QUOTA_TARGET_SCOPES[value].label}` }))}
+            options={resource.scopes.map((value) => ({ value, label: `按${QUOTA_TARGET_SCOPES[value].inline}`.trim() }))}
           />
         }
       >
@@ -144,7 +144,7 @@ export function QuotaResourcePanel({ resource }: { resource: QuotaResource }) {
               </div>
               <div className="text-[color:var(--color-text-3)]">
                 {defaultItem
-                  ? `每个${limitText(defaultItem)}，到 ${defaultItem.alertThreshold}% 提醒，到上限后${exceedText(defaultItem)}`
+                  ? `每个${scopeText.inline}${limitText(defaultItem)}，到 ${defaultItem.alertThreshold}% 提醒，到上限后${exceedText(defaultItem)}`
                   : "不单独限制，只受空间总上限约束"}
               </div>
             </div>
@@ -170,7 +170,7 @@ export function QuotaResourcePanel({ resource }: { resource: QuotaResource }) {
             key={scope}
             rows={overrides}
             rowKey={(row) => row.id}
-            searchPlaceholder={`搜索${scopeText.label}`}
+            searchPlaceholder={`搜索${scopeText.inline}`.trim()}
             searchText={(row) => row.targetName}
             scrollX={1080}
             actions={

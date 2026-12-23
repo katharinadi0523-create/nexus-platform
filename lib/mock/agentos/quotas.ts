@@ -37,6 +37,8 @@ export interface QuotaResource {
   /** period：按周期累计，到期清零；current：看当前占用，没有周期 */
   kind: "period" | "current";
   usedLabel: string;
+  /** 写在上限前面，如“同时 60 个”；按周期的用周期名 */
+  limitPrefix?: string;
   /** 能分给哪些对象 */
   scopes: QuotaTargetScope[];
   exceed: { value: QuotaExceedAction; title: string; description: string }[];
@@ -100,6 +102,7 @@ export const QUOTA_RESOURCES: QuotaResource[] = [
     unitScale: 1,
     kind: "current",
     usedLabel: "正在运行",
+    limitPrefix: "同时",
     scopes: ["agent", "user"],
     exceed: [
       { value: "warn", title: "排队等待", description: "有沙箱结束后按顺序启动" },
@@ -115,6 +118,7 @@ export const QUOTA_RESOURCES: QuotaResource[] = [
     unitScale: 1,
     kind: "current",
     usedLabel: "已占用",
+    limitPrefix: "最多",
     scopes: ["agent", "user"],
     exceed: [
       { value: "warn", title: "只提醒", description: "用满后发提醒，仍可写入" },
@@ -130,6 +134,7 @@ export const QUOTA_RESOURCES: QuotaResource[] = [
     unitScale: 1,
     kind: "current",
     usedLabel: "正在进行",
+    limitPrefix: "同时",
     scopes: ["agent", "user", "apiKey"],
     exceed: [
       { value: "warn", title: "排队等待", description: "前面的会话结束后依次处理" },
@@ -143,10 +148,13 @@ export function findQuotaResource(key: string | null) {
   return QUOTA_RESOURCES.find((resource) => resource.key === key);
 }
 
-export const QUOTA_TARGET_SCOPES: Record<QuotaTargetScope, { label: string; defaultLabel: string }> = {
-  agent: { label: "智能体", defaultLabel: "没有单独设置的智能体" },
-  user: { label: "使用人", defaultLabel: "没有单独设置的使用人" },
-  apiKey: { label: "API Key", defaultLabel: "没有单独设置的 API Key" },
+export const QUOTA_TARGET_SCOPES: Record<
+  QuotaTargetScope,
+  { label: string; inline: string; defaultLabel: string }
+> = {
+  agent: { label: "智能体", inline: "智能体", defaultLabel: "没有单独设置的智能体" },
+  user: { label: "使用人", inline: "使用人", defaultLabel: "没有单独设置的使用人" },
+  apiKey: { label: "API Key", inline: " API Key ", defaultLabel: "没有单独设置的 API Key" },
 };
 
 export interface QuotaItem extends Omit<QuotaRule, "period"> {
@@ -197,7 +205,7 @@ const INITIAL_ITEMS: QuotaItem[] = [
   seed("budget", "apiKey", ["apikey-4", "生产环境主密钥"], 2_000),
 
   seed("compute", "space", SPACE_TARGET, 2_000),
-  seed("compute", "agent", "default", 200, "warn"),
+  seed("compute", "agent", "default", 240, "warn"),
   seed("compute", "agent", ["claw-scientific-research", "科研 Claw"], 600),
   seed("compute", "agent", ["hosted-test", "回归测试 Agent"], 300),
   seed("compute", "user", "default", 400),
@@ -206,18 +214,18 @@ const INITIAL_ITEMS: QuotaItem[] = [
   seed("sandbox", "agent", "default", 8, "warn"),
   seed("sandbox", "agent", ["claw-research-pm", "研发生命周期 Claw"], 16, "warn"),
   seed("sandbox", "agent", ["hosted-test", "回归测试 Agent"], 10, "warn"),
-  seed("sandbox", "user", "default", 5, "warn"),
+  seed("sandbox", "user", "default", 8, "warn"),
 
   seed("storage", "space", SPACE_TARGET, 500),
-  seed("storage", "agent", "default", 40),
-  seed("storage", "agent", ["claw-scientific-research", "科研 Claw"], 120),
-  seed("storage", "user", "default", 20),
+  seed("storage", "agent", "default", 60),
+  seed("storage", "agent", ["claw-scientific-research", "科研 Claw"], 160),
+  seed("storage", "user", "default", 30),
   seed("storage", "user", ["雷艳艳", "雷艳艳"], 50, "warn"),
 
   seed("concurrency", "space", SPACE_TARGET, 200, "warn"),
   seed("concurrency", "agent", "default", 30, "warn"),
   seed("concurrency", "agent", ["claw-office-assist", "办公助理 Claw"], 60, "warn"),
-  seed("concurrency", "user", "default", 5),
+  seed("concurrency", "user", "default", 6),
   seed("concurrency", "apiKey", ["apikey-4", "生产环境主密钥"], 50),
 ];
 
@@ -299,8 +307,9 @@ export function getItemLimit(item: Pick<QuotaItem, "limit" | "tempBoosts">) {
   return item.limit + item.tempBoosts.reduce((sum, boost) => sum + boost.amount, 0);
 }
 
-export function quotaPeriodText(period: QuotaPeriod | undefined) {
-  return period ? QUOTA_PERIOD_LABEL[period] : "同时";
+export function quotaLimitText(resource: QuotaResource, item: Pick<QuotaItem, "period" | "limit">) {
+  const prefix = item.period ? QUOTA_PERIOD_LABEL[item.period] : resource.limitPrefix;
+  return `${prefix} ${resource.format(item.limit)}`;
 }
 
 export type QuotaTone = "normal" | "warning" | "danger";

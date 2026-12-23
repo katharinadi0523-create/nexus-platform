@@ -52,6 +52,7 @@ export function QuotaItemDrawer({
   const item = draft?.item;
   const targets = draft && !draft.item ? draft.targets : [];
   const targetLabel = draft && draft.scope !== "space" ? QUOTA_TARGET_SCOPES[draft.scope].label : "";
+  const targetInline = draft && draft.scope !== "space" ? QUOTA_TARGET_SCOPES[draft.scope].inline : "";
   const targetName = item?.isDefault ? `${targetLabel}默认值` : item?.targetName;
 
   const initialValues: ItemFormValues = item
@@ -90,10 +91,10 @@ export function QuotaItemDrawer({
       }}
     >
       {item ? null : (
-        <Form.Item label={targetLabel} field="targetId" rules={[{ required: true, message: `请选择${targetLabel}` }]}>
+        <Form.Item label={targetLabel} field="targetId" rules={[{ required: true, message: `请选择${targetInline}`.trim() }]}>
           <Select
             showSearch
-            placeholder={`请选择${targetLabel}`}
+            placeholder={`请选择${targetInline}`.trim()}
             filterOption={(input, option) => {
               const { value } = (option as ReactElement<{ value?: string }>).props;
               const name = targets.find((target) => target.id === value)?.name ?? "";

@@ -1,7 +1,7 @@
 import type { CredentialAuditAction, CredentialUsage } from "@/lib/mock/credential-vault";
 
 export const CREDENTIAL_USAGE_TEXT: Record<CredentialUsage, string> = {
-  skill: "Skill",
+  skill: "技能",
   connector: "MCP",
   model: "模型",
   database: "数据库",

@@ -66,11 +66,11 @@ export function ApprovalRequestsPanel({ requests }: { requests: ApprovalRequest[
         rowKey={(row) => row.id}
         searchPlaceholder="搜索动作、智能体或发起人"
         searchText={(row) => `${row.action} ${row.ruleName} ${row.agentName} ${row.requester}`}
-        scrollX={1200}
+        scrollX={1180}
         columns={[
           {
             title: "要做什么",
-            width: 230,
+            width: 195,
             render: (_: unknown, row) => (
               <TableEllipsisCell tooltip={row.action}>
                 <span className="font-medium text-[color:var(--color-text-1)]">{row.action}</span>
@@ -79,7 +79,7 @@ export function ApprovalRequestsPanel({ requests }: { requests: ApprovalRequest[
           },
           {
             title: "命中规则",
-            width: 180,
+            width: 150,
             render: (_: unknown, row) => <TableEllipsisCell tooltip={row.ruleName}>{row.ruleName}</TableEllipsisCell>,
           },
           { title: "风险", width: 70, render: (_: unknown, row) => <RiskTag risk={row.risk} /> },
@@ -89,11 +89,16 @@ export function ApprovalRequestsPanel({ requests }: { requests: ApprovalRequest[
             title: (
               <TableColumnFilterTitle title="状态" options={STATUS_OPTIONS} value={statusFilter} onChange={setStatusFilter} />
             ),
-            width: 110,
+            width: 105,
             render: (_: unknown, row) => <StatusDot status={row.status} />,
           },
-          { title: "处理人", width: 130, render: (_: unknown, row) => row.handler ?? "—" },
-          { title: "发起时间", dataIndex: "createdAt", width: 150 },
+          {
+            title: "处理人",
+            width: 115,
+            render: (_: unknown, row) =>
+              row.handler ? <TableEllipsisCell tooltip={row.handler}>{row.handler}</TableEllipsisCell> : "—",
+          },
+          { title: "发起时间", dataIndex: "createdAt", width: 165 },
           {
             title: "操作",
             width: 150,

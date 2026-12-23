@@ -29,9 +29,11 @@ export function CredentialDetailDrawer({
       onCancel={onClose}
       unmountOnExit
       footer={
-        <Button type="secondary" onClick={onClose}>
-          关闭
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button type="secondary" onClick={onClose}>
+            关闭
+          </Button>
+        </div>
       }
     >
       {credential ? (

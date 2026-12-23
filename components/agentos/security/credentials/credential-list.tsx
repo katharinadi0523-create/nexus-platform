@@ -121,7 +121,7 @@ export function CredentialList({ vault }: { vault: CredentialVault }) {
         rowKey={(row) => row.id}
         searchPlaceholder="搜索名称、服务或使用方"
         searchText={(row) => `${row.name} ${row.serviceName} ${row.skillName} ${row.allowedDomain}`}
-        scrollX={1210}
+        scrollX={1130}
         actions={
           <Button type="primary" icon={<IconPlus />} onClick={() => setCreating(true)}>
             创建凭证
@@ -130,7 +130,7 @@ export function CredentialList({ vault }: { vault: CredentialVault }) {
         columns={[
           {
             title: "凭证名称",
-            width: 210,
+            width: 200,
             render: (_: unknown, row) => (
               <button
                 type="button"
@@ -144,24 +144,24 @@ export function CredentialList({ vault }: { vault: CredentialVault }) {
           },
           {
             title: <TableColumnFilterTitle title="用途" options={USAGE_OPTIONS} value={usageFilter} onChange={setUsageFilter} />,
-            width: 100,
+            width: 90,
             render: (_: unknown, row) => CREDENTIAL_USAGE_TEXT[row.usage ?? "skill"],
           },
           {
             title: "使用方",
-            width: 180,
+            width: 160,
             render: (_: unknown, row) => <TableEllipsisCell tooltip={row.skillName}>{row.skillName}</TableEllipsisCell>,
           },
           {
             title: "能访问的域名",
-            width: 190,
+            width: 180,
             render: (_: unknown, row) => <TableEllipsisCell tooltip={row.allowedDomain}>{row.allowedDomain}</TableEllipsisCell>,
           },
           {
             title: (
               <TableColumnFilterTitle title="可用范围" options={SCOPE_OPTIONS} value={scopeFilter} onChange={setScopeFilter} />
             ),
-            width: 160,
+            width: 150,
             render: (_: unknown, row) => (
               <TableEllipsisCell tooltip={credentialScopeText(row)}>{credentialScopeText(row)}</TableEllipsisCell>
             ),
@@ -173,7 +173,7 @@ export function CredentialList({ vault }: { vault: CredentialVault }) {
           },
           {
             title: "操作",
-            width: 260,
+            width: 240,
             fixed: "right",
             render: (_: unknown, row) => (
               <span className="service-manage-actions inline-flex items-center gap-3">

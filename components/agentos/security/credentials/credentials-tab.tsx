@@ -26,7 +26,7 @@ export function CredentialsTab() {
           ]}
         />
         <p className="min-w-0 flex-1 text-[14px] leading-[22px] text-[color:var(--color-text-3)]">
-          访问外部服务用的账号和密钥在这里存一次，模型、数据库、MCP、Skill 和智能体直接选用。别人调用本平台用的 Key 在“API Key 管理”。
+          访问外部服务用的账号和密钥在这里存一次，模型、数据库、MCP、技能和智能体直接选用。别人调用本平台用的 Key 在“API Key 管理”。
         </p>
       </div>
       {subView === "list" ? <CredentialList vault={vault} /> : <CredentialUsagePanel vault={vault} />}

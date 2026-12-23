@@ -152,14 +152,14 @@ export function FileTransferTab() {
           rowKey={(row) => row.id}
           searchPlaceholder="搜索文件、使用人或智能体"
           searchText={(row) => `${row.fileName} ${row.user} ${row.agentName} ${row.target ?? ""}`}
-          scrollX={1160}
+          scrollX={1130}
           columns={[
             {
               title: "文件",
-              width: 200,
+              width: 150,
               render: (_: unknown, row) => <TableEllipsisCell tooltip={row.fileName}>{row.fileName}</TableEllipsisCell>,
             },
-            { title: "大小", width: 90, render: (_: unknown, row) => `${row.sizeMb} MB` },
+            { title: "大小", width: 95, render: (_: unknown, row) => `${row.sizeMb} MB` },
             {
               title: (
                 <TableColumnFilterTitle
@@ -169,28 +169,33 @@ export function FileTransferTab() {
                   onChange={setDirectionFilter}
                 />
               ),
-              width: 90,
+              width: 93,
               render: (_: unknown, row) => transferDirectionLabel(row.direction),
             },
-            { title: "使用人", dataIndex: "user", width: 90 },
-            { title: "智能体", dataIndex: "agentName", width: 160 },
-            { title: "目标", width: 170, render: (_: unknown, row) => row.target ?? "—" },
+            { title: "使用人", dataIndex: "user", width: 80 },
+            { title: "智能体", dataIndex: "agentName", width: 155 },
+            {
+              title: "目标",
+              width: 150,
+              render: (_: unknown, row) =>
+                row.target ? <TableEllipsisCell tooltip={row.target}>{row.target}</TableEllipsisCell> : "—",
+            },
             {
               title: (
                 <TableColumnFilterTitle title="结果" options={RESULT_OPTIONS} value={resultFilter} onChange={setResultFilter} />
               ),
-              width: 130,
+              width: 120,
               render: (_: unknown, row) => (
                 <ListTableStatusDot color={RESULT_COLOR[row.result]} label={TRANSFER_RESULT_LABEL[row.result]} />
               ),
             },
             {
               title: "原因",
-              width: 180,
+              width: 140,
               render: (_: unknown, row) =>
                 row.reason ? <TableEllipsisCell tooltip={row.reason}>{row.reason}</TableEllipsisCell> : "—",
             },
-            { title: "时间", dataIndex: "time", width: 160 },
+            { title: "时间", dataIndex: "time", width: 165 },
           ]}
         />
       </SectionCard>

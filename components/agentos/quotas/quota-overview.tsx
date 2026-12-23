@@ -13,11 +13,11 @@ import {
   listQuotaTargets,
   QUOTA_RESOURCES,
   QUOTA_TARGET_SCOPES,
-  quotaPeriodText,
   useQuotaItems,
   type QuotaResource,
   type QuotaResourceKey,
 } from "@/lib/mock/agentos/quotas";
+import { QUOTA_PERIOD_LABEL } from "@/lib/mock/agentos/usage";
 import { QuotaMeter } from "./quota-meter";
 
 interface AttentionRow {
@@ -89,7 +89,7 @@ export function QuotaOverview({ onOpen }: { onOpen: (key: QuotaResourceKey) => v
                   <h3 className="text-[14px] leading-[22px] font-semibold text-[color:var(--color-text-1)]">
                     {resource.title}
                     <span className="ml-2 font-normal text-[color:var(--color-text-3)]">
-                      {item.period ? quotaPeriodText(item.period) : resource.usedLabel}
+                      {item.period ? QUOTA_PERIOD_LABEL[item.period] : resource.usedLabel}
                     </span>
                   </h3>
                   <ArcoLink onClick={() => onOpen(resource.key)}>设置</ArcoLink>
