@@ -1,15 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Button, Link as ArcoLink, Modal } from "@arco-design/web-react";
 import { IconPlus } from "@arco-design/web-react/icon";
 import { DataTable } from "@/components/agentos/shared/data-table";
-import { PageHeader } from "@/components/agentos/shared/page-header";
 import { ListTableStatusDot, STATUS_DOT_COLOR } from "@/components/aiux/components/ListTableStatusDot";
 import { TableColumnFilterTitle } from "@/components/aiux/components/TableColumnFilterTitle";
+import { LIST_TABLE_NAME_LINK_CLASSNAME } from "@/components/aiux/patterns/listTableNameLink";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
-import { useCredentialVault } from "@/lib/mock/credential-vault";
-import { findAgent } from "@/lib/mock/agentos/agents";
+import { useAgents } from "@/lib/agentos/agent-store";
 import {
   addModelConnection,
   CONNECTION_STATUS_LABEL,
@@ -23,7 +23,9 @@ import {
   type ModelConnection,
   type ModelKind,
 } from "@/lib/mock/agentos/model-connections";
+import { agentsUsing, getServiceStats, routesUsing, useModelAccessMap, useModelRoutes } from "@/lib/mock/agentos/model-routes";
 import { ModelConnectionDrawer } from "./model-connection-drawer";
+import { ServiceHealthDot } from "./model-fields";
 
 const STATUS_COLOR: Record<ConnectionStatus, string> = {
   ok: STATUS_DOT_COLOR.success,
@@ -36,9 +38,12 @@ function kindSummary(record: ModelConnection) {
   return kinds.map((kind) => MODEL_KIND_LABEL[kind]).join("、");
 }
 
-export function ModelConnectionsPage() {
+/** 接进来的模型服务：连得上吗、现在好不好用、谁能用。 */
+export function ModelServiceList() {
+  const agents = useAgents();
+  const routes = useModelRoutes();
+  const access = useModelAccessMap();
   const rows = useModelConnections();
-  const { credentials } = useCredentialVault();
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [kindFilter, setKindFilter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -54,8 +59,6 @@ export function ModelConnectionsPage() {
       }),
     [rows, statusFilter, kindFilter]
   );
-
-  const credentialName = (id: string) => credentials.find((item) => item.id === id)?.name ?? "—";
 
   const openCreate = () => {
     setEditing(null);
@@ -91,13 +94,22 @@ export function ModelConnectionsPage() {
   };
 
   const confirmDelete = (row: ModelConnection) => {
-    const names = row.usedByAgentIds.map((id) => findAgent(id)?.name).filter(Boolean);
+    const names = agentsUsing(row, routes).flatMap((id) => agents.find((agent) => agent.id === id)?.name ?? []);
+    const inRoutes = routesUsing(routes, row.id);
+    if (inRoutes.length) {
+      Modal.warning({
+        title: `「${row.name}」还不能删除`,
+        content: `这些路由正在用它的模型：${inRoutes.map((route) => route.name).join("、")}。请先在路由里换成别的模型。`,
+        okText: "知道了",
+      });
+      return;
+    }
     Modal.confirm({
       title: `确定要删除「${row.name}」吗？`,
       content:
         names.length > 0
-          ? `删除后不可恢复。以下 Agent 正在使用该连接：${names.join("、")}。`
-          : "删除后不可恢复，该连接当前没有被 Agent 使用。",
+          ? `删除后不可恢复。以下智能体正在使用该连接：${names.join("、")}。`
+          : "删除后不可恢复，该连接当前没有被智能体使用。",
       okText: "确定",
       cancelText: "取消",
       onOk: () => {
@@ -108,25 +120,31 @@ export function ModelConnectionsPage() {
   };
 
   return (
-    <div className="flex min-h-full min-w-0 flex-col bg-[color:var(--color-bg-2)]">
-      <PageHeader title="模型连接" />
-      <div className="flex flex-1 flex-col p-6">
+    <>
         <DataTable
           rows={filtered}
           rowKey={(row) => row.id}
-          searchPlaceholder="搜索连接名称或服务商"
+          searchPlaceholder="搜索名称或服务商"
           searchText={(row) => `${row.name} ${findModelProvider(row.providerId)?.name ?? ""}`}
-          scrollX={1178}
+          scrollX={1130}
           actions={
             <Button type="primary" icon={<IconPlus />} onClick={openCreate}>
-              创建模型连接
+              接入模型
             </Button>
           }
           columns={[
-            { title: "名称", dataIndex: "name", width: 145 },
+            {
+              title: "名称",
+              width: 160,
+              render: (_: unknown, row: ModelConnection) => (
+                <Link href={`/model-connections/${row.id}`} className={LIST_TABLE_NAME_LINK_CLASSNAME}>
+                  {row.name}
+                </Link>
+              ),
+            },
             {
               title: "服务商",
-              width: 121,
+              width: 190,
               render: (_: unknown, row: ModelConnection) => findModelProvider(row.providerId)?.name ?? "—",
             },
             {
@@ -146,14 +164,9 @@ export function ModelConnectionsPage() {
             },
             { title: "模型数", width: 74, render: (_: unknown, row: ModelConnection) => row.models.length },
             {
-              title: "凭证",
-              width: 130,
-              render: (_: unknown, row: ModelConnection) => credentialName(row.credentialId),
-            },
-            {
               title: (
                 <TableColumnFilterTitle
-                  title="状态"
+                  title="连接"
                   options={(Object.keys(CONNECTION_STATUS_LABEL) as ConnectionStatus[]).map((status) => ({
                     label: CONNECTION_STATUS_LABEL[status],
                     value: status,
@@ -173,11 +186,23 @@ export function ModelConnectionsPage() {
               ),
             },
             {
-              title: "使用的 Agent",
-              width: 118,
-              render: (_: unknown, row: ModelConnection) => row.usedByAgentIds.length,
+              title: "服务状态",
+              width: 120,
+              render: (_: unknown, row: ModelConnection) => <ServiceHealthDot health={getServiceStats(row).health} />,
             },
-            { title: "更新时间", dataIndex: "updatedAt", width: 160 },
+            {
+              title: "谁能调用",
+              width: 120,
+              render: (_: unknown, row: ModelConnection) => {
+                const rule = access[row.id];
+                return !rule || rule.scope === "all" ? "全部智能体" : `${rule.agentIds.length} 个智能体`;
+              },
+            },
+            {
+              title: "正在使用",
+              width: 100,
+              render: (_: unknown, row: ModelConnection) => `${agentsUsing(row, routes).length} 个`,
+            },
             {
               title: "操作",
               width: 160,
@@ -196,7 +221,6 @@ export function ModelConnectionsPage() {
             },
           ]}
         />
-      </div>
       <ModelConnectionDrawer
         visible={drawerOpen}
         record={editing}
@@ -211,6 +235,6 @@ export function ModelConnectionsPage() {
           }
         }}
       />
-    </div>
+    </>
   );
 }
