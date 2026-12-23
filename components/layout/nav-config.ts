@@ -60,7 +60,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         key: "agent-evaluation",
-        label: "智能体评测",
+        label: "Agent 评测",
         icon: "agent-evaluation",
         href: "/agent-evaluation",
         fullBleed: "all",
@@ -128,7 +128,7 @@ export const navGroups: NavGroup[] = [
         href: "/knowledge-base",
         match: ["/tag-management"],
       },
-      { key: "term-bank", label: "术语库", icon: "term-bank", href: "/term-bank" },
+      { key: "term-bank", label: "术语库", icon: "term-bank", href: "/term-bank", fullBleed: "all" },
       { key: "database", label: "数据库", icon: "database", href: "/database", fullBleed: "all" },
       { key: "memory", label: "记忆库", icon: "memory", href: "/memory-management", fullBleed: "all" },
       {
@@ -146,12 +146,12 @@ export const navGroups: NavGroup[] = [
     key: "system",
     title: "系统管理",
     items: [
+      { key: "api-key", label: "API Key 管理", icon: "api-key", href: "/api-key" },
       {
-        key: "organization",
-        label: "组织权限",
-        icon: "organization",
-        href: "/organization",
-        match: ["/api-key", "/resource-gateway"],
+        key: "resource-gateway",
+        label: "资源网关",
+        icon: "resource-gateway",
+        href: "/resource-gateway",
         fullBleed: "all",
       },
       {
