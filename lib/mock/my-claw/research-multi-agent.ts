@@ -132,7 +132,7 @@ export const RESEARCH_AGENTS: Record<ResearchAgentKey, ResearchAgentDef> = {
   "main": {
     "id": "research-claw-main",
     "name": "科研智能体",
-    "primaryModel": "Qwen3-32B",
+    "primaryModel": "Qwen4-35B-A3B",
     "resources": {
       "skills": [
         {
@@ -151,7 +151,7 @@ export const RESEARCH_AGENTS: Record<ResearchAgentKey, ResearchAgentDef> = {
   "hypothesis": {
     "id": "ra-hypothesis",
     "name": "假设生成智能体",
-    "primaryModel": "Qwen3-32B",
+    "primaryModel": "Qwen4-35B-A3B",
     "resources": {
       "skills": [
         {
@@ -180,7 +180,7 @@ export const RESEARCH_AGENTS: Record<ResearchAgentKey, ResearchAgentDef> = {
   "literature": {
     "id": "ra-literature",
     "name": "文献检索智能体",
-    "primaryModel": "DeepSeek V3",
+    "primaryModel": "DeepSeek-V4.1-Flash",
     "resources": {
       "skills": [
         {
@@ -205,7 +205,7 @@ export const RESEARCH_AGENTS: Record<ResearchAgentKey, ResearchAgentDef> = {
   "viz": {
     "id": "ra-viz",
     "name": "科研绘图智能体",
-    "primaryModel": "Qwen3-32B",
+    "primaryModel": "Qwen4-35B-A3B",
     "resources": {
       "skills": [
         {
@@ -230,7 +230,7 @@ export const RESEARCH_AGENTS: Record<ResearchAgentKey, ResearchAgentDef> = {
   "paper": {
     "id": "ra-paper",
     "name": "论文生成智能体",
-    "primaryModel": "DeepSeek-R1",
+    "primaryModel": "DeepSeek-V4.1-Flash",
     "resources": {
       "skills": [
         {
@@ -259,7 +259,7 @@ export const RESEARCH_AGENTS: Record<ResearchAgentKey, ResearchAgentDef> = {
   "review": {
     "id": "ra-review",
     "name": "论文审核智能体",
-    "primaryModel": "Qwen3-32B",
+    "primaryModel": "Qwen4-35B-A3B",
     "resources": {
       "skills": [
         {

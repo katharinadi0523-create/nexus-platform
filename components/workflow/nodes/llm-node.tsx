@@ -19,7 +19,7 @@ export function LLMNode(props: NodeProps) {
         <div className="space-y-1.5">
           <div className="text-xs font-medium text-slate-600 mb-1.5">模型</div>
           <div className="bg-slate-50/50 rounded px-2 py-1.5">
-            <div className="text-xs text-slate-700">DeepSeek-V3</div>
+            <div className="text-xs text-slate-700">DeepSeek-V4.1-Flash</div>
           </div>
         </div>
 

@@ -33,7 +33,7 @@ function finishRun(state: SkillEvaluationState, runId: string): SkillEvaluationS
 
 /** 刷新时还没跑完的，直接给出结果。 */
 const store = createBrowserStore<SkillEvaluationState>(
-  "agentos.skill-evaluation.v1",
+  "agentos.skill-evaluation.v2",
   { runs: INITIAL_SKILL_RUNS, pendingCases: {}, sequence: 0 },
   (stored) => stored.runs.filter((run) => run.status === "running").reduce((state, run) => finishRun(state, run.id), stored)
 );

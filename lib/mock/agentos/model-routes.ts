@@ -76,17 +76,17 @@ const INITIAL: ModelManagementState = {
       id: "route-general",
       name: "通用对话",
       description: "日常对话和文档处理，默认用它",
-      primary: "mc-qwen-chat/qwen-plus",
-      fallbacks: ["mc-deepseek/deepseek-chat", "mc-kimi/moonshot-v1-32k"],
-      rules: [{ condition: "long", tokens: 60000, model: "mc-kimi/moonshot-v1-128k" }],
+      primary: "mc-qwen-chat/qwen4-35b-a3b",
+      fallbacks: ["mc-deepseek/deepseek-flash", "mc-kimi/kimi-k3"],
+      rules: [{ condition: "long", tokens: 60000, model: "mc-kimi/kimi-k3.1-pro" }],
       timeoutSec: 30,
       failTimes: 3,
       recoverMinutes: 10,
       enabled: true,
       agentIds: ["claw-office-assist", "claw-ops-watch"],
       switches: [
-        { at: "2026-12-23 08:12", from: "mc-qwen-chat/qwen-plus", to: "mc-deepseek/deepseek-chat", reason: "连续 3 次超时", restoredAt: "2026-12-23 08:26" },
-        { at: "2026-12-21 15:40", from: "mc-qwen-chat/qwen-plus", to: "mc-deepseek/deepseek-chat", reason: "服务限流", restoredAt: "2026-12-21 15:51" },
+        { at: "2026-12-23 08:12", from: "mc-qwen-chat/qwen4-35b-a3b", to: "mc-deepseek/deepseek-flash", reason: "连续 3 次超时", restoredAt: "2026-12-23 08:26" },
+        { at: "2026-12-21 15:40", from: "mc-qwen-chat/qwen4-35b-a3b", to: "mc-deepseek/deepseek-flash", reason: "服务限流", restoredAt: "2026-12-21 15:51" },
       ],
       updatedAt: "2026-12-22 10:15",
     },
@@ -94,9 +94,9 @@ const INITIAL: ModelManagementState = {
       id: "route-review",
       name: "材料审核",
       description: "标书和合同审核，优先质量",
-      primary: "mc-qwen-chat/qwen-max",
-      fallbacks: ["mc-kimi/moonshot-v1-128k"],
-      rules: [{ condition: "image", model: "mc-minimax/abab6.5s-chat" }],
+      primary: "mc-qwen-chat/qwen4-max",
+      fallbacks: ["mc-kimi/kimi-k3.1-pro"],
+      rules: [{ condition: "image", model: "mc-minimax/MiniMax-M3.1-Flash" }],
       timeoutSec: 60,
       failTimes: 2,
       recoverMinutes: 15,
@@ -109,7 +109,7 @@ const INITIAL: ModelManagementState = {
       id: "route-code",
       name: "代码任务",
       description: "读代码、改代码、写测试",
-      primary: "mc-deepseek/deepseek-chat",
+      primary: "mc-deepseek/deepseek-flash",
       fallbacks: [],
       rules: [],
       timeoutSec: 90,
@@ -130,7 +130,7 @@ const INITIAL: ModelManagementState = {
 
 const DEFAULT_ACCESS: ModelAccess = { scope: "all", agentIds: [] };
 
-const store = createBrowserStore("agentos.model-management.v1", INITIAL);
+const store = createBrowserStore("agentos.model-management.v2", INITIAL);
 
 export const useModelRoutes = () => store.use().routes;
 

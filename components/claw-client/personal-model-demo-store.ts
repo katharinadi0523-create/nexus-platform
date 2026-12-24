@@ -35,7 +35,7 @@ const EXAMPLE_CONNECTIONS: PersonalModelConnection[] = [
     apiKey: "sk-demo-deepseek-5678",
     keyHint: "5678",
     checkedAt: "",
-    models: [{ id: "personal:example:deepseek-chat", modelId: "deepseek-chat", name: "deepseek-chat", enabled: true, type: "chat" }],
+    models: [{ id: "personal:example:deepseek-flash", modelId: "deepseek-flash", name: "deepseek-flash", enabled: true, type: "chat" }],
   },
   {
     id: "personal:example:qwen",
@@ -44,7 +44,7 @@ const EXAMPLE_CONNECTIONS: PersonalModelConnection[] = [
     apiKey: "sk-demo-bailian-9012",
     keyHint: "9012",
     checkedAt: "",
-    models: [{ id: "personal:example:qwen-plus", modelId: "qwen-plus", name: "qwen-plus", enabled: true, type: "chat" }],
+    models: [{ id: "personal:example:qwen4-35b-a3b", modelId: "qwen4-35b-a3b", name: "qwen4-35b-a3b", enabled: true, type: "chat" }],
   },
 ];
 

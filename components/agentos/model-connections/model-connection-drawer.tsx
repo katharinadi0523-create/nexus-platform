@@ -178,7 +178,7 @@ export function ModelConnectionDrawer({
                     rules={[{ required: true, message: "请输入模型 ID" }]}
                     className="mb-0 min-w-0 flex-1"
                   >
-                    <Input placeholder="例如：qwen-plus" />
+                    <Input placeholder="例如：qwen4-35b-a3b" />
                   </Form.Item>
                   <Form.Item field={`${item.field}.kind`} className="mb-0 w-[120px] shrink-0">
                     <Select>

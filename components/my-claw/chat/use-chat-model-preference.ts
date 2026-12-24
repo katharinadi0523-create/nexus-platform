@@ -3,15 +3,14 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { type ModelParams } from "@/components/agent-editor/ModelSelector";
 import {
+  DEFAULT_MODEL_ID,
   getDefaultModelParams,
   PRESET_MODEL_IDS,
 } from "@/lib/model-schemas";
 import { getPersonalModel } from "@/components/claw-client/personal-model-demo-store";
 
 const STORAGE_KEY = "claw-client.model-preferences.v1";
-const DEFAULT_MODEL = PRESET_MODEL_IDS.includes("Qwen3-32B")
-  ? "Qwen3-32B"
-  : PRESET_MODEL_IDS[0] ?? "Qwen3-32B";
+const DEFAULT_MODEL = DEFAULT_MODEL_ID;
 
 type SessionModelPreference = {
   model: string;

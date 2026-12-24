@@ -17,7 +17,7 @@ import { ToolConfigDialog, type ToolConfigSelection } from "@/components/claw-hu
 import { KnowledgeConfigDialog, type KnowledgeConfigSelection } from "@/components/claw-hub-next/knowledge-config-dialog";
 import { SingleAgentDebugDialog } from "@/components/claw-hub-next/single-agent-debug-dialog";
 import type { CapabilityAgentItem, CapabilityKnowledgeItem, CapabilitySkillItem, CapabilityToolItem, ClawDetailData } from "@/lib/mock/claw-hub-next";
-import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
+import { DEFAULT_MODEL_ID, DEFAULT_FALLBACK_MODEL_ID, PRESET_MODEL_IDS } from "@/lib/model-schemas";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "./section-card";
 import { useWorkbenchEntity } from "@/components/claw-hub-next/workbench-entity-context";
@@ -32,9 +32,9 @@ type Props = {
 const EMPTY_RESOURCES = { skills: [], tools: [], knowledge: [] };
 const MODEL_OPTIONS = PRESET_MODEL_IDS.map((id) => ({ value: id, label: id }));
 const REFERENCE_CANDIDATES: CapabilityAgentItem[] = [
-  { id: "ref-data-analysis", name: "数据分析智能体", description: "对结构化科研数据进行统计分析并解释结果。", enabled: true, target: "智能体广场", primaryModel: "Qwen3-32B", fallbackModel: "Qwen3-8B", prompt: "依据输入数据完成统计分析，明确方法、假设与结果边界。", sourceType: "referenced" },
-  { id: "ref-experiment-design", name: "实验设计智能体", description: "辅助设计实验变量、对照组与验证流程。", enabled: true, target: "智能体广场", primaryModel: "Qwen3-32B", fallbackModel: "Qwen3-8B", prompt: "根据研究目标设计可执行、可复现的实验方案。", sourceType: "referenced" },
-  { id: "ref-academic-translation", name: "学术翻译智能体", description: "完成中英文学术内容翻译与术语一致性检查。", enabled: true, target: "组织智能体库", primaryModel: "Qwen3-32B", fallbackModel: "Qwen3-8B", prompt: "保持原文事实、术语与论证关系，输出规范学术译文。", sourceType: "referenced" },
+  { id: "ref-data-analysis", name: "数据分析智能体", description: "对结构化科研数据进行统计分析并解释结果。", enabled: true, target: "智能体广场", primaryModel: DEFAULT_MODEL_ID, fallbackModel: DEFAULT_FALLBACK_MODEL_ID, prompt: "依据输入数据完成统计分析，明确方法、假设与结果边界。", sourceType: "referenced" },
+  { id: "ref-experiment-design", name: "实验设计智能体", description: "辅助设计实验变量、对照组与验证流程。", enabled: true, target: "智能体广场", primaryModel: DEFAULT_MODEL_ID, fallbackModel: DEFAULT_FALLBACK_MODEL_ID, prompt: "根据研究目标设计可执行、可复现的实验方案。", sourceType: "referenced" },
+  { id: "ref-academic-translation", name: "学术翻译智能体", description: "完成中英文学术内容翻译与术语一致性检查。", enabled: true, target: "组织智能体库", primaryModel: DEFAULT_MODEL_ID, fallbackModel: DEFAULT_FALLBACK_MODEL_ID, prompt: "保持原文事实、术语与论证关系，输出规范学术译文。", sourceType: "referenced" },
 ];
 
 export function ClawAgentResourceSection({ agents, clawDetail, compact = false, onChange }: Props) {

@@ -38,6 +38,7 @@ import { EnterpriseSessionPanel } from "./enterprise-session-panel";
 import { ExpenseChatPanel } from "./expense-chat-panel";
 import { ResearchWorkspace } from "./research-workspace";
 import { OntologyChatPanel } from "./ontology-chat-panel";
+import { DEFAULT_FALLBACK_MODEL_ID } from "@/lib/model-schemas";
 
 interface ChatWorkspaceProps {
   sessionId?: string | null;
@@ -58,7 +59,7 @@ const PERSONAL_HOME_SUGGESTIONS = [
   "给我一些可以着手开展的起始方向",
 ] as const;
 const MODEL_ERROR_DEMO_PROMPT = "请帮我整理这份项目复盘材料，提炼关键结论。";
-const MODEL_ERROR_DEMO_ORIGINAL_MODEL = "Qwen3-8B";
+const MODEL_ERROR_DEMO_ORIGINAL_MODEL = DEFAULT_FALLBACK_MODEL_ID;
 
 function BlankChatPanel({
   personalMode = false,

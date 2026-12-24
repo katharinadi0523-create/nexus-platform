@@ -50,12 +50,12 @@ interface OnlineService {
 const mockServices: OnlineService[] = [
   {
     id: "1",
-    name: "Qwen3-DPO服务",
-    serviceId: "ex-qwen3dpo001",
+    name: "Qwen4-DPO服务",
+    serviceId: "ex-qwen4dpo001",
     status: ServiceStatus.RUNNING,
-    modelSource: "模型广场>Qwen3-DPO",
+    modelSource: "模型广场>Qwen4-DPO",
     creator: "管理员1",
-    createdAt: "2026-01-14 15:33:56",
+    createdAt: "2026-12-16 15:33:56",
   },
   {
     id: "2",
@@ -64,7 +64,7 @@ const mockServices: OnlineService[] = [
     status: ServiceStatus.GOING_ONLINE,
     modelSource: "模型广场>DeepSeek-Distill",
     creator: "管理员1",
-    createdAt: "2026-01-13 14:34:24",
+    createdAt: "2026-12-15 14:34:24",
   },
   {
     id: "3",

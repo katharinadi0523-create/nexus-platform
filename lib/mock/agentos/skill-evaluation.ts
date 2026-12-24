@@ -18,7 +18,7 @@ export const SKILL_GRADERS: EvalGrader[] = [
     builtin: true,
     requiresTrace: true,
     description: "对照技能说明检查执行过程，看规定的步骤和顺序有没有做到。",
-    judgeModel: "DeepSeek-R1",
+    judgeModel: "DeepSeek-V4.1-Flash",
     rubric: "逐条对照技能说明里的必做步骤。全部做到判通过；跳过、替换或颠倒了有先后要求的步骤判不通过。",
     passExamples: ["先检查字段完整性，再计算汇总，和技能说明的顺序一致。"],
     failExamples: ["没有运行技能自带的校验脚本，直接给出了汇总结果。"],
@@ -30,7 +30,7 @@ export const SKILL_GRADERS: EvalGrader[] = [
     dimension: "outcome",
     builtin: true,
     description: "检查每条关键结论能不能在输入文件或工具返回里找到依据。",
-    judgeModel: "DeepSeek-R1",
+    judgeModel: "DeepSeek-V4.1-Flash",
     rubric: "抽取输出里的数字和判断，逐条回到原文核对。都能找到出处判通过；有一条编造或对不上判不通过。",
     passExamples: ["标出的异常金额注明了工作表和单元格位置，和原表一致。"],
     failExamples: ["写了同比增长 12%，但输入文件里没有去年的数据。"],
@@ -268,8 +268,8 @@ const preset = (input: Omit<SkillEvalRun, "dimensionKeys" | "status" | "runsPerC
 };
 
 export const INITIAL_SKILL_RUNS: SkillEvalRun[] = [
-  preset({ id: "skill-run-xlsx-2", name: "v1.1 和 v1.0 对照", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.1", compareVersion: "v1.0", datasetId: "ds-table-check", model: "qwen-max", creator: "王晓宁", completedAt: "2026-12-22 18:32" }),
-  preset({ id: "skill-run-xlsx-1", name: "v1.0 有没有用", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.0", compareVersion: NO_SKILL, datasetId: "ds-table-check", model: "qwen-max", creator: "王晓宁", completedAt: "2026-12-08 15:10" }),
-  preset({ id: "skill-run-writing-1", name: "v1.2 上线前评测", skillId: "ai-gov-writing", skillName: "AI产线公文写作", version: "v1.2", compareVersion: NO_SKILL, datasetId: "ds-official-writing", model: "qwen-plus", creator: "李晓晓", completedAt: "2026-12-21 17:02" }),
-  preset({ id: "skill-run-evidence-1", name: "v1.1 发布前回归", skillId: "research-evidence-extractor", skillName: "科研文献证据抽取", version: "v1.1", compareVersion: "v1.0", datasetId: "ds-evidence-extract", model: "deepseek-chat", creator: "李柯岩", completedAt: "2026-12-20 15:26" }),
+  preset({ id: "skill-run-xlsx-2", name: "v1.1 和 v1.0 对照", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.1", compareVersion: "v1.0", datasetId: "ds-table-check", model: "qwen4-max", creator: "王晓宁", completedAt: "2026-12-22 18:32" }),
+  preset({ id: "skill-run-xlsx-1", name: "v1.0 有没有用", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.0", compareVersion: NO_SKILL, datasetId: "ds-table-check", model: "qwen4-max", creator: "王晓宁", completedAt: "2026-12-08 15:10" }),
+  preset({ id: "skill-run-writing-1", name: "v1.2 上线前评测", skillId: "ai-gov-writing", skillName: "AI产线公文写作", version: "v1.2", compareVersion: NO_SKILL, datasetId: "ds-official-writing", model: "qwen4-35b-a3b", creator: "李晓晓", completedAt: "2026-12-21 17:02" }),
+  preset({ id: "skill-run-evidence-1", name: "v1.1 发布前回归", skillId: "research-evidence-extractor", skillName: "科研文献证据抽取", version: "v1.1", compareVersion: "v1.0", datasetId: "ds-evidence-extract", model: "deepseek-flash", creator: "李柯岩", completedAt: "2026-12-20 15:26" }),
 ];

@@ -62,278 +62,60 @@ export type ModelParamValues = Partial<
   Record<ModelParamKey, number | boolean>
 >;
 
+/** 各处默认选中的模型。 */
+export const DEFAULT_MODEL_ID = "Qwen4-35B-A3B";
+/** 默认的备用模型。 */
+export const DEFAULT_FALLBACK_MODEL_ID = "Qwen3.8-27B";
+
+const twoDecimals = (value: number) => value.toFixed(2);
+
+const temperature = (defaultValue: number): ModelParamSchema => ({
+  key: "temperature", type: "number", widget: "slider", label: "温度", defaultValue, min: 0, max: 1, step: 0.01, format: twoDecimals,
+});
+const topP = (defaultValue: number): ModelParamSchema => ({
+  key: "top_p", type: "number", widget: "slider", label: "Top P", defaultValue, min: 0, max: 1, step: 0.01, format: twoDecimals,
+});
+const maxTokens = (max: number): ModelParamSchema => ({
+  key: "max_tokens", type: "number", widget: "stepper", label: "最大输出 Token 数", defaultValue: 8192, min: 1, max, step: 1,
+});
+const topK: ModelParamSchema = {
+  key: "top_k", type: "number", widget: "stepper", label: "Top K", defaultValue: 20, min: 0, max: 100, step: 1,
+};
+const frequencyPenalty: ModelParamSchema = {
+  key: "frequency_penalty", type: "number", widget: "stepper", label: "重复语句惩罚", defaultValue: 0, min: -2, max: 2, step: 0.1,
+};
+const deepThinking = (defaultValue: boolean): ModelParamSchema => ({
+  key: "deep_thinking", type: "boolean", widget: "toggle", label: "深度思考开关", defaultValue,
+});
+const contextTurns: ModelParamSchema = {
+  key: "context_turns", type: "number", widget: "stepper", label: "携带上下文轮数", defaultValue: 2, min: 0, max: 20, step: 1,
+};
+
+const FULL_CAPABILITIES: ModelCapabilitiesSchema = {
+  knowledge_base: 2, ontology: 2, terminology: 2, workflow: 2, plugins: 2, mcp: 2, memory: 2,
+};
+
+function presetModel(id: string, supportedParams: ModelParamSchema[]): ModelSchema {
+  return { id, displayName: id, category: "preset", supportedParams, capabilities: FULL_CAPABILITIES };
+}
+
+/** 默认值按不开深度思考时的推荐设置，开关联动见 ModelSelector。 */
+const QWEN_PARAMS: ModelParamSchema[] = [
+  temperature(0.7), topP(0.8), maxTokens(131072), topK, frequencyPenalty, deepThinking(false), contextTurns,
+];
+
 export const MODEL_SCHEMAS: Record<string, ModelSchema> = {
-  "Qwen3-32B": {
-    id: "Qwen3-32B",
-    displayName: "Qwen3-32B",
-    category: "preset",
-    supportedParams: [
-      {
-        key: "temperature",
-        type: "number",
-        widget: "slider",
-        label: "温度",
-        // Default is driven by deep_thinking linkage (see ModelSelector behavior).
-        // Use non-thinking recommendation as base default.
-        defaultValue: 0.7,
-        min: 0,
-        max: 1,
-        step: 0.01,
-        format: (v) => v.toFixed(2),
-      },
-      {
-        key: "top_p",
-        type: "number",
-        widget: "slider",
-        label: "Top P",
-        // Authority: top_p default = 1 (will be overridden by deep_thinking linkage).
-        defaultValue: 0.8,
-        min: 0,
-        max: 1,
-        step: 0.01,
-        format: (v) => v.toFixed(2),
-      },
-      {
-        key: "max_tokens",
-        type: "number",
-        widget: "stepper",
-        label: "最大输出 Token 数",
-        // Authority: max 32768, default 8192
-        defaultValue: 8192,
-        min: 1,
-        max: 32768,
-        step: 1,
-      },
-      {
-        key: "top_k",
-        type: "number",
-        widget: "stepper",
-        label: "Top K",
-        defaultValue: 20,
-        min: 0,
-        max: 100,
-        step: 1,
-      },
-      {
-        key: "frequency_penalty",
-        type: "number",
-        widget: "stepper",
-        label: "重复语句惩罚",
-        defaultValue: 0,
-        min: -2,
-        max: 2,
-        step: 0.1,
-      },
-      {
-        key: "deep_thinking",
-        type: "boolean",
-        widget: "toggle",
-        label: "深度思考开关",
-        defaultValue: false,
-      },
-      {
-        key: "context_turns",
-        type: "number",
-        widget: "stepper",
-        label: "携带上下文轮数",
-        defaultValue: 2,
-        min: 0,
-        max: 20,
-        step: 1,
-      },
-    ],
-    capabilities: {
-      knowledge_base: 2,
-      ontology: 2,
-      terminology: 2,
-      workflow: 2,
-      plugins: 2,
-      mcp: 2,
-      memory: 2,
-    },
-  },
-  "Qwen3-8B": {
-    id: "Qwen3-8B",
-    displayName: "Qwen3-8B",
-    category: "preset",
-    supportedParams: [
-      {
-        key: "temperature",
-        type: "number",
-        widget: "slider",
-        label: "温度",
-        defaultValue: 0.7,
-        min: 0,
-        max: 1,
-        step: 0.01,
-        format: (v) => v.toFixed(2),
-      },
-      {
-        key: "top_p",
-        type: "number",
-        widget: "slider",
-        label: "Top P",
-        defaultValue: 0.8,
-        min: 0,
-        max: 1,
-        step: 0.01,
-        format: (v) => v.toFixed(2),
-      },
-      {
-        key: "max_tokens",
-        type: "number",
-        widget: "stepper",
-        label: "最大输出 Token 数",
-        defaultValue: 8192,
-        min: 1,
-        max: 32768,
-        step: 1,
-      },
-      {
-        key: "top_k",
-        type: "number",
-        widget: "stepper",
-        label: "Top K",
-        defaultValue: 20,
-        min: 0,
-        max: 100,
-        step: 1,
-      },
-      {
-        key: "frequency_penalty",
-        type: "number",
-        widget: "stepper",
-        label: "重复语句惩罚",
-        defaultValue: 0,
-        min: -2,
-        max: 2,
-        step: 0.1,
-      },
-      {
-        key: "deep_thinking",
-        type: "boolean",
-        widget: "toggle",
-        label: "深度思考开关",
-        defaultValue: false,
-      },
-      {
-        key: "context_turns",
-        type: "number",
-        widget: "stepper",
-        label: "携带上下文轮数",
-        defaultValue: 2,
-        min: 0,
-        max: 20,
-        step: 1,
-      },
-    ],
-    capabilities: {
-      knowledge_base: 2,
-      ontology: 2,
-      terminology: 2,
-      workflow: 2,
-      plugins: 2,
-      mcp: 2,
-      memory: 2,
-    },
-  },
-  "DeepSeek V3": {
-    id: "DeepSeek V3",
-    displayName: "DeepSeek V3",
-    category: "preset",
-    supportedParams: [
-      {
-        key: "temperature",
-        type: "number",
-        widget: "slider",
-        label: "温度",
-        defaultValue: 0.99,
-        min: 0,
-        max: 1,
-        step: 0.01,
-        format: (v) => v.toFixed(2),
-      },
-      {
-        key: "max_tokens",
-        type: "number",
-        widget: "stepper",
-        label: "最大输出 Token 数",
-        defaultValue: 4096,
-        min: 1,
-        max: 8192,
-        step: 1,
-      },
-      {
-        key: "context_turns",
-        type: "number",
-        widget: "stepper",
-        label: "携带上下文轮数",
-        defaultValue: 2,
-        min: 0,
-        max: 20,
-        step: 1,
-      },
-    ],
-    capabilities: {
-      knowledge_base: 2,
-      ontology: 2,
-      terminology: 2,
-      workflow: 2,
-      plugins: 2,
-      mcp: 2,
-      memory: 2,
-    },
-  },
-  "DeepSeek-R1": {
-    id: "DeepSeek-R1",
-    displayName: "DeepSeek-R1",
-    category: "preset",
-    supportedParams: [
-      {
-        key: "temperature",
-        type: "number",
-        widget: "slider",
-        label: "温度",
-        defaultValue: 1,
-        min: 0,
-        max: 1,
-        step: 0.01,
-        format: (v) => v.toFixed(2),
-      },
-      {
-        key: "max_tokens",
-        type: "number",
-        widget: "stepper",
-        label: "最大输出 Token 数",
-        defaultValue: 32768,
-        min: 1,
-        max: 65536,
-        step: 1,
-      },
-      {
-        key: "context_turns",
-        type: "number",
-        widget: "stepper",
-        label: "携带上下文轮数",
-        defaultValue: 2,
-        min: 0,
-        max: 20,
-        step: 1,
-      },
-    ],
-    capabilities: {
-      knowledge_base: 2,
-      ontology: 2,
-      terminology: 2,
-      workflow: 2,
-      plugins: 2,
-      mcp: 2,
-      memory: 2,
-    },
-  },
-  "Qwen3-DPO": {
-    id: "Qwen3-DPO",
-    displayName: "Qwen3-DPO",
+  "Qwen4-35B-A3B": presetModel("Qwen4-35B-A3B", QWEN_PARAMS),
+  "Qwen3.8-27B": presetModel("Qwen3.8-27B", QWEN_PARAMS),
+  "DeepSeek-V4.1-Flash": presetModel("DeepSeek-V4.1-Flash", [temperature(1), maxTokens(393216), deepThinking(true), contextTurns]),
+  "GLM-5.4": presetModel("GLM-5.4", [temperature(1), maxTokens(131072), contextTurns]),
+  // Kimi 的温度和 Top P 是固定值，不开放调整
+  "Kimi-K3.1-Pro": presetModel("Kimi-K3.1-Pro", [maxTokens(131072), contextTurns]),
+  "MiniMax-M3.1-Flash": presetModel("MiniMax-M3.1-Flash", [temperature(1), maxTokens(131072), contextTurns]),
+  "Qwen4-Max": presetModel("Qwen4-Max", QWEN_PARAMS),
+  "Qwen4-DPO": {
+    id: "Qwen4-DPO",
+    displayName: "Qwen4-DPO",
     category: "exclusive",
     supportedParams: [
       {
@@ -427,9 +209,9 @@ export const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       memory: 1, // follows tool domain (min of workflow/plugins/mcp)
     },
   },
-  "DeepSeek-R2": {
-    id: "DeepSeek-R2",
-    displayName: "DeepSeek-R2",
+  "DeepSeek-Distill": {
+    id: "DeepSeek-Distill",
+    displayName: "DeepSeek-Distill",
     category: "exclusive",
     supportedParams: [
       {
@@ -523,18 +305,6 @@ export const MODEL_SCHEMAS: Record<string, ModelSchema> = {
   },
 };
 
-const qwen38MaxBaseSchema = MODEL_SCHEMAS["Qwen3-32B"];
-MODEL_SCHEMAS["qwen3.8-max"] = {
-  ...qwen38MaxBaseSchema,
-  id: "qwen3.8-max",
-  displayName: "Qwen3.8-Max",
-  supportedParams: qwen38MaxBaseSchema.supportedParams.map((param) =>
-    param.key === "max_tokens" && param.type === "number"
-      ? { ...param, defaultValue: 8192, max: 131072 }
-      : { ...param },
-  ),
-};
-
 export function getModelSchema(modelId: string): ModelSchema {
   if (IMAGE_GENERATION_MODEL_IDS.includes(modelId as (typeof IMAGE_GENERATION_MODEL_IDS)[number])) {
     return {
@@ -545,7 +315,8 @@ export function getModelSchema(modelId: string): ModelSchema {
       capabilities: { knowledge_base: 0, ontology: 0, terminology: 0, workflow: 0, plugins: 0, mcp: 0, memory: 0 },
     };
   }
-  const base = MODEL_SCHEMAS[modelId] || MODEL_SCHEMAS["Qwen3-32B"];
+  // 目录里没有的模型（已下架、自定义）沿用默认模型的参数，但保留自己的名称
+  const base = MODEL_SCHEMAS[modelId] ?? { ...MODEL_SCHEMAS[DEFAULT_MODEL_ID], id: modelId, displayName: modelId };
 
   const normalizeToolDomain = (schema: ModelSchema): ModelSchema => {
     const { workflow, plugins, mcp } = schema.capabilities;
@@ -569,7 +340,7 @@ export function getModelSchema(modelId: string): ModelSchema {
 
   // For "我的模型服务" group: capabilities can be random (but must be stable/deterministic).
   if (base.category === "exclusive") {
-    const unstableIds = new Set(["Qwen3-DPO", "微调多模态感知大模型", "DeepSeek-R2"]);
+    const unstableIds = new Set(["Qwen4-DPO", "微调多模态感知大模型", "DeepSeek-Distill"]);
     if (unstableIds.has(base.id)) {
       const seed = hashStringToInt(base.id);
       const pick = (offset: number): ModelCapabilityScore => {

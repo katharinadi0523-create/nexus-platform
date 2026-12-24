@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/popover";
 import { MultiSelect } from "@/components/knowledge-base/MultiSelect";
 import { cn } from "@/lib/utils";
+import { DEFAULT_MODEL_ID } from "@/lib/model-schemas";
 
 export type BusinessNodeKind = "filter" | "retriever" | "merger" | "ranker";
 
@@ -280,7 +281,7 @@ function createBusinessNode(
     base.config = {
       rankMode: "reranker",
       rankModel: "bge-reranker-v2",
-      rankReasoningModel: "Qwen3-32B",
+      rankReasoningModel: DEFAULT_MODEL_ID,
       rankUserPrompt: "",
       rankTopK: 5,
     };
@@ -1629,7 +1630,7 @@ function StrategyPipelineCanvas({
                       <Label className="text-sm text-slate-700">模型</Label>
                       <ModelSelector
                         key={`${selected.node.id}-reasoning`}
-                        selectedModel={selected.node.config.rankReasoningModel ?? "Qwen3-32B"}
+                        selectedModel={selected.node.config.rankReasoningModel ?? DEFAULT_MODEL_ID}
                         onModelChange={(rankReasoningModel) => updateSelectedConfig({ rankReasoningModel })}
                         showParams={false}
                         triggerClassName="w-full justify-between border border-slate-200 bg-white"

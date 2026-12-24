@@ -33,7 +33,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { getDefaultModelParams } from "@/lib/model-schemas";
+import { DEFAULT_MODEL_ID, getDefaultModelParams } from "@/lib/model-schemas";
 import { cn } from "@/lib/utils";
 
 export type RetrievalEngineId =
@@ -144,7 +144,7 @@ export interface RetrievalConfigState {
   graph: GraphRetrievalConfig;
 }
 
-const DEFAULT_GRAPH_MODEL = "Qwen3-32B";
+const DEFAULT_GRAPH_MODEL = DEFAULT_MODEL_ID;
 
 /** 与语义检索 Embedding / 混合检索 Reranker 模型规范一致 */
 const SIMILARITY_MODEL_OPTIONS = [

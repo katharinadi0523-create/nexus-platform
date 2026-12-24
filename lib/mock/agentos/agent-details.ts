@@ -90,7 +90,7 @@ export const agentDetails: Record<string, AgentDetail> = {
   },
   "hosted-test": {
     description: "根据改动范围挑选用例，跑回归测试并整理失败原因。",
-    model: "DeepSeek V3",
+    model: "DeepSeek-V4.1-Flash",
     prompt: "你负责回归测试。先看代码改动范围，再挑选相关用例执行，最后汇总失败用例和可能原因。",
     skills: ["测试用例生成", "代码仓库检索"],
     connectors: [],

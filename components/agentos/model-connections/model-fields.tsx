@@ -17,7 +17,7 @@ export function ServiceHealthDot({ health }: { health: ServiceHealth }) {
   return <ListTableStatusDot color={HEALTH_COLOR[health]} label={SERVICE_HEALTH_LABEL[health]} />;
 }
 
-/** “qwen-plus（通义对话服务）” */
+/** “qwen4-35b-a3b（通义对话服务）” */
 export function modelRefLabel(connections: ModelConnection[], ref: ModelRef) {
   const { connectionId, modelId } = parseModelRef(ref);
   const connection = connections.find((item) => item.id === connectionId);
