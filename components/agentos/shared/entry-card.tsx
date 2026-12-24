@@ -9,18 +9,18 @@ export type EntryCardTone = "solid" | "soft" | "plain";
 
 const TONE: Record<EntryCardTone, { card: string; icon: string; title: string; description: string; arrow?: string }> = {
   solid: {
-    card: "border-transparent bg-[linear-gradient(100deg,#184ff2_0%,#3f5bf6_52%,#7759f7_100%)] shadow-[0_6px_16px_0_rgba(24,79,242,0.22)] hover:shadow-[0_10px_24px_0_rgba(24,79,242,0.32)]",
-    icon: "bg-white/20 text-white",
-    title: "text-white",
-    description: "text-white/85",
-    arrow: "text-white",
-  },
-  soft: {
-    card: "border-[#b8c9ff] bg-[linear-gradient(100deg,#e6eeff_0%,#eeebff_100%)] hover:border-[rgb(var(--primary-6))] hover:shadow-[0_10px_24px_0_rgba(24,79,242,0.14)]",
+    card: "border-[#cfdcf8] bg-[#edf3fe] hover:border-[rgb(var(--primary-6))] hover:shadow-[0_4px_12px_0_#00000014]",
     icon: "bg-[rgb(var(--primary-6))] text-white",
-    title: "text-[rgb(var(--primary-6))]",
+    title: "text-[color:var(--color-text-1)]",
     description: "text-[color:var(--color-text-2)]",
     arrow: "text-[rgb(var(--primary-6))]",
+  },
+  soft: {
+    card: "border-[color:var(--yb-border-2)] bg-white hover:border-[rgb(var(--primary-6))] hover:shadow-[0_4px_12px_0_#00000014]",
+    icon: "bg-[rgb(var(--primary-1))] text-[rgb(var(--primary-6))]",
+    title: "text-[color:var(--color-text-1)]",
+    description: "text-[color:var(--color-text-2)]",
+    arrow: "text-[color:var(--color-text-3)] group-hover:text-[rgb(var(--primary-6))]",
   },
   plain: {
     card: "border-[color:var(--yb-border-2)] bg-white hover:border-[rgb(var(--primary-6))] hover:shadow-[0_4px_12px_0_#00000014]",
