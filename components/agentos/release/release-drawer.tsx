@@ -8,14 +8,14 @@ import { FormDrawer } from "@/components/agentos/shared/form-drawer";
 import { FORM_FIELD_EXTRA_CLASS } from "@/components/aiux/patterns/formPageLayout";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { DEFAULT_TARGET, submitRelease, useReleaseState, type AgentRelease } from "@/lib/agentos/release-store";
-import { VERSION_STATUS_LABEL } from "@/lib/mock/agentos/releases";
-import { formToTarget, TargetFields, targetToForm, type TargetFormValues } from "./target-fields";
+import { VERSION_STATUS_LABEL, type ReleaseTarget } from "@/lib/mock/agentos/releases";
+import { TargetFields } from "./target-fields";
 import { publishableVersions } from "./release-status";
 import { findEvaluation } from "./version-evaluation";
 
 export const CANARY_PERCENTS = [5, 10, 20, 50];
 
-interface ReleaseFormValues extends TargetFormValues {
+interface ReleaseFormValues extends ReleaseTarget {
   version: string;
   mode: "full" | "canary";
   canaryPercent: number;
@@ -43,7 +43,7 @@ export function ReleaseDrawer({
   const candidates = useMemo(() => publishableVersions(release), [release]);
   const initialValues: ReleaseFormValues = {
     version: version ?? candidates[0]?.version,
-    ...targetToForm(target ?? DEFAULT_TARGET),
+    ...(target ?? DEFAULT_TARGET),
     mode: online ? "canary" : "full",
     canaryPercent: 10,
     reason: "",
@@ -65,7 +65,7 @@ export function ReleaseDrawer({
       onSubmit={(values) => {
         submitRelease(release, {
           version: values.version,
-          target: formToTarget(values),
+          target: { channels: values.channels, scope: values.scope },
           canaryPercent: values.mode === "canary" ? values.canaryPercent : undefined,
           reason: values.reason.trim(),
           evaluation: findEvaluation(evaluations, agent.id, values.version).label,

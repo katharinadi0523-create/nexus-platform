@@ -1,3 +1,7 @@
+import { PUBLIC_SCOPE, type PublishScope } from "@/lib/agentos/publish-scope";
+
+const DEFAULT_ORG_SCOPE: PublishScope = { type: "org", orgIds: ["rd"], includeChildren: true };
+
 export type OpenApiPluginStatus = "未上架" | "审核中" | "已上架" | "审核不通过";
 export type OpenApiToolDebugStatus = "调试成功" | "未调试成功";
 export type OpenApiToolParamType = "String" | "Integer" | "Array / Integer";
@@ -69,10 +73,8 @@ const ATTRIBUTE_MAINTENANCE_INPUT_PARAMS: OpenApiToolInputParam[] = [
   createInputParam("am-name", "name", "属性名称", "String", false),
   createInputParam("am-data-type", "dataType", "属性数据类型", "String", false),
 ];
-export type OpenApiPluginPublishScope = "组织发布" | "公开发布";
 export type OpenApiPluginType = "本体工具" | "数据查询" | "业务操作" | "系统集成" | "内容生成";
 
-export const OPEN_API_PLUGIN_PUBLISH_SCOPE_OPTIONS: OpenApiPluginPublishScope[] = ["组织发布", "公开发布"];
 
 export const OPEN_API_PLUGIN_TYPE_OPTIONS: { value: OpenApiPluginType; label: string }[] = [
   { value: "本体工具", label: "本体工具" },
@@ -102,7 +104,7 @@ export interface OpenApiPluginItem {
   creator: string;
   publisher: string;
   pluginType: OpenApiPluginType;
-  publishScope: OpenApiPluginPublishScope;
+  publishScope: PublishScope;
   updatedAt: string;
   createdAt: string;
   tools: OpenApiToolItem[];
@@ -117,7 +119,7 @@ export const openApiPlugins: OpenApiPluginItem[] = [
     creator: "管理员d",
     publisher: "个人",
     pluginType: "本体工具",
-    publishScope: "组织发布",
+    publishScope: DEFAULT_ORG_SCOPE,
     updatedAt: "2026-06-01 09:21:15",
     createdAt: "2026-06-01 09:21:15",
     tools: [
@@ -156,7 +158,7 @@ export const openApiPlugins: OpenApiPluginItem[] = [
     creator: "管理员d",
     publisher: "个人",
     pluginType: "本体工具",
-    publishScope: "公开发布",
+    publishScope: PUBLIC_SCOPE,
     updatedAt: "2026-05-28 20:39:37",
     createdAt: "2026-05-28 20:39:37",
     tools: [
@@ -383,7 +385,7 @@ export const openApiPlugins: OpenApiPluginItem[] = [
     creator: "管理员d",
     publisher: "个人",
     pluginType: "本体工具",
-    publishScope: "公开发布",
+    publishScope: PUBLIC_SCOPE,
     updatedAt: "2026-05-28 20:39:23",
     createdAt: "2026-05-28 20:39:23",
     tools: [],
@@ -396,7 +398,7 @@ export const openApiPlugins: OpenApiPluginItem[] = [
     creator: "管理员d",
     publisher: "个人",
     pluginType: "业务操作",
-    publishScope: "组织发布",
+    publishScope: DEFAULT_ORG_SCOPE,
     updatedAt: "2026-05-28 20:37:36",
     createdAt: "2026-05-28 20:37:36",
     tools: [],
@@ -409,7 +411,7 @@ export const openApiPlugins: OpenApiPluginItem[] = [
     creator: "管理员d",
     publisher: "个人",
     pluginType: "业务操作",
-    publishScope: "组织发布",
+    publishScope: DEFAULT_ORG_SCOPE,
     updatedAt: "2026-05-28 20:36:32",
     createdAt: "2026-05-28 20:36:32",
     tools: [],
@@ -422,7 +424,7 @@ export const openApiPlugins: OpenApiPluginItem[] = [
     creator: "管理员d",
     publisher: "个人",
     pluginType: "数据查询",
-    publishScope: "组织发布",
+    publishScope: DEFAULT_ORG_SCOPE,
     updatedAt: "2026-05-28 20:35:14",
     createdAt: "2026-05-28 20:35:14",
     tools: [],
@@ -435,7 +437,7 @@ export const openApiPlugins: OpenApiPluginItem[] = [
     creator: "管理员d",
     publisher: "个人",
     pluginType: "系统集成",
-    publishScope: "公开发布",
+    publishScope: PUBLIC_SCOPE,
     updatedAt: "2026-05-26 19:39:31",
     createdAt: "2026-05-26 19:39:31",
     tools: [],
