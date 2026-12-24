@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Input } from "@arco-design/web-react";
 import { Clock } from "lucide-react";
 import type { SidebarFileRequest } from "@/components/claw-client/personal-chat-context";
-import { AgentMark } from "@/components/claw-client/work/agent-mark";
+import { AgentMark, AgentMeta } from "@/components/claw-client/work/agent-mark";
 import { findWorkAgent, nameWithDevice } from "@/components/claw-client/work/work-agents";
 import { formatWorkTime } from "@/components/claw-client/work/work-format";
 import { runToItems } from "@/components/claw-client/work/work-types";
@@ -58,9 +58,9 @@ export function TasksTab({ project, onOpen, onOpenFile }: { project: Project; on
                           <span className="truncate text-[14px] leading-[22px] text-[#292f42]">{task.title}</span>
                           {task.origin === "schedule" ? <Clock className="h-3.5 w-3.5 shrink-0 text-[#646c85]" aria-label="定时任务" /> : null}
                         </span>
-                        <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">
+                        <AgentMeta agent={agent}>
                           {nameWithDevice(agent)} · {progressOf(task)}
-                        </span>
+                        </AgentMeta>
                       </span>
                       <StatusLabel label={taskLabel(task)} />
                     </button>

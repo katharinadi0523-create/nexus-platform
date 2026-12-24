@@ -23,16 +23,17 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AgentSourceBadge } from "@/components/agentos/shared/agent-source-badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { AgentSource } from "@/lib/agentos/agent-kinds";
 import { cn } from "@/lib/utils";
 import { pendingGroupApprovals } from "./group-approval";
 import { GroupApprovalCard } from "./group-approval-card";
-import { CURRENT_USER_ID, GROUP_AVATAR_COLORS, GROUP_NAME_MAX, getPublishedAgent, getUser } from "./group-chat-data";
+import { CURRENT_USER_ID, GROUP_AVATAR_COLORS, GROUP_NAME_MAX, getUser, isConnectedAgent, publishedAgentKind } from "./group-chat-data";
 import {
-  agentKindLabel,
   agentName,
   personalClawName,
   useGroupChats,
@@ -43,12 +44,12 @@ import {
   type MentionTarget,
 } from "./group-chat-store";
 import {
-  AgentKindTag,
   GroupAvatar,
   PeoplePicker,
   PersonAvatar,
   PersonalClawAvatar,
   PublishedAgentAvatar,
+  PublishedAgentBadges,
   PublishedAgentPicker,
   Tag,
   type DutyMap,
@@ -156,8 +157,13 @@ function MessageItem({ message, group }: { message: GroupMessage; group: ChatGro
         {avatar}
         <span className="text-[#292f42]">{name}</span>
         {isAgent ? <Bot className="h-4 w-4 text-[#292f42]" strokeWidth={1.75} aria-label="智能体" /> : null}
-        {isAgent && message.agentType === "published" ? <AgentKindTag agentId={message.authorId} /> : null}
-        {isAgent && message.agentType === "personal" ? <Tag>个人 Claw</Tag> : null}
+        {isAgent && message.agentType === "published" ? <PublishedAgentBadges agentId={message.authorId} /> : null}
+        {isAgent && message.agentType === "personal" ? (
+          <span className="inline-flex shrink-0 items-center gap-1.5">
+            <AgentSourceBadge source="platform" />
+            <Tag>个人 Claw</Tag>
+          </span>
+        ) : null}
         <span className="text-[#9ca3b8]">{formatTime(message.at)}</span>
       </div>
       <div className="ml-9 max-w-[80%] whitespace-pre-wrap rounded-[8px] border border-[#dfe2eb] bg-white px-4 py-2 text-[14px] leading-[22px] text-[#292f42]">
@@ -191,12 +197,12 @@ function agentLabel(message: GroupMessage) {
 
 /* ---------- 输入框与 @ 选择器 ---------- */
 
-type MentionOption = { key: string; target: MentionTarget; label: string; section: string; avatar: React.ReactNode; hint?: string };
+type MentionOption = { key: string; target: MentionTarget; label: string; section: string; avatar: React.ReactNode; hint?: string; source?: AgentSource };
 
 function buildMentionOptions(group: ChatGroup): MentionOption[] {
   const options: MentionOption[] = [];
   if (getUser(CURRENT_USER_ID)?.hasClaw && group.people.some((item) => item.userId === CURRENT_USER_ID)) {
-    options.push({ key: `pc-${CURRENT_USER_ID}`, target: { type: "personal-claw", userId: CURRENT_USER_ID }, label: personalClawName(CURRENT_USER_ID), section: "我的 Claw", avatar: <PersonalClawAvatar size={24} /> });
+    options.push({ key: `pc-${CURRENT_USER_ID}`, target: { type: "personal-claw", userId: CURRENT_USER_ID }, label: personalClawName(CURRENT_USER_ID), section: "我的 Claw", source: "platform", avatar: <PersonalClawAvatar size={24} /> });
   }
   group.people
     .filter((item) => item.userId !== CURRENT_USER_ID)
@@ -204,8 +210,8 @@ function buildMentionOptions(group: ChatGroup): MentionOption[] {
       options.push({ key: `p-${item.userId}`, target: { type: "person", userId: item.userId }, label: userName(item.userId), section: "成员", avatar: <PersonAvatar userId={item.userId} size={24} />, hint: getUser(item.userId)?.hasClaw ? item.userId : undefined });
     });
   group.claws.forEach((item) => {
-    const multi = getPublishedAgent(item.clawId)?.kind === "multi";
-    options.push({ key: `c-${item.clawId}`, target: { type: "published-agent", agentId: item.clawId }, label: agentName(item.clawId), section: multi ? "已发布多智能体" : "已发布 Claw", avatar: <PublishedAgentAvatar agentId={item.clawId} size={24} /> });
+    const section = isConnectedAgent(item.clawId) ? "纳管智能体" : publishedAgentKind(item.clawId) === "multi" ? "已发布多智能体" : "已发布 Claw";
+    options.push({ key: `c-${item.clawId}`, target: { type: "published-agent", agentId: item.clawId }, label: agentName(item.clawId), section, source: isConnectedAgent(item.clawId) ? "connected" : "platform", avatar: <PublishedAgentAvatar agentId={item.clawId} size={24} /> });
   });
   return options;
 }
@@ -238,7 +244,8 @@ function MentionMenu({
               <div key={item.key} className="group flex h-[42px] items-center gap-2 rounded-[8px] px-3 hover:bg-[#f5f7fc]">
                 <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(item.target)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-[14px] text-[#292f42]">
                   {item.avatar}
-                  <span className="truncate">{item.label}</span>
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.source ? <AgentSourceBadge source={item.source} /> : null}
                 </button>
                 {item.hint ? (
                   <button
@@ -348,7 +355,7 @@ function GroupComposer({ group }: { group: ChatGroup }) {
           }
         }}
         onBlur={() => window.setTimeout(() => setMenu(null), 120)}
-        placeholder="输入消息，@ 成员、Claw 或多智能体让它干活"
+        placeholder="输入消息，@ 成员、Claw 或其他智能体让它干活"
         className="block w-full resize-none bg-transparent px-4 pt-3 text-[14px] leading-[22px] text-[#292f42] outline-none placeholder:text-[#9ca3b8]"
       />
       <div className="flex items-center gap-2 px-3 pb-3 pt-1">
@@ -627,12 +634,11 @@ function GroupDetailPanel({ group, onClose }: { group: ChatGroup; onClose: () =>
           <div key={item.clawId} className="group flex min-h-[64px] items-center gap-3 border-b border-[#ebeef5] py-3">
             <PublishedAgentAvatar agentId={item.clawId} size={32} />
             <div className="min-w-0 w-[150px] shrink-0">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-[14px] text-[#292f42]">{agentName(item.clawId)}</span>
-                <AgentKindTag agentId={item.clawId} />
+              <div className="truncate text-[14px] text-[#292f42]" title={agentName(item.clawId)}>{agentName(item.clawId)}</div>
+              <div className="mt-1">
+                <PublishedAgentBadges agentId={item.clawId} />
               </div>
-              <div className="mt-0.5 truncate text-[12px] text-[#9ca3b8]">已发布{agentKindLabel(item.clawId)}</div>
-              <div className="mt-0.5 text-[11px] leading-4 text-[#646c85]">只使用群资料库</div>
+              <div className="mt-1 text-[11px] leading-4 text-[#646c85]">只使用群资料库</div>
             </div>
             {editingDuty === item.clawId ? (
               <InlineEdit

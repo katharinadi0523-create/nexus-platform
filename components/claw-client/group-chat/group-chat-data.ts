@@ -1,3 +1,6 @@
+import { AGENT_KINDS, agentSource, type AgentKind } from "@/lib/agentos/agent-kinds";
+import { agentDetails } from "@/lib/mock/agentos/agent-details";
+import { agentRecords } from "@/lib/mock/agentos/agents";
 import { ENTERPRISE_AGENT_CATALOG } from "@/lib/mock/my-claw/agents";
 import { SEED_PUBLISHED_MULTI_AGENTS } from "@/lib/published-multi-agents";
 import { MY_CLAW_USER_DISPLAY_NAME } from "@/lib/mock/my-claw/branding";
@@ -15,10 +18,10 @@ export type TenantUser = {
   visible: boolean;
 };
 
-/** 已发布智能体的两类：已发布 Claw、已发布多智能体。 */
-export type PublishedAgentKind = "claw" | "multi";
+/** 能拉进群的已发布智能体：平台的 Claw 和多智能体，以及纳管进来的。 */
+export type PublishedAgentKind = Extract<AgentKind, "claw" | "multi" | "local-cli" | "a2a" | "api">;
 
-/** 平台侧已发布的智能体。在群里不带自己的存储卷，只使用群资料库。 */
+/** 已发布的智能体。在群里不带自己的存储卷，只使用群资料库。 */
 export type PublishedAgent = {
   id: string;
   name: string;
@@ -33,10 +36,7 @@ export type PublishedAgent = {
   updatedAt?: string;
 };
 
-export const PUBLISHED_AGENT_KIND_LABEL: Record<PublishedAgentKind, string> = {
-  claw: "Claw",
-  multi: "多智能体",
-};
+const isConnectedKind = (kind: AgentKind): kind is Exclude<PublishedAgentKind, "claw" | "multi"> => AGENT_KINDS[kind].entry === "connect";
 
 export const CURRENT_USER_ID = "u-me";
 
@@ -64,7 +64,7 @@ export const VISIBLE_SCOPES: VisibleOrg[] = [
 
 /**
  * 可拉进群的已发布智能体 = 当前用户在智能体广场能看到的已发布智能体。
- * Claw 取智能体广场目录；多智能体取内置的已发布多智能体（未发布的不进）。
+ * Claw 取智能体广场目录；多智能体取内置的已发布多智能体（未发布的不进）；纳管的取智能体列表里已发布的。
  * 只读内置数据，保证服务端和客户端首屏一致；不改 lib 里共用的数据。
  */
 export const PUBLISHED_AGENTS: PublishedAgent[] = [
@@ -87,11 +87,23 @@ export const PUBLISHED_AGENTS: PublishedAgent[] = [
     tags: [],
     updatedAt: item.updatedAt.slice(0, 10),
   })),
+  ...agentRecords.flatMap<PublishedAgent>((item) =>
+    item.publish === "published" && isConnectedKind(item.kind)
+      ? [{ id: item.id, name: item.name, description: agentDetails[item.id]?.description ?? "", kind: item.kind, tags: [], author: item.owner, updatedAt: item.updatedAt.slice(0, 10) }]
+      : [],
+  ),
 ];
 
 export function getPublishedAgent(id: string) {
   return PUBLISHED_AGENTS.find((agent) => agent.id === id);
 }
+
+/** 目录里查不到时按 Claw 处理（兼容旧数据）。 */
+export function publishedAgentKind(id?: string): PublishedAgentKind {
+  return (id ? getPublishedAgent(id)?.kind : undefined) ?? "claw";
+}
+
+export const isConnectedAgent = (id: string) => agentSource(publishedAgentKind(id)) === "connected";
 
 export function getUser(id: string) {
   return TENANT_USERS.find((user) => user.id === id);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { AGENT_KINDS, frameworkLabel, type AgentKind } from "@/lib/agentos/agent-kinds";
+import { AGENT_KINDS, agentSource, frameworkLabel, type AgentKind, type AgentSource } from "@/lib/agentos/agent-kinds";
 import { useAgents } from "@/lib/agentos/agent-store";
 import { useMyDevices } from "@/lib/agentos/my-devices";
 import { MY_CLAW_BRAND_NAME } from "@/lib/mock/my-claw/branding";
@@ -13,7 +13,7 @@ export interface WorkAgent {
   id: string;
   name: string;
   kind: AgentKind | "personal" | "orchestrator";
-  /** 框架或类型，加上运行位置，如“DSH · MacBook Pro”；离线时写在最后 */
+  /** 框架或类型，不在平台上运行的加上位置，如“DSH · MacBook Pro”；离线时写在最后 */
   note: string;
   /** 在哪里运行：平台、外部服务，或某台机器 */
   location: string;
@@ -29,7 +29,7 @@ export const PERSONAL_CLAW: WorkAgent = {
   id: LEAD_CLAW_ID,
   name: MY_CLAW_BRAND_NAME,
   kind: "personal",
-  note: "平台",
+  note: "个人 Claw",
   location: "平台",
   description: "日常办公助手，也可以替你把活派给其他智能体",
   online: true,
@@ -49,7 +49,7 @@ export const ORCHESTRATOR: WorkAgent = {
 };
 
 function noteFor(type: string, location: string, online: boolean) {
-  return [type, location, ...(online ? [] : ["离线"])].join(" · ");
+  return [type, ...(location === "平台" ? [] : [location]), ...(online ? [] : ["离线"])].join(" · ");
 }
 
 /**
@@ -98,6 +98,12 @@ export function useWorkAgents(): WorkAgent[] {
 export function findWorkAgent(agents: WorkAgent[], id: string): WorkAgent {
   if (id === ORCHESTRATOR.id) return ORCHESTRATOR;
   return agents.find((agent) => agent.id === id) ?? { ...PERSONAL_CLAW, id, name: "已下架的智能体", note: "不可用", location: "", description: undefined, online: false };
+}
+
+/** 平台上做的，还是纳管进来的。已下架的没有来源。 */
+export function workAgentSource(agent: WorkAgent): AgentSource | undefined {
+  if (!agent.location) return undefined;
+  return agent.kind === "personal" || agent.kind === "orchestrator" ? "platform" : agentSource(agent.kind);
 }
 
 /** 记录里的叫法。在本人电脑上运行的写明是哪台电脑，它动的是那台电脑上的文件。 */
