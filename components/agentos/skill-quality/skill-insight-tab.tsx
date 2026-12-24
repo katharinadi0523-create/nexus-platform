@@ -73,7 +73,7 @@ export function SkillInsightTab({ skillId, onEditSkill }: { skillId: string; onE
     };
   }, [metric, range, skillId]);
 
-  const scopeNote = `${UNTRACKED_AGENT_NAMES.join("、")} 不回传执行步骤，它们的调用不在统计里。`;
+  const scopeNote = `${UNTRACKED_AGENT_NAMES.join("、")}不回传执行步骤，它们的调用不在统计里。`;
 
   if (agentIds.length === 0) {
     return (

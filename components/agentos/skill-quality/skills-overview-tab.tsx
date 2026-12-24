@@ -112,7 +112,7 @@ export function SkillsOverviewTab() {
     <>
       <div className="flex shrink-0 items-center gap-4">
         <RangeSwitch value={range} onChange={(next) => setQuery({ range: next })} />
-        <span className="text-[14px] leading-[22px] text-[color:var(--color-text-3)]">{UNTRACKED_AGENT_NAMES.join("、")} 不回传执行步骤，它们的调用不在统计里。</span>
+        <span className="text-[14px] leading-[22px] text-[color:var(--color-text-3)]">{UNTRACKED_AGENT_NAMES.join("、")}不回传执行步骤，它们的调用不在统计里。</span>
       </div>
 
       <SectionCard title="技能使用情况">
