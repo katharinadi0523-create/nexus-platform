@@ -94,7 +94,7 @@ const INITIAL: ModelManagementState = {
       id: "route-review",
       name: "材料审核",
       description: "标书和合同审核，优先质量",
-      primary: "mc-qwen-chat/qwen4-max",
+      primary: "mc-qwen-chat/qwen3.8-27b",
       fallbacks: ["mc-kimi/kimi-k3.1-pro"],
       rules: [{ condition: "image", model: "mc-minimax/MiniMax-M3.1-Flash" }],
       timeoutSec: 60,

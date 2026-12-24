@@ -348,7 +348,7 @@ const MOCK_LOGS_SITUATIONAL: LogEntry[] = [
     latency: 3200,
     // 1. 运行时快照
     runConfig: {
-      model: 'GPT-4-Turbo-Military',
+      model: 'Qwen4-35B-A3B',
       temperature: 0.1,
       knowledgeBases: [{ id: 'kb-naval-01', version: '2026.01' }],
       tools: [
@@ -578,7 +578,7 @@ const MOCK_LOGS_INTENT_ANALYSIS: LogEntry[] = [
     latency: 8500,
     // 1. 运行时快照
     runConfig: {
-      model: 'GPT-4-Turbo-Military',
+      model: 'Qwen4-35B-A3B',
       temperature: 0.1,
       knowledgeBases: [],
       tools: [

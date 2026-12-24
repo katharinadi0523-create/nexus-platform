@@ -112,7 +112,6 @@ export const MODEL_SCHEMAS: Record<string, ModelSchema> = {
   // Kimi 的温度和 Top P 是固定值，不开放调整
   "Kimi-K3.1-Pro": presetModel("Kimi-K3.1-Pro", [maxTokens(131072), contextTurns]),
   "MiniMax-M3.1-Flash": presetModel("MiniMax-M3.1-Flash", [temperature(1), maxTokens(131072), contextTurns]),
-  "Qwen4-Max": presetModel("Qwen4-Max", QWEN_PARAMS),
   "Qwen4-DPO": {
     id: "Qwen4-DPO",
     displayName: "Qwen4-DPO",
@@ -396,11 +395,6 @@ export const EXCLUSIVE_MODEL_IDS = Object.values(MODEL_SCHEMAS)
 
 /** Publicly available image generation models shown in the multimodal picker. */
 export const IMAGE_GENERATION_MODEL_IDS = [
-  "qwen-image-3.0-pro",
-  "qwen-image-3.0",
-  "wan2.7-image-pro",
-  "gpt-image-2.6-sunburst",
-  "gpt-image-2.6-flare",
   "glm-image",
 ] as const;
 

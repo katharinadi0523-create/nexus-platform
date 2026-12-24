@@ -572,9 +572,9 @@ function sharedCredential(
 }
 
 const SHARED_CREDENTIALS: ServiceCredentialItem[] = [
-  sharedCredential({ id: "svc-model-bailian", name: "阿里云百炼密钥", serviceName: "阿里云百炼", usage: "model", skillName: "通义对话服务、结果重排服务", allowedDomain: "dashscope.aliyuncs.com", creator: "邸若楠", secrets: [["DASHSCOPE_API_KEY", "接口密钥", "sk-7••••••d20e"]] }),
+  sharedCredential({ id: "svc-model-bailian", name: "阿里云百炼密钥", serviceName: "阿里云百炼", usage: "model", skillName: "通义对话服务", allowedDomain: "dashscope.aliyuncs.com", creator: "邸若楠", secrets: [["DASHSCOPE_API_KEY", "接口密钥", "sk-7••••••d20e"]] }),
   sharedCredential({ id: "svc-model-deepseek", name: "DeepSeek 密钥", serviceName: "DeepSeek 开放平台", usage: "model", skillName: "DeepSeek 推理", allowedDomain: "api.deepseek.com", creator: "周天野", secrets: [["DEEPSEEK_API_KEY", "接口密钥", "sk-a••••••51bc"]] }),
-  sharedCredential({ id: "svc-model-zhipu", name: "智谱密钥", serviceName: "智谱开放平台", usage: "model", skillName: "检索向量服务", allowedDomain: "open.bigmodel.cn", creator: "雷艳艳", secrets: [["ZHIPU_API_KEY", "接口密钥", "zp-4••••••08fa"]], error: "服务返回密钥无效，请更换后重新检测" }),
+  sharedCredential({ id: "svc-model-zhipu", name: "检索服务密钥", serviceName: "自建检索服务", usage: "model", skillName: "检索向量服务、结果重排服务", allowedDomain: "retrieval.example.internal", creator: "雷艳艳", secrets: [["RETRIEVAL_API_KEY", "接口密钥", "rt-4••••••08fa"]], error: "服务返回密钥无效，请更换后重新检测" }),
   sharedCredential({ id: "svc-model-kimi", name: "Kimi 密钥", serviceName: "月之暗面开放平台", usage: "model", skillName: "Kimi 长文本", allowedDomain: "api.moonshot.cn", creator: "雷艳艳", secrets: [["MOONSHOT_API_KEY", "接口密钥", "sk-m••••••7731"]] }),
   sharedCredential({ id: "svc-model-minimax", name: "MiniMax 密钥", serviceName: "MiniMax 开放平台", usage: "model", skillName: "MiniMax 办公模型", allowedDomain: "api.minimax.chat", creator: "雷艳艳", secrets: [["MINIMAX_API_KEY", "接口密钥", "mm-2••••••c4e9"]] }),
   sharedCredential({ id: "svc-db-ops", name: "运维工单库只读账号", serviceName: "PostgreSQL", usage: "database", skillName: "运维工单库", allowedDomain: "pg-ops.internal", creator: "邸若楠", secrets: [["DB_USER", "用户名", "agent_reader", true], ["DB_PASSWORD", "密码", "••••••••"]] }),

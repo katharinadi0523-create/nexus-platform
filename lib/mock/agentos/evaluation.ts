@@ -65,7 +65,7 @@ export const ONLINE_FILTER_CONFIG: { value: OnlineFilterKey; label: string }[] =
 
 export const JUDGE_MODEL_OPTIONS = [
   { value: "DeepSeek-V4.1-Flash", label: "DeepSeek-V4.1-Flash" },
-  { value: "Qwen4-Max", label: "Qwen4-Max" },
+  { value: "Kimi-K3.1-Pro", label: "Kimi-K3.1-Pro" },
   { value: "GLM-5.4", label: "GLM-5.4" },
 ];
 
@@ -367,7 +367,7 @@ export const INITIAL_GRADERS: EvalGrader[] = [
     dimension: "outcome",
     builtin: false,
     description: "检查标书审查报告中引用的招标文件章节号与原文要求是否准确无编造。",
-    judgeModel: "Qwen4-Max",
+    judgeModel: "Kimi-K3.1-Pro",
     rubric: "对比审查意见中标注的条款编号与原始招标文件，编号与原文含义完全对应则通过。",
     passExamples: ["引用第 3.2.4 条关于 ISO27001 有效期的规定，页码与原文一致。"],
     failExamples: ["声称第 5.1 条要求提供近五年业绩，但原文仅要求近三年业绩。"],

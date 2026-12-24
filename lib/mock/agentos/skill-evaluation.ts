@@ -268,8 +268,8 @@ const preset = (input: Omit<SkillEvalRun, "dimensionKeys" | "status" | "runsPerC
 };
 
 export const INITIAL_SKILL_RUNS: SkillEvalRun[] = [
-  preset({ id: "skill-run-xlsx-2", name: "v1.1 和 v1.0 对照", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.1", compareVersion: "v1.0", datasetId: "ds-table-check", model: "qwen4-max", creator: "王晓宁", completedAt: "2026-12-22 18:32" }),
-  preset({ id: "skill-run-xlsx-1", name: "v1.0 有没有用", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.0", compareVersion: NO_SKILL, datasetId: "ds-table-check", model: "qwen4-max", creator: "王晓宁", completedAt: "2026-12-08 15:10" }),
+  preset({ id: "skill-run-xlsx-2", name: "v1.1 和 v1.0 对照", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.1", compareVersion: "v1.0", datasetId: "ds-table-check", model: "qwen3.8-27b", creator: "王晓宁", completedAt: "2026-12-22 18:32" }),
+  preset({ id: "skill-run-xlsx-1", name: "v1.0 有没有用", skillId: "my-xlsx", skillName: "表格治理助手", version: "v1.0", compareVersion: NO_SKILL, datasetId: "ds-table-check", model: "qwen3.8-27b", creator: "王晓宁", completedAt: "2026-12-08 15:10" }),
   preset({ id: "skill-run-writing-1", name: "v1.2 上线前评测", skillId: "ai-gov-writing", skillName: "AI产线公文写作", version: "v1.2", compareVersion: NO_SKILL, datasetId: "ds-official-writing", model: "qwen4-35b-a3b", creator: "李晓晓", completedAt: "2026-12-21 17:02" }),
   preset({ id: "skill-run-evidence-1", name: "v1.1 发布前回归", skillId: "research-evidence-extractor", skillName: "科研文献证据抽取", version: "v1.1", compareVersion: "v1.0", datasetId: "ds-evidence-extract", model: "deepseek-flash", creator: "李柯岩", completedAt: "2026-12-20 15:26" }),
 ];
