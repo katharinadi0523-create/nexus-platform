@@ -103,12 +103,13 @@ import {
   getSecurityLevelClassName,
 } from "@/components/claw-hub-next/detail/utils";
 import { Badge } from "@/components/ui/badge";
+import { PublishScopeField } from "@/components/agentos/shared/publish-scope-field";
+import { isScopeEmpty, PUBLIC_SCOPE, publishScopeText, type PublishScope } from "@/lib/agentos/publish-scope";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
@@ -165,9 +166,7 @@ type AutomatedTaskExecutionScope = "all" | "specified";
 type AutomatedTaskExecutionStatusFilter = "all" | ClawAutomatedTaskExecutionStatus;
 type AutomatedTaskExecutionChannelFilter = "all" | AutomatedTaskDeliveryChannel;
 type ClawPlazaStatus = "未上架" | "已上架";
-type ClawReleaseMode = "组织发布" | "公开发布";
 
-const CLAW_RELEASE_MODE_OPTIONS: ClawReleaseMode[] = ["组织发布", "公开发布"];
 const CLAW_AGENT_TYPE_OPTIONS = [
   "产品设计",
   "软件开发",
@@ -662,7 +661,9 @@ export function ClawDetailWorkbench({
     () => DEMO_CLAW_ONTOLOGY_BINDINGS[detail.overview.id] ?? null
   );
   const [ontologyDialog, setOntologyDialog] = useState({ open: false, key: 0 });
-  const [shelfReleaseMode, setShelfReleaseMode] = useState<ClawReleaseMode>("公开发布");
+  const [shelfScope, setShelfScope] = useState<PublishScope>(
+    () => (isMultiAgentMode && getShelvedMultiAgentById(detail.overview.id)?.scope) || PUBLIC_SCOPE
+  );
   const [shelfAgentTypes, setShelfAgentTypes] = useState<string[]>([]);
   const [chatSessions, setChatSessions] = useState(detail.chatSessions);
   const [conversationRuns, setConversationRuns] = useState(detail.conversationRuns);
@@ -879,7 +880,7 @@ export function ClawDetailWorkbench({
     [detail, capabilityConfig, knowledgeAssets, securityManagement, entityLabel]
   );
   const isApiEffective = isPublished && apiPublishEffective;
-  const canConfirmShelf = shelfAgentTypes.length > 0;
+  const canConfirmShelf = shelfAgentTypes.length > 0 && !isScopeEmpty(shelfScope);
   const approvalAction = getApprovalActionState(approvalStatus);
 
   useEffect(() => {
@@ -1478,7 +1479,7 @@ export function ClawDetailWorkbench({
         id: detail.overview.id || `multi-agent-${Date.now()}`,
         name: shelvedName,
         description: entityDescription.trim() || detail.overview.summary,
-        releaseMode: shelfReleaseMode,
+        scope: shelfScope,
         agentTypes: shelfAgentTypes,
         securityLevel,
       });
@@ -1499,7 +1500,7 @@ export function ClawDetailWorkbench({
       setPlazaStatus("已上架");
       setShelfDialogOpen(false);
       toast.success(
-        `已上架到应用广场：${shelfReleaseMode} / ${shelfAgentTypes.join("、")}`
+        `已上架到应用广场：${publishScopeText(shelfScope)} / ${shelfAgentTypes.join("、")}`
       );
       return;
     }
@@ -1526,7 +1527,7 @@ export function ClawDetailWorkbench({
       });
     }
     toast.success(
-      `已上架到智能体广场：${shelfReleaseMode} / ${shelfAgentTypes.join("、")}`
+      `已上架到智能体广场：${publishScopeText(shelfScope)} / ${shelfAgentTypes.join("、")}`
     );
   }
 
@@ -3578,23 +3579,12 @@ export function ClawDetailWorkbench({
           </DialogHeader>
 
           <div className="space-y-5 px-6 py-5">
-            <div className="grid items-center gap-3 sm:grid-cols-[88px_minmax(0,1fr)]">
-              <Label className="flex items-center gap-1 text-sm font-medium text-slate-700">
+            <div className="grid items-start gap-3 sm:grid-cols-[88px_minmax(0,1fr)]">
+              <Label className="flex items-center gap-1 pt-1.5 text-sm font-medium text-slate-700">
                 <span className="text-rose-500">*</span>
-                <span>发布方式:</span>
+                <span>上架范围:</span>
               </Label>
-              <RadioGroup
-                value={shelfReleaseMode}
-                onValueChange={(value) => setShelfReleaseMode(value as ClawReleaseMode)}
-                className="flex flex-wrap items-center gap-5"
-              >
-                {CLAW_RELEASE_MODE_OPTIONS.map((mode) => (
-                  <label key={mode} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                    <RadioGroupItem value={mode} className="border-slate-300 text-blue-600" />
-                    <span>{mode}</span>
-                  </label>
-                ))}
-              </RadioGroup>
+              <PublishScopeField value={shelfScope} onChange={setShelfScope} />
             </div>
 
             <div className="grid items-start gap-3 sm:grid-cols-[88px_minmax(0,1fr)]">

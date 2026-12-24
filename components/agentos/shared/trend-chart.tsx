@@ -15,6 +15,8 @@ export interface TrendSeries {
   type?: "line" | "bar";
   /** 同名的柱子叠在一起 */
   stack?: string;
+  /** 参考线，画成虚线 */
+  dashed?: boolean;
 }
 
 /** 趋势图。颜色传具体色值，图表画布读不到 CSS 变量。 */
@@ -24,12 +26,15 @@ export function TrendChart({
   formatValue = (value) => value.toLocaleString("zh-CN"),
   ariaLabel,
   height = 240,
+  fitRange = false,
 }: {
   labels: string[];
   series: TrendSeries[];
   formatValue?: (value: number) => string;
   ariaLabel: string;
   height?: number;
+  /** 纵轴贴合数据范围，不从 0 开始。只用于折线 */
+  fitRange?: boolean;
 }) {
   const elementRef = useRef<HTMLDivElement>(null);
 
@@ -65,13 +70,14 @@ export function TrendChart({
       yAxis: {
         type: "value",
         splitNumber: 4,
+        scale: fitRange,
         axisLabel: { color: "#646c85", fontSize: 12, formatter: (value: number) => formatValue(value) },
         splitLine: { lineStyle: { color: "#ebeef5" } },
       },
       series: series.map((item) =>
         item.type === "bar"
           ? { name: item.name, type: "bar", stack: item.stack, barMaxWidth: 20, data: item.data, itemStyle: { color: item.color } }
-          : { name: item.name, type: "line", data: item.data, symbol: "none", lineStyle: { width: 2, color: item.color }, itemStyle: { color: item.color } }
+          : { name: item.name, type: "line", data: item.data, symbol: "none", lineStyle: { width: 2, color: item.color, type: item.dashed ? "dashed" : "solid" }, itemStyle: { color: item.color } }
       ),
     });
     const observer = new ResizeObserver(() => chart.resize());
@@ -80,7 +86,7 @@ export function TrendChart({
       observer.disconnect();
       chart.dispose();
     };
-  }, [labels, series, formatValue]);
+  }, [labels, series, formatValue, fitRange]);
 
   return <div ref={elementRef} role="img" aria-label={ariaLabel} className="w-full" style={{ height }} />;
 }

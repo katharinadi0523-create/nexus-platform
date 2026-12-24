@@ -105,6 +105,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SkillCredentialDialog } from "@/components/agentos/plaza/skill-credential-dialog";
+import { PublishScopeField } from "@/components/agentos/shared/publish-scope-field";
+import { CURRENT_USER } from "@/lib/agentos/agent-store";
+import { isScopeEmpty, primaryOrgScope, PUBLIC_SCOPE, type PublishScope } from "@/lib/agentos/publish-scope";
 import { SkillImportPage } from "@/components/skills/skill-import-page";
 import { SkillCreateModal } from "@/components/skills/skill-create-modal";
 import { SkillsPagination } from "@/components/skills/skills-pagination";
@@ -143,7 +146,6 @@ type MarketplaceSortMode = "downloads" | "updatedAt";
 type SkillImportMode = "local" | "url";
 type SkillImportUrlSource = "github" | "skills.sh" | "clawhub";
 type SkillReleaseMode = "publish" | "update";
-type PublishScope = "public" | "org";
 type DependencyToolType = "mcp" | "plugin";
 type LocalImportValidationStatus = "idle" | "validating" | "valid" | "invalid";
 type AudienceCategory =
@@ -316,25 +318,7 @@ const IMPORT_URL_SOURCE_OPTIONS: Array<{
     icon: Bot,
   },
 ];
-const PUBLISH_SCOPE_OPTIONS: Array<{
-  value: PublishScope;
-  label: string;
-  hint: string;
-  icon: LucideIcon;
-}> = [
-  {
-    value: "public",
-    label: "公开发布",
-    hint: "面向更大范围展示和使用",
-    icon: BadgeCheck,
-  },
-  {
-    value: "org",
-    label: "组织发布",
-    hint: "仅作为组织沉淀的内部资产发布",
-    icon: Building2,
-  },
-];
+const DEFAULT_ORG_SCOPE = primaryOrgScope(CURRENT_USER);
 const IMPORT_MAX_FILE_SIZE = 100 * 1024 * 1024;
 const AGENT_REFERENCE_POOL = [
   "经营分析智能体",
@@ -457,7 +441,7 @@ function createMySkill(input: {
     version: input.version,
     publishedVersion:
       input.publishedVersion ?? (input.status === "published" ? input.version : undefined),
-    publishScope: input.publishScope ?? "org",
+    publishScope: input.publishScope ?? DEFAULT_ORG_SCOPE,
     releaseNotes: input.releaseNotes ?? "",
     publishedTemplateId: input.publishedTemplateId,
     hasPublishedHistory: input.hasPublishedHistory ?? input.status === "published",
@@ -1830,7 +1814,7 @@ export function SkillsPage({
   const [selectedDependencyIds, setSelectedDependencyIds] = useState<string[]>([]);
   const [dependencyPopoverOpen, setDependencyPopoverOpen] = useState(false);
   const [dependencySearch, setDependencySearch] = useState("");
-  const [importPublishScope, setImportPublishScope] = useState<PublishScope>("public");
+  const [importPublishScope, setImportPublishScope] = useState<PublishScope>(PUBLIC_SCOPE);
   const [importSkillTypes, setImportSkillTypes] = useState<string[]>([]);
   const [importReleaseNotes, setImportReleaseNotes] = useState("");
   const [remoteImportLoading, setRemoteImportLoading] = useState(false);
@@ -1849,7 +1833,7 @@ export function SkillsPage({
   const [releaseDisplayNameInput, setReleaseDisplayNameInput] = useState("");
   const [releaseDisplayDescriptionInput, setReleaseDisplayDescriptionInput] = useState("");
   const [releaseNotesInput, setReleaseNotesInput] = useState("");
-  const [releaseScope, setReleaseScope] = useState<PublishScope>("org");
+  const [releaseScope, setReleaseScope] = useState<PublishScope>(DEFAULT_ORG_SCOPE);
   const [releaseCategory, setReleaseCategory] = useState("通用");
   const importInputRef = useRef<HTMLInputElement>(null);
   const releaseImportInputRef = useRef<HTMLInputElement>(null);
@@ -1967,6 +1951,7 @@ export function SkillsPage({
     return "";
   }, [localImportDisplayName, mySkills, importUpdateTargetId]);
   const canSubmitSkillImport = Boolean(
+    !isScopeEmpty(importPublishScope) &&
     localImportDisplayName.trim() &&
       !importNameError &&
       canConfirmLocalImport &&
@@ -1981,6 +1966,7 @@ export function SkillsPage({
   const canParseUrlImport = Boolean(normalizedImportUrl && !importUrlError && !remoteImportLoading);
   const canConfirmUrlImport = isUrlImportParsed && !remoteImportLoading;
   const canSubmitRelease = Boolean(
+    !isScopeEmpty(releaseScope) &&
     updateTargetSkill &&
       releaseDisplayNameInput.trim() &&
       releaseDisplayDescriptionInput.trim() &&
@@ -2409,7 +2395,7 @@ export function SkillsPage({
     setReleaseDisplayNameInput(skill.displayName || skill.name);
     setReleaseDisplayDescriptionInput(skill.description);
     setReleaseNotesInput(skill.releaseNotes ?? "");
-    setReleaseScope(skill.publishScope ?? "org");
+    setReleaseScope(skill.publishScope);
     setReleaseCategory(skill.category);
     setUpdateDialogOpen(true);
   };
@@ -2827,7 +2813,7 @@ export function SkillsPage({
     setDependencySearch("");
     setDependencyPopoverOpen(false);
     setRemoteImportLoading(false);
-    setImportPublishScope("public");
+    setImportPublishScope(PUBLIC_SCOPE);
     setImportSkillTypes([]);
     setImportReleaseNotes("");
     setImportUpdateTargetId("");
@@ -2917,7 +2903,7 @@ export function SkillsPage({
     setReleaseDisplayNameInput("");
     setReleaseDisplayDescriptionInput("");
     setReleaseNotesInput("");
-    setReleaseScope("org");
+    setReleaseScope(DEFAULT_ORG_SCOPE);
     setReleaseCategory("通用");
     setReleaseMode("publish");
   };
@@ -4266,7 +4252,7 @@ source_url: "${parsedUrl.toString()}"
                   setLocalImportUsageInstructions("");
                   setSelectedDependencyIds([]);
                   setDependencySearch("");
-                  setImportPublishScope("public");
+                  setImportPublishScope(PUBLIC_SCOPE);
                   setImportSkillTypes([]);
                   setImportReleaseNotes("");
                 }}
@@ -4949,7 +4935,7 @@ source_url: "${parsedUrl.toString()}"
                         </DialogTitle>
                         <DialogDescription className="text-sm leading-6 text-slate-500">
                           {isPublishRelease
-                            ? "补充展示信息、发布范围与 技能类型。首次发布将默认以 v1.0 提交审核。"
+                            ? "补充展示信息、上架范围与 技能类型。首次发布将默认以 v1.0 提交审核。"
                             : "补充展示信息、版本、发布说明与发布配置。提交后会进入审核中状态。"}
                         </DialogDescription>
                       </DialogHeader>
@@ -5178,46 +5164,8 @@ source_url: "${parsedUrl.toString()}"
                         <div className="space-y-5">
                           <div className="rounded-[24px] border border-slate-200/80 bg-white/92 p-5 shadow-[0_22px_42px_-34px_rgba(15,23,42,0.16)]">
                             <div className="space-y-3">
-                              <Label>发布范围</Label>
-                              <div className="grid gap-3 md:grid-cols-2">
-                                {PUBLISH_SCOPE_OPTIONS.map((option) => {
-                                  const Icon = option.icon;
-                                  const active = releaseScope === option.value;
-
-                                  return (
-                                    <button
-                                      key={option.value}
-                                      type="button"
-                                      onClick={() => setReleaseScope(option.value)}
-                                      className={cn(
-                                        "rounded-[20px] border px-4 py-4 text-left transition-all",
-                                        active
-                                          ? "border-slate-900 bg-slate-950 text-white shadow-[0_22px_42px_-28px_rgba(15,23,42,0.45)]"
-                                          : "border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                                      )}
-                                    >
-                                      <div className="flex items-start gap-3">
-                                        <div
-                                          className={cn(
-                                            "flex h-10 w-10 items-center justify-center rounded-[14px] border",
-                                            active
-                                              ? "border-white/20 bg-white/10 text-white"
-                                              : "border-slate-200/80 bg-slate-50 text-slate-600"
-                                          )}
-                                        >
-                                          <Icon className="h-4 w-4" />
-                                        </div>
-                                        <div className="space-y-1">
-                                          <div className="text-sm font-semibold">{option.label}</div>
-                                          <div className={cn("text-xs leading-5", active ? "text-slate-200" : "text-slate-500")}>
-                                            {option.hint}
-                                          </div>
-                                        </div>
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
+                              <Label>上架范围</Label>
+                              <PublishScopeField value={releaseScope} onChange={setReleaseScope} />
                             </div>
                           </div>
 
