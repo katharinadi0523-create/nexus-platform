@@ -41,8 +41,8 @@ const RANK_OPTIONS: { value: RankBy; label: string }[] = [
 ];
 
 const QUICK_START: ComponentProps<typeof EntryCard>[] = [
-  { icon: <IconRobotAdd />, title: "新建 Agent", description: "配置好由平台运行", href: "/agents?create=1" },
-  { icon: <IconLink />, title: "纳管 Agent", description: "接入平台外的 Agent", href: "/agents/connect" },
+  { icon: <IconRobotAdd />, title: "新建智能体", description: "配置好由平台运行", href: "/agents?create=1" },
+  { icon: <IconLink />, title: "纳管智能体", description: "接入平台外的智能体", href: "/agents/connect" },
   { icon: <IconCodeSandbox />, title: "接入模型", description: "填写地址和凭证", href: "/model-connections" },
   { icon: <IconCodeBlock />, title: "从 API 创建技能", description: "用接口文档生成", href: "/skills-management/from-api" },
 ];
@@ -91,7 +91,7 @@ function RunSummary({ range, onRangeChange }: { range: OverviewRange; onRangeCha
   const { current, previous } = getOverviewUsage(range);
   const metrics = [
     {
-      label: "Agent",
+      label: "智能体",
       value: String(agentHealthSummary.total),
       note: `${agentHealthSummary.running} 个运行中，${agentHealthSummary.abnormal} 个异常，${agentHealthSummary.offline} 个离线`,
     },
@@ -153,7 +153,7 @@ function AgentRanking({ range }: { range: OverviewRange }) {
 
   return (
     <SectionCard
-      title="Agent 排行"
+      title="智能体排行"
       className="min-w-0"
       extra={
         <Radio.Group type="button" className="yb-radio-button-group" value={rankBy} onChange={setRankBy}>

@@ -47,11 +47,11 @@ export default function ServiceMonitoringDetailPage() {
     return (
       <div className="space-y-4">
         <Link
-          href="/service-monitoring"
+          href="/monitoring"
           className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />
-          返回服务监控
+          返回监控告警
         </Link>
         <div className="rounded-lg border bg-white p-8 text-center text-slate-500">
           未找到该服务的监控数据
@@ -66,11 +66,11 @@ export default function ServiceMonitoringDetailPage() {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <Link
-              href="/service-monitoring"
+              href="/monitoring"
               className="inline-flex items-center gap-1 hover:text-slate-800"
             >
               <ArrowLeft className="h-4 w-4" />
-              服务监控
+              监控告警
             </Link>
             <span>/</span>
             <span className="text-slate-700">{detail.name}</span>

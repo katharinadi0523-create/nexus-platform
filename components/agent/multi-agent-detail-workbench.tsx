@@ -17,7 +17,7 @@ export function MultiAgentDetailWorkbench({
       detail={detail}
       mode="multi-agent"
       backHref="/agents"
-      backAriaLabel="返回 Agent 列表"
+      backAriaLabel="返回智能体列表"
     />
   );
 }

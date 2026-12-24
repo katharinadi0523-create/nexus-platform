@@ -368,7 +368,7 @@ export function CreateAutomatedTaskDialog({
                           </button>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                          面向 Agent 的自然语言指令，说明本次自动化要读取的数据、产出格式与投递对象。
+                          面向智能体的自然语言指令，说明本次自动化要读取的数据、产出格式与投递对象。
                         </TooltipContent>
                       </Tooltip>
                     </div>

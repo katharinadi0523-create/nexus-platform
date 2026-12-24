@@ -57,7 +57,7 @@ export function AgentRunsTab({ agent }: { agent: AgentRecord }) {
           width: 100,
           fixed: "right",
           render: () => (
-            <ArcoLink onClick={() => router.push("/trace")}>查看 Trace</ArcoLink>
+            <ArcoLink onClick={() => router.push("/trace")}>查看链路</ArcoLink>
           ),
         },
       ]}

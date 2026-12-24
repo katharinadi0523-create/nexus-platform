@@ -194,7 +194,7 @@ export function GradersTab() {
     <div className="flex flex-col gap-4">
       <Alert
         type="info"
-        content="判定规则：安全类评分器不合格时，整条用例直接判定为不通过；过程类评分器在看不到执行过程的外部 Agent（A2A / API）上不生效。"
+        content="判定规则：安全类评分器不合格时，整条用例直接判定为不通过；过程类评分器在看不到执行过程的外部智能体（A2A / API）上不生效。"
       />
       <DataTable<EvalGrader>
         rows={visibleRows}

@@ -263,7 +263,7 @@ function EnterpriseNodeView({
               </div>
               <dl className="grid gap-2 text-xs text-slate-600 sm:grid-cols-2">
                 <div>
-                  <dt className="text-slate-400">Agent</dt>
+                  <dt className="text-slate-400">智能体</dt>
                   <dd className="mt-0.5 font-medium text-slate-700">
                     {node.identity.agentName}
                   </dd>

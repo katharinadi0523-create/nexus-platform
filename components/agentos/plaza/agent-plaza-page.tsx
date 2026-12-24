@@ -119,13 +119,13 @@ export function AgentPlazaPage() {
   return (
     <div className="-m-6 flex min-h-[calc(100%+48px)] min-w-0 flex-col gap-5 bg-[color:var(--color-fill-1)] p-6">
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="text-[24px] leading-9 font-semibold text-[color:var(--color-text-1)]">Agent 广场</h1>
+        <h1 className="text-[24px] leading-9 font-semibold text-[color:var(--color-text-1)]">智能体广场</h1>
         <div className="flex min-w-0 items-center gap-2">
           <div className="w-[220px] [&_.arco-input]:h-[30px] [&_.arco-input]:py-0">
             <SearchBox
               iconPlacement="right"
               allowClear={false}
-              placeholder="搜索 Agent 名称"
+              placeholder="搜索智能体名称"
               value={filter.keyword}
               onChange={(keyword) => changeFilter({ keyword })}
             />
@@ -160,7 +160,7 @@ export function AgentPlazaPage() {
           onChange={(tab) => changeFilter({ tab })}
         />
         <PillTabs<"all" | AgentKind>
-          label="Agent 类型"
+          label="智能体类型"
           value={filter.kind}
           options={KIND_OPTIONS}
           onChange={(kind) => changeFilter({ kind })}
@@ -169,7 +169,7 @@ export function AgentPlazaPage() {
 
       <div className="flex min-w-0 flex-col gap-3">
         {paged.length > 0 ? (
-          <PlazaGrid label="Agent 列表">
+          <PlazaGrid label="智能体列表">
             {paged.map((item) => (
               <AgentPlazaCard key={item.key} item={item} />
             ))}
@@ -177,7 +177,7 @@ export function AgentPlazaPage() {
         ) : (
           <PageLevelEmpty
             layout="inline"
-            title="没有找到 Agent"
+            title="没有找到智能体"
             description="换个关键词，或调整筛选条件"
             actions={<Button onClick={() => changeFilter(INITIAL_FILTER)}>清空筛选</Button>}
           />

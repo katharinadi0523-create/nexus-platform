@@ -320,7 +320,7 @@ export default function ApiKeyPage() {
       {/* Header */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">API Key管理</h1>
+          <h1 className="text-2xl font-bold">API Key 管理</h1>
           <a
             href="/api-docs?doc=quickstart"
             target="_blank"

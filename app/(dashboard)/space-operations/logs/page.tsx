@@ -1,5 +1,6 @@
-import { SpaceOperationsEmptyPanel } from "@/components/space-operations/space-operations-empty-panel";
+import { redirect } from "next/navigation";
 
-export default function SpaceOperationsLogsPage() {
-  return <SpaceOperationsEmptyPanel />;
+/** 旧地址，日志搬到审计管理。 */
+export default function Page() {
+  redirect("/audit-logs");
 }

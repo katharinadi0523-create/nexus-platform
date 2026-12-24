@@ -6,7 +6,7 @@ import { AgentConnectionTab } from "@/components/agentos/agents/agent-connection
 import { AgentDebugTab } from "@/components/agentos/agents/agent-debug-tab";
 import { AgentOverviewTab } from "@/components/agentos/agents/agent-overview-tab";
 import { AgentRunsTab } from "@/components/agentos/agents/agent-runs-tab";
-import { confirmPublish, confirmRemove, confirmUnpublish } from "@/components/agentos/agents/publish-agent";
+import { confirmRemove, releaseHref } from "@/components/agentos/agents/agent-actions";
 import { TeamTrial } from "@/components/agentos/agents/team-trial";
 import { AgentHealthDot } from "@/components/agentos/shared/agent-fields";
 import { AgentSecurityPanel } from "@/components/agentos/security/agent-security-panel";
@@ -25,8 +25,8 @@ export function AgentDetailPage({ id }: { id: string }) {
   if (!agent || !detail) {
     return (
       <div className="flex h-full flex-col bg-[color:var(--color-bg-2)]">
-        <PageHeader title="Agent" backHref={LIST_PATH} />
-        <PageLevelEmpty description="没有找到这个 Agent，可能已经被删除" />
+        <PageHeader title="智能体" backHref={LIST_PATH} />
+        <PageLevelEmpty description="没有找到这个智能体，可能已经被删除" />
       </div>
     );
   }
@@ -62,12 +62,12 @@ export function AgentDetailPage({ id }: { id: string }) {
               </Button>
             ) : null}
             {agent.publish === "published" ? (
-              <Button type="secondary" onClick={() => confirmUnpublish(agent)}>
-                下架
+              <Button type="secondary" onClick={() => router.push(releaseHref(agent))}>
+                版本与发布
               </Button>
             ) : (
-              <Button type="primary" disabled={agent.publish === "pending"} onClick={() => confirmPublish(agent)}>
-                {agent.publish === "pending" ? "审批中" : "发布"}
+              <Button type="primary" onClick={() => router.push(releaseHref(agent, true))}>
+                {agent.publish === "pending" ? "查看审批" : "发布"}
               </Button>
             )}
           </>

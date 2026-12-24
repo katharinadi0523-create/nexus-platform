@@ -221,7 +221,7 @@ export function CaseFormDrawer({
         rules={[{ required: true, message: "请输入任务输入" }]}
       >
         <Input.TextArea
-          placeholder="填写交给 Agent 执行的具体任务指令"
+          placeholder="填写交给智能体执行的具体任务指令"
           autoSize={{ minRows: 3, maxRows: 5 }}
         />
       </Form.Item>

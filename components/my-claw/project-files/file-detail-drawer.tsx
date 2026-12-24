@@ -137,7 +137,7 @@ export function FileDetailDrawer({ fileId, onClose }: FileDetailDrawerProps) {
             <InfoRow
               label="来源"
               value={
-                file.source === "human_upload" ? "人工上传" : "Agent 产物"
+                file.source === "human_upload" ? "人工上传" : "智能体产物"
               }
             />
             <InfoRow label="创建者" value={author ?? "未知"} />

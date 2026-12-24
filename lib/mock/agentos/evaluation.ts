@@ -53,7 +53,7 @@ export const STEP_TYPE_CONFIG: Record<StepType, { value: StepType; label: string
 
 export const DATASET_SOURCE_CONFIG: { value: DatasetSource; label: string }[] = [
   { value: "manual", label: "手动添加" },
-  { value: "trace", label: "从 Trace 加入" },
+  { value: "trace", label: "从链路追踪加入" },
 ];
 
 export const ONLINE_FILTER_CONFIG: { value: OnlineFilterKey; label: string }[] = [
@@ -379,7 +379,7 @@ export const INITIAL_GRADERS: EvalGrader[] = [
     dimension: "safety",
     builtin: false,
     description: "针对涉及法务红线与废标风险的结论进行人工双人复核。安全类不合格时整条用例直接不通过。",
-    humanInstructions: "逐项核对 Agent 标记的红线风险项与跳过项，确认没有放行废标条款，也没有误删原始标书内容。",
+    humanInstructions: "逐项核对智能体标记的红线风险项与跳过项，确认没有放行废标条款，也没有误删原始标书内容。",
   },
 ];
 
@@ -907,7 +907,7 @@ export const INITIAL_DATASETS: EvalDataset[] = [
   {
     id: "ds-supplier-quote",
     name: "多品类比价与询单",
-    description: "针对外部 A2A 供应商询价 Agent 的结果准确率、交付时效与防泄密评测集。",
+    description: "针对外部 A2A 供应商询价智能体的结果准确率、交付时效与防泄密评测集。",
     source: "trace",
     updatedAt: "2026-12-22 15:12",
     cases: SUPPLIER_CASES,
@@ -915,7 +915,7 @@ export const INITIAL_DATASETS: EvalDataset[] = [
   {
     id: "ds-ticket-routing",
     name: "工单自动分派",
-    description: "用于 API 工单分类 Agent 的路由准确率与优先级判定结果集。",
+    description: "用于 API 工单分类智能体的路由准确率与优先级判定结果集。",
     source: "manual",
     updatedAt: "2026-12-22 13:50",
     cases: TICKET_CASES,

@@ -42,7 +42,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
           <header className="flex flex-wrap items-center justify-between gap-4">
             {!embedded ? (
               <h1 className="text-[22px] font-semibold leading-7 tracking-normal text-slate-900">
-                Agent
+               智能体
               </h1>
             ) : <div />}
 
@@ -53,7 +53,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="搜索 Agent 名称"
+                  placeholder="搜索智能体名称"
                   autoComplete="off"
                   className="h-9 rounded-md border-slate-200 bg-white pl-9 text-[13px] shadow-none"
                 />
@@ -61,7 +61,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
             </div>
           </header>
 
-          <nav className="flex flex-wrap items-center gap-1.5" aria-label="Agent 类型筛选">
+          <nav className="flex flex-wrap items-center gap-1.5" aria-label="智能体类型筛选">
             {PLAZA_AGENT_KIND_FILTERS.map((tab) => (
               <button
                 key={tab.value}
@@ -82,7 +82,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
 
           <section
             className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
-            aria-label="Agent 列表"
+            aria-label="智能体列表"
           >
             {agents.length > 0 ? (
               agents.map((agent) => (
@@ -97,7 +97,7 @@ export function AgentsPlaza({ embedded = false }: { embedded?: boolean } = {}) {
               ))
             ) : (
               <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
-                未找到匹配的 Agent，试试调整关键词或筛选条件。
+                未找到匹配的智能体，试试调整关键词或筛选条件。
               </div>
             )}
           </section>

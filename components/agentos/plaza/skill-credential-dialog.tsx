@@ -61,7 +61,7 @@ export function SkillCredentialDialog({
           </Button>
           {!ready ? (
             <Button type="button" variant="outline" asChild>
-              <Link href={personal ? "/claw-client?settings=credentials" : "/credential-vault"} onClick={onClose}>
+              <Link href={personal ? "/claw-client?settings=credentials" : "/security?tab=credentials"} onClick={onClose}>
                 去填写
               </Link>
             </Button>

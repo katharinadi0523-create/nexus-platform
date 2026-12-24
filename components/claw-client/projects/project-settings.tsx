@@ -44,10 +44,10 @@ function GeneralPage({ project, onClose }: { project: Project; onClose: () => vo
       <Field label="名称">
         <Input value={draft.title} onChange={(title) => setDraft({ ...draft, title })} maxLength={30} aria-label="名称" />
       </Field>
-      <Field label="目标" hint="主 Agent 按这个安排任务。">
+      <Field label="目标" hint="主智能体按这个安排任务。">
         <Input.TextArea value={draft.goal} onChange={(goal) => setDraft({ ...draft, goal })} maxLength={200} autoSize={{ minRows: 2, maxRows: 4 }} placeholder="做到什么算完成" aria-label="目标" />
       </Field>
-      <Field label="说明" hint="每个 Agent 开工前都会读。改了以后，新开的任务按新的来。">
+      <Field label="说明" hint="每个智能体开工前都会读。改了以后，新开的任务按新的来。">
         <Input.TextArea value={draft.instructions} onChange={(instructions) => setDraft({ ...draft, instructions })} maxLength={2000} autoSize={{ minRows: 4, maxRows: 8 }} placeholder="例如：金额一律写含税价；对外发出去的内容先给我看" aria-label="说明" />
       </Field>
       <Button type="primary" disabled={!changed || !draft.title.trim()} onClick={() => updateProject(project.id, { title: draft.title.trim(), goal: draft.goal.trim(), instructions: draft.instructions.trim() })}>
@@ -79,12 +79,12 @@ function AgentPage({ project }: { project: Project }) {
   const { agents, updateProject, setLead } = useProjects();
   return (
     <div className="space-y-6">
-      <PanelSection title="主 Agent" hint="只有一个，只能是 Claw。你和它说话，它开任务、派给成员，再把结果告诉你。">
+      <PanelSection title="主智能体" hint="只有一个，只能是 Claw。你和它说话，它开任务、派给成员，再把结果告诉你。">
         <div className="mt-2">
           <LeadField agents={agents} value={project.leadId} onChange={(id) => setLead(project.id, id)} />
         </div>
       </PanelSection>
-      <PanelSection title={`成员 Agent ${project.members.length}`} hint="主 Agent 按分工派任务。没有合适的成员时，它自己做。">
+      <PanelSection title={`成员智能体 ${project.members.length}`} hint="主智能体按分工派任务。没有合适的成员时，它自己做。">
         <MemberFields
           agents={agents}
           leadId={project.leadId}
@@ -114,7 +114,7 @@ function MemoryPage({ project }: { project: Project }) {
   };
   const editor = (
     <div className="space-y-2">
-      <Input.TextArea autoFocus value={draft?.text} onChange={(text) => draft && setDraft({ ...draft, text })} maxLength={300} autoSize={{ minRows: 2, maxRows: 5 }} placeholder="要主 Agent 一直记住的事" aria-label="记忆内容" />
+      <Input.TextArea autoFocus value={draft?.text} onChange={(text) => draft && setDraft({ ...draft, text })} maxLength={300} autoSize={{ minRows: 2, maxRows: 5 }} placeholder="要主智能体一直记住的事" aria-label="记忆内容" />
       <div className="flex gap-2">
         <Button size="small" type="primary" disabled={!draft?.text.trim()} onClick={submit}>
           保存
@@ -129,7 +129,7 @@ function MemoryPage({ project }: { project: Project }) {
   return (
     <PanelSection
       title={`记忆 ${project.memories.length}`}
-      hint="主 Agent 从对话和任务结果里记下来的，派任务时带上用得到的。"
+      hint="主智能体从对话和任务结果里记下来的，派任务时带上用得到的。"
       action={
         <Button size="small" type="secondary" onClick={() => setDraft({ id: uid("memory"), text: "" })}>
           添加
@@ -153,7 +153,7 @@ function MemoryPage({ project }: { project: Project }) {
                 <button type="button" aria-label={`修改记忆：${memory.text.slice(0, 12)}`} className={ICON_BUTTON} onClick={() => setDraft({ id: memory.id, text: memory.text })}>
                   <Pencil className="h-4 w-4" />
                 </button>
-                <button type="button" aria-label={`删除记忆：${memory.text.slice(0, 12)}`} className={ICON_BUTTON} onClick={() => Modal.confirm({ title: "确定要删除这条记忆吗？", content: "删除后，主 Agent 派任务时不再带上它。", okText: "删除", onOk: () => save(project.memories.filter((item) => item.id !== memory.id)) })}>
+                <button type="button" aria-label={`删除记忆：${memory.text.slice(0, 12)}`} className={ICON_BUTTON} onClick={() => Modal.confirm({ title: "确定要删除这条记忆吗？", content: "删除后，主智能体派任务时不再带上它。", okText: "删除", onOk: () => save(project.memories.filter((item) => item.id !== memory.id)) })}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -181,7 +181,7 @@ function SchedulePage({ project, onRun }: { project: Project; onRun: () => void 
   return (
     <PanelSection
       title={`定时任务 ${project.schedules.length}`}
-      hint="到点交给主 Agent 去做。需要批准的操作照样会停下来问你。也可以直接对主 Agent 说，比如“每个工作日 9 点跑一遍测试”。"
+      hint="到点交给主智能体去做。需要批准的操作照样会停下来问你。也可以直接对主智能体说，比如“每个工作日 9 点跑一遍测试”。"
       action={
         <Button size="small" type="secondary" onClick={() => setDraft(EMPTY)}>
           添加
@@ -244,7 +244,7 @@ function SchedulePage({ project, onRun }: { project: Project; onRun: () => void 
 
 const PAGES = [
   { key: "general", label: "通用" },
-  { key: "agents", label: "Agent" },
+  { key: "agents", label: "智能体" },
   { key: "memory", label: "记忆" },
   { key: "schedule", label: "定时任务" },
 ] as const;

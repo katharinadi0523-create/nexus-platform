@@ -77,7 +77,7 @@ function AgentsTab() {
         rowKey={(item) => item.agent.id}
         searchPlaceholder="搜索智能体或负责人"
         searchText={(item) => `${item.agent.name} ${item.agent.owner}`}
-        scrollX={1152}
+        scrollX={1216}
         filters={
           <Select placeholder="全部渠道" allowClear value={channel} onChange={setChannel} options={RELEASE_CHANNELS.map(({ value, label }) => ({ value, label }))} style={{ width: 144 }} />
         }
@@ -109,8 +109,8 @@ function AgentsTab() {
             render: (_, { target }) => (target ? <TableEllipsisCell tooltip={channelText(target)}>{channelText(target)}</TableEllipsisCell> : "—"),
           },
           {
-            title: "可用范围",
-            width: 112,
+            title: "上架范围",
+            width: 176,
             render: (_, { target }) => (target ? <TableEllipsisCell tooltip={scopeText(target)}>{scopeText(target)}</TableEllipsisCell> : "—"),
           },
           { title: "最近上线", width: 160, render: (_, item) => latestRelease(item) || "—" },

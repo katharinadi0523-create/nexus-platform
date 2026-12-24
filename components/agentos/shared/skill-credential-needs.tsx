@@ -34,7 +34,7 @@ export function SkillCredentialNeeds({ skillName, files }: { skillName: string; 
               ) : (
                 <>
                   空间里还没有，
-                  <Link href="/credential-vault" className="text-[#184ff2] hover:underline">
+                  <Link href="/security?tab=credentials" className="text-[#184ff2] hover:underline">
                     去新建
                   </Link>
                 </>

@@ -57,7 +57,7 @@ export function MembersOverlapPanel({
   title = "成员",
   onAdd,
   addDisabled,
-  addTitle = "添加成员 / Agent",
+  addTitle = "添加成员 /智能体",
   bordered = true,
   className,
 }: MembersOverlapPanelProps) {
@@ -86,7 +86,7 @@ export function MembersOverlapPanel({
         </div>
         <div>
           <div className="mb-1.5 text-[11px] text-[#5a6779]">
-            Agent · {agents.length}
+           智能体 · {agents.length}
           </div>
           <OverlapAvatars items={agents} />
         </div>

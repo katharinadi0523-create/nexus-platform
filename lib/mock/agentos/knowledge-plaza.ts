@@ -70,7 +70,7 @@ interface UsageRecord {
 
 const store = createBrowserStore<Record<string, UsageRecord>>("agentos.knowledge-plaza.v1", {
   "kb-policy": { usage: "added" },
-  "db-supplier": { usage: "pending", purpose: "供应商询价 Agent 需要核对准入状态。" },
+  "db-supplier": { usage: "pending", purpose: "供应商询价智能体需要核对准入状态。" },
 });
 export const useKnowledgeUsage = store.use;
 

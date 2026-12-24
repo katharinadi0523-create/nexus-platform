@@ -122,7 +122,7 @@ function CaseProcessDrawerBody({
         <div className="flex flex-col gap-3">
           <Alert
             type="info"
-            content="没有执行过程：该 Agent 为外部协议接入，仅返回最终输出，不采集执行步数与中间步骤。"
+            content="没有执行过程：该智能体为外部协议接入，仅返回最终输出，不采集执行步数与中间步骤。"
           />
           <div className={cn("grid gap-4", hasCompare ? "grid-cols-2" : "grid-cols-1")}>
             <div className="rounded-[8px] border border-[color:var(--yb-border-2)] bg-[color:var(--color-bg-2)] p-4">

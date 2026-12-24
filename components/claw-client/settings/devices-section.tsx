@@ -55,17 +55,17 @@ function AddDevice({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <SettingsSectionLayout title="添加电脑" description="把这台电脑上的命令行 Agent 接进来，之后在对话里用 @ 就能派任务。只有你自己能派。">
+    <SettingsSectionLayout title="添加电脑" description="把这台电脑上的命令行智能体接进来，之后在对话里用 @ 就能派任务。只有你自己能派。">
       <OptionCards
         columns={4}
-        ariaLabel="Agent"
+        ariaLabel="智能体"
         value={framework}
         onChange={setFramework}
         options={FRAMEWORKS.map((item) => ({ value: item.key, title: item.label, disabled: !item.available, badge: item.available ? undefined : "后续支持" }))}
       />
       <div className="mt-6 flex items-start gap-3">
         <label htmlFor="local-agent-name" className="shrink-0 text-[14px] leading-8 text-[#292f42]">
-          Agent 名称
+          智能体名称
         </label>
         <div>
           <Input id="local-agent-name" value={name} onChange={setTypedName} maxLength={NAME_MAX} status={nameError ? "error" : undefined} style={{ width: 280 }} />
@@ -123,7 +123,7 @@ function DeviceAgent({ agent, online }: { agent: LocalAgent; online: boolean }) 
               <div className="flex items-center gap-2">
                 <Input
                   autoFocus
-                  aria-label="Agent 名称"
+                  aria-label="智能体名称"
                   value={draft}
                   onChange={setDraft}
                   onPressEnter={save}
@@ -230,7 +230,7 @@ export function DevicesSection() {
   return (
     <SettingsSectionLayout
       title="我的电脑"
-      description="你接入的电脑，和每台电脑上的 Agent。任务在那台电脑上运行，只接你自己派的。"
+      description="你接入的电脑，和每台电脑上的智能体。任务在那台电脑上运行，只接你自己派的。"
       extra={
         <Button type="primary" onClick={() => setAdding(true)}>
           添加电脑

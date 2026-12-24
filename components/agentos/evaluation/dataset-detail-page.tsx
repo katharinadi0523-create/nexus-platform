@@ -29,7 +29,7 @@ const SOURCE_OPTIONS = DATASET_SOURCE_CONFIG.map((item) => ({
 
 const SOURCE_LABEL: Record<DatasetSource, string> = {
   manual: "手动添加",
-  trace: "从 Trace 加入",
+  trace: "从链路追踪加入",
 };
 
 export function DatasetDetailPage({ datasetId }: { datasetId: string }) {
@@ -247,7 +247,7 @@ export function DatasetDetailPage({ datasetId }: { datasetId: string }) {
             actions={
               <>
                 <Button type="secondary" style={{ height: 32 }} onClick={() => setTraceVisible(true)}>
-                  从 Trace 加入
+                  从链路追踪加入
                 </Button>
                 <Button type="primary" style={{ height: 32 }} onClick={openAddCase}>
                   添加用例

@@ -4,23 +4,21 @@ import { Alert, Form, Input } from "@arco-design/web-react";
 import { FormDrawer } from "@/components/agentos/shared/form-drawer";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { changeTarget, DEFAULT_TARGET, isWiderTarget, useReleaseState, type AgentRelease } from "@/lib/agentos/release-store";
-import { formToTarget, TargetFields, targetToForm, type TargetFormValues } from "./target-fields";
+import type { ReleaseTarget } from "@/lib/mock/agentos/releases";
+import { TargetFields } from "./target-fields";
 
-interface TargetDrawerValues extends TargetFormValues {
+interface TargetDrawerValues extends ReleaseTarget {
   reason: string;
 }
 
-/** 改线上版本的渠道和可用范围。 */
+/** 改线上版本的渠道和上架范围。 */
 export function TargetDrawer({ release, visible, onClose }: { release: AgentRelease; visible: boolean; onClose: () => void }) {
   const [form] = Form.useForm<TargetDrawerValues>();
   const { flows } = useReleaseState();
   const before = release.target ?? DEFAULT_TARGET;
-  const initial = targetToForm(before);
-  const channels = Form.useWatch("channels", form) ?? initial.channels;
-  const scopeType = Form.useWatch("scopeType", form) ?? initial.scopeType;
-  const departments = Form.useWatch("departments", form) ?? initial.departments;
-  const members = Form.useWatch("members", form) ?? initial.members;
-  const wider = isWiderTarget(before, formToTarget({ channels, scopeType, departments, members }));
+  const channels = Form.useWatch("channels", form) ?? before.channels;
+  const scope = Form.useWatch("scope", form) ?? before.scope;
+  const wider = isWiderTarget(before, { channels, scope });
   const needsApproval = wider && flows.permission.enabled;
 
   return (
@@ -28,11 +26,11 @@ export function TargetDrawer({ release, visible, onClose }: { release: AgentRele
       title={`调整 ${release.agent.name} 的渠道和范围`}
       visible={visible}
       form={form}
-      initialValues={{ ...initial, reason: "" }}
+      initialValues={{ ...before, reason: "" }}
       okText={needsApproval ? "提交审批" : "确定"}
       onClose={onClose}
-      onSubmit={(input) => {
-        changeTarget(release, formToTarget(input), input.reason.trim());
+      onSubmit={({ channels, scope, reason }) => {
+        changeTarget(release, { channels, scope }, reason.trim());
         globalMessage.ok(needsApproval ? "提交" : "保存");
       }}
     >

@@ -95,7 +95,7 @@ export function ProjectConversationListItem({
         <div className="flex items-center gap-1.5 text-[10px] text-[#5a6779]">
           {running ? (
             <span className="rounded bg-[#e8f0fb] px-1.5 py-0.5 text-[#2773ff]">
-              Agent 运行中
+              智能体运行中
             </span>
           ) : null}
           {issues.length > 0 ? (

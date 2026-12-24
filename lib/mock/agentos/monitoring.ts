@@ -241,7 +241,7 @@ const INITIAL: MonitoringState = {
       metric: "memory", value: "86%", condition: "内存使用率持续 10 分钟高于 85%", startedAt: `${DAY} 13:40`, duration: "50 分钟",
       metricState: "firing", handleState: "doing", assignee: CURRENT_USER, repeats: 2, mutedUntil: `${DAY} 16:00`, ruleId: "rule-memory",
       impact: "暂时没有影响智能体运行",
-      clues: [{ text: "运行中的沙箱从 31 个增加到 42 个", note: "午间批量任务，预计 16:00 前结束", href: "/environments?tab=sandboxes" }],
+      clues: [{ text: "运行中的沙箱从 4 个增加到 9 个", note: "今天用的人变多，沙箱 24 小时后到期回收", href: "/environments?tab=sandboxes" }],
       logs: [
         log("13:40", "metric", "触发告警，内存使用率 85.4%"),
         log("13:40", "notify", "通知“平台运维组”：站内信已送达，短信发送失败，1 分钟后重发成功"),
@@ -251,7 +251,7 @@ const INITIAL: MonitoringState = {
       curve: { from: "13:30", threshold: 85, usual: 70, peak: 86, startIndex: 10 },
     },
     {
-      id: "AL-1036", level: "warning", name: "响应变慢", target: "service", objectName: "供应商询价 Agent", objectHref: "/agents/a2a-supplier",
+      id: "AL-1036", level: "warning", name: "响应变慢", target: "service", objectName: "供应商询价智能体", objectHref: "/agents/a2a-supplier",
       metric: "p95", value: "6.8 秒", condition: "P95 耗时持续 10 分钟高于 8 秒", startedAt: `${DAY} 11:20`, duration: "32 分钟",
       metricState: "recovered", handleState: "doing", assignee: CURRENT_USER, repeats: 3, ruleId: "rule-service-slow",
       impact: "恢复前有 12 个会话等待超过 8 秒",

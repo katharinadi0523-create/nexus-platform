@@ -98,7 +98,7 @@ export function MyUsagePanel({ userName = CURRENT_USER }: { userName?: string })
 
   const columns: TableColumnProps<MyAgentRow>[] = [
     {
-      title: "Agent",
+      title: "智能体",
       render: (_: unknown, row: MyAgentRow) => <AgentNameLink agent={row.agent} />,
     },
     {
@@ -190,7 +190,7 @@ export function MyUsagePanel({ userName = CURRENT_USER }: { userName?: string })
         />
       </SectionCard>
 
-      <SectionCard title="按 Agent 用量">
+      <SectionCard title="按智能体用量">
         <div className="min-w-0 overflow-x-auto">
           <Table<MyAgentRow>
             className="service-manage-table service-manage-list-table--row48-flex"

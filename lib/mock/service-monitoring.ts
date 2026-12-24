@@ -276,7 +276,7 @@ const DEFAULT_DETAIL_CHARTS: MonitoringChart[] = [
   },
   {
     id: "agent-performance",
-    title: "Agent生成性能",
+    title: "智能体生成性能",
     yAxisLabel: "秒",
     xLabels: CHART_X_LABELS,
     series: [

@@ -187,7 +187,7 @@ export const knowledgeBaseDetails: { [key: string]: KnowledgeBaseDetail } = {
           charCount: 245,
           enabled: true,
           content:
-            "AI Agent 是指能够感知环境、进行推理并采取行动以实现目标的智能体。与传统的单一任务模型不同，Agent 具有自主性、反应性和目标导向性，能够根据环境反馈动态调整策略，完成复杂的多步骤任务。",
+            "AI Agent 是指能够感知环境、进行推理并采取行动以实现目标的智能体。与传统的单一任务模型不同，智能体具有自主性、反应性和目标导向性，能够根据环境反馈动态调整策略，完成复杂的多步骤任务。",
         },
         {
           id: "chk_302",
@@ -196,7 +196,7 @@ export const knowledgeBaseDetails: { [key: string]: KnowledgeBaseDetail } = {
           charCount: 268,
           enabled: true,
           content:
-            "ReAct（Reasoning + Acting）模式将推理和行动相结合，通过交替执行思考和行动来解决问题。Agent 首先思考下一步应该做什么，然后执行相应的行动，观察结果，再继续思考，形成迭代循环。这种模式使得 Agent 能够处理需要多步骤推理的复杂任务。",
+            "ReAct（Reasoning + Acting）模式将推理和行动相结合，通过交替执行思考和行动来解决问题。智能体首先思考下一步应该做什么，然后执行相应的行动，观察结果，再继续思考，形成迭代循环。这种模式使得智能体能够处理需要多步骤推理的复杂任务。",
         },
         {
           id: "chk_303",
@@ -205,7 +205,7 @@ export const knowledgeBaseDetails: { [key: string]: KnowledgeBaseDetail } = {
           charCount: 252,
           enabled: true,
           content:
-            "Plan-and-Solve 模式强调规划的重要性。Agent 首先制定一个详细的计划，将复杂任务分解为多个子任务，然后按照计划逐步执行。这种模式特别适合需要多步骤推理的复杂任务，能够提高任务完成的可靠性和效率。",
+            "Plan-and-Solve 模式强调规划的重要性。智能体首先制定一个详细的计划，将复杂任务分解为多个子任务，然后按照计划逐步执行。这种模式特别适合需要多步骤推理的复杂任务，能够提高任务完成的可靠性和效率。",
         },
         {
           id: "chk_304",
@@ -214,13 +214,13 @@ export const knowledgeBaseDetails: { [key: string]: KnowledgeBaseDetail } = {
           charCount: 276,
           enabled: true,
           content:
-            "工具调用（Tool Calling）是 AI Agent 的核心能力之一。通过为 LLM 提供外部工具（如 API、数据库、计算器等），Agent 能够执行超出纯文本生成范围的操作，实现真正的智能交互。常见的工具包括网络搜索、代码执行、文件操作等。",
+            "工具调用（Tool Calling）是 AI Agent 的核心能力之一。通过为 LLM 提供外部工具（如 API、数据库、计算器等），智能体能够执行超出纯文本生成范围的操作，实现真正的智能交互。常见的工具包括网络搜索、代码执行、文件操作等。",
         },
       ],
     },
     fullContent: {
       doc_003:
-        "AI Agent 是指能够感知环境、进行推理并采取行动以实现目标的智能体。本文探讨了 ReAct、Plan-and-Solve 等主流 Agent 设计模式。\n\nReAct（Reasoning + Acting）模式将推理和行动相结合，通过交替执行思考和行动来解决问题。Agent 首先思考下一步应该做什么，然后执行相应的行动，观察结果，再继续思考，形成迭代循环。这种模式使得 Agent 能够处理需要多步骤推理的复杂任务。\n\nPlan-and-Solve 模式强调规划的重要性。Agent 首先制定一个详细的计划，将复杂任务分解为多个子任务，然后按照计划逐步执行。这种模式特别适合需要多步骤推理的复杂任务，能够提高任务完成的可靠性和效率。\n\n工具调用（Tool Calling）是 AI Agent 的核心能力之一。通过为 LLM 提供外部工具（如 API、数据库、计算器等），Agent 能够执行超出纯文本生成范围的操作，实现真正的智能交互。常见的工具包括网络搜索、代码执行、文件操作等。",
+        "AI Agent 是指能够感知环境、进行推理并采取行动以实现目标的智能体。本文探讨了 ReAct、Plan-and-Solve 等主流 Agent 设计模式。\n\nReAct（Reasoning + Acting）模式将推理和行动相结合，通过交替执行思考和行动来解决问题。智能体首先思考下一步应该做什么，然后执行相应的行动，观察结果，再继续思考，形成迭代循环。这种模式使得智能体能够处理需要多步骤推理的复杂任务。\n\nPlan-and-Solve 模式强调规划的重要性。智能体首先制定一个详细的计划，将复杂任务分解为多个子任务，然后按照计划逐步执行。这种模式特别适合需要多步骤推理的复杂任务，能够提高任务完成的可靠性和效率。\n\n工具调用（Tool Calling）是 AI Agent 的核心能力之一。通过为 LLM 提供外部工具（如 API、数据库、计算器等），智能体能够执行超出纯文本生成范围的操作，实现真正的智能交互。常见的工具包括网络搜索、代码执行、文件操作等。",
     },
   },
   ai_004: {

@@ -110,7 +110,7 @@ export function ConnectServiceForm({
         endpoint,
         protocol: kind === "a2a" ? "A2A 1.0" : selected.label,
         credentialId,
-        suggestedName: kind === "a2a" ? "合同审核 Agent" : "",
+        suggestedName: kind === "a2a" ? "合同审核智能体" : "",
         description: kind === "a2a" ? "审核合同条款，标出风险和缺失的内容。" : "",
         checks: result,
       });

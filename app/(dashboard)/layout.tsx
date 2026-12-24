@@ -30,7 +30,6 @@ export default function DashboardLayout({
   const isMCPManagementPage =
     pathname.startsWith("/mcp-management") ||
     pathname.startsWith("/external-services");
-  const isCredentialVaultPage = pathname.startsWith("/credential-vault");
   const isFullBleedPage = isFullBleed(pathname);
 
   if (isClawDetailPage || isMultiAgentCreatePage) {
@@ -77,8 +76,7 @@ export default function DashboardLayout({
               isFullBleedPage ||
                 isAppMarketplaceUsagePage ||
                 isMCPManagementPage ||
-                isSkillsManagementPage ||
-                isCredentialVaultPage
+                isSkillsManagementPage
                 ? "p-0"
                 : "p-6",
               isSkillsPlazaPage &&

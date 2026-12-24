@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, type ReactElement, type ReactNode } from "react";
+import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
-import { Button, Radio, Select, type TableColumnProps } from "@arco-design/web-react";
+import { Button, Modal, Radio, Select, Table, type TableColumnProps } from "@arco-design/web-react";
 import { DataTable } from "@/components/agentos/shared/data-table";
 import { PageHeader } from "@/components/agentos/shared/page-header";
 import { SectionCard } from "@/components/agentos/shared/section-card";
@@ -14,15 +14,18 @@ import { useAgents } from "@/lib/agentos/agent-store";
 import { formatPercent } from "@/lib/agentos/format";
 import {
   heavyTasks,
+  MEMORY_GB_PER_CORE,
   DAY_LABELS,
   groupUsage,
   MODEL_IDS,
   queryUsage,
   rangeWindows,
+  SANDBOX,
   SOURCE_OPTIONS,
   sourceName,
   splitByDay,
   sumUsage,
+  USAGE_KINDS,
   type HeavyTask,
   type UsageFilter,
   type UsageRecord,
@@ -33,7 +36,9 @@ import { cn } from "@/lib/utils";
 import {
   changeText,
   DrillName,
-  formatHours,
+  formatCpuHours,
+  formatDecimal,
+  formatGpuHours,
   formatStorage,
   formatTokens,
   MetricSelector,
@@ -43,14 +48,14 @@ import {
 } from "./parts";
 import { readList, useQueryState } from "./use-query-state";
 
-type MetricKey = "tokens" | "average" | "sandbox" | "storage";
+type MetricKey = "tokens" | "gpu" | "cpu" | "storage";
 type Dimension = "agent" | "key" | "model" | "user";
 
 const DIMENSIONS: Record<Dimension, { label: string; column: string; search: string; empty: string; keyOf: (record: UsageRecord) => string | undefined }> = {
-  agent: { label: "按智能体", column: "智能体", search: "搜索智能体名称", empty: "未归属", keyOf: (record) => record.agentId },
-  key: { label: "按 API Key", column: "来源", search: "搜索 API Key 名称", empty: "存储，不分来源", keyOf: (record) => record.source },
-  model: { label: "按模型", column: "模型", search: "搜索模型名称", empty: "沙箱和存储，不分模型", keyOf: (record) => record.model },
-  user: { label: "按使用人", column: "使用人", search: "搜索使用人", empty: "API Key 调用和存储，不分使用人", keyOf: (record) => record.user },
+  agent: { label: "按智能体", column: "智能体", search: "搜索智能体名称", empty: "空闲", keyOf: (record) => record.agentId },
+  key: { label: "按 API Key", column: "来源", search: "搜索 API Key 名称", empty: "分不到来源", keyOf: (record) => record.source },
+  model: { label: "按模型", column: "模型", search: "搜索模型名称", empty: "分不到模型", keyOf: (record) => record.model },
+  user: { label: "按使用人", column: "使用人", search: "搜索使用人", empty: "分不到使用人", keyOf: (record) => record.user },
 };
 
 const PARAM_OF: Record<Dimension, string> = { agent: "agent", key: "key", model: "model", user: "user" };
@@ -59,8 +64,8 @@ const averageTokens = (totals: UsageTotals) => (totals.sessions > 0 ? totals.tok
 
 const METRICS: Record<MetricKey, { label: string; valueOf: (totals: UsageTotals) => number; format: (value: number) => string }> = {
   tokens: { label: "Token 用量", valueOf: (totals) => totals.tokens, format: formatTokens },
-  average: { label: "每次会话 Token", valueOf: averageTokens, format: formatTokens },
-  sandbox: { label: "沙箱时长", valueOf: (totals) => totals.sandboxHours, format: formatHours },
+  gpu: { label: "GPU 占用", valueOf: (totals) => totals.gpuHours, format: formatGpuHours },
+  cpu: { label: "CPU 占用", valueOf: (totals) => totals.cpuHours, format: formatCpuHours },
   storage: { label: "存储占用", valueOf: (totals) => totals.storageGb, format: formatStorage },
 };
 
@@ -84,10 +89,54 @@ interface UsageRow {
   share: number;
 }
 
+const RULES = [
+  {
+    id: "gpu",
+    resource: "GPU",
+    counted: "本地部署的对话模型，以及知识库和记忆库检索用的向量模型。单位是卡数 × 小时。",
+    shared: "按每次模型调用的处理时间分。走外部接口的模型不占本地 GPU，只计 Token。",
+  },
+  {
+    id: "cpu",
+    resource: "CPU 和内存",
+    counted: `沙箱和检索服务。每个使用人一个沙箱，固定 ${SANDBOX.cores} 核 ${SANDBOX.memoryGb} GB，约 ${SANDBOX.hours} 小时到期。单位是核数 × 小时。`,
+    shared: "沙箱按智能体在里面运行的时间分，检索服务按每次检索的处理时间分。",
+  },
+  {
+    id: "storage",
+    resource: "存储",
+    counted: "知识库、记忆库、会话文件和产物，取最后一天的占用。",
+    shared: "几个智能体共用的知识库和记忆库，按检索次数分。分不到来源、模型和使用人。",
+  },
+];
+
+function RulesModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <Modal title="计算口径" visible={visible} onCancel={onClose} footer={null} style={{ width: 800 }}>
+      <Table
+        className="service-manage-table"
+        border={false}
+        pagination={false}
+        rowKey="id"
+        data={RULES}
+        columns={[
+          { title: "资源", dataIndex: "resource", width: 110 },
+          { title: "算哪些", dataIndex: "counted" },
+          { title: "怎么分到智能体", dataIndex: "shared" },
+        ]}
+      />
+      <p className="mt-4 text-[14px] leading-[22px] text-[color:var(--color-text-2)]">
+        机器开着就占用硬件，没有智能体在用的部分记为“空闲”。网关、数据库等平台公共服务不计入。以上规格都是示例。
+      </p>
+    </Modal>
+  );
+}
+
 export function CostAnalysisPage() {
   const workspace = useCurrentWorkspace();
   const agents = useAgents();
   const { params, setQuery } = useQueryState();
+  const [rulesVisible, setRulesVisible] = useState(false);
 
   const range = readRange(params.get("range"));
   const requestedMetric = params.get("metric");
@@ -125,6 +174,7 @@ export function CostAnalysisPage() {
       previousRecords,
       totals: sumUsage(records),
       previousTotals: sumUsage(previousRecords),
+      idle: sumUsage(records.filter((record) => record.kind === "idle")),
       days: splitByDay(current, records).map(sumUsage),
     };
   }, [filter, range]);
@@ -148,7 +198,7 @@ export function CostAnalysisPage() {
           share: total > 0 ? value / total : 0,
         };
       })
-      .sort((a, b) => Number(a.key === undefined) - Number(b.key === undefined) || b.value - a.value || b.totals.tokens - a.totals.tokens);
+      .sort((a, b) => b.value - a.value || b.totals.tokens - a.totals.tokens);
   }, [data, dimension, metric, nameOf]);
 
   const trend = useMemo(() => {
@@ -159,14 +209,14 @@ export function CostAnalysisPage() {
             { name: "输入 Token", color: "#184ff2", type: "bar", stack: "tokens", data: data.days.map((day) => day.inputTokens) },
             { name: "输出 Token", color: "#13a8a8", type: "bar", stack: "tokens", data: data.days.map((day) => day.outputTokens) },
           ]
-        : [
-            {
-              name: METRICS[metric].label,
-              color: "#184ff2",
-              type: metric === "sandbox" ? "bar" : "line",
-              data: data.days.map(METRICS[metric].valueOf),
-            },
-          ];
+        : USAGE_KINDS.flatMap((kind): TrendSeries[] => {
+            const values = splitByDay(data.window, data.records.filter((record) => record.kind === kind.value)).map((records) =>
+              METRICS[metric].valueOf(sumUsage(records))
+            );
+            return values.some((value) => value > 0)
+              ? [{ name: kind.label, color: kind.color, type: "bar", stack: metric, data: values }]
+              : [];
+          });
     return { labels, series };
   }, [data, metric]);
 
@@ -190,6 +240,14 @@ export function CostAnalysisPage() {
       (filter.models.length === 0 || filter.models.includes(task.model)) &&
       (filter.users.length === 0 || (task.user !== undefined && filter.users.includes(task.user)))
   );
+
+  const noteOf = (key: MetricKey, value: number) => {
+    const change = changeText(value, METRICS[key].valueOf(previousTotals));
+    if (key !== "gpu" && key !== "cpu") return change;
+    const idle = METRICS[key].valueOf(data.idle);
+    const memory = key === "cpu" ? `，内存 ${formatDecimal(value * MEMORY_GB_PER_CORE)} GB·时` : "";
+    return `${idle > 0 ? `空闲占 ${formatPercent(idle / value)}` : change}${memory}`;
+  };
 
   /** 点了某一行就筛出它，接着按还没筛过的维度看 */
   const drillInto = (key: string) => {
@@ -217,16 +275,16 @@ export function CostAnalysisPage() {
         </span>
       ),
     })),
-    // 平均值不能相加，没有占比
-    ...(metric === "average"
-      ? []
-      : [
-          {
-            title: `${METRICS[metric].label}占比`,
-            width: 130,
-            render: (_: unknown, row: UsageRow) => (row.value > 0 ? formatPercent(row.share) : "—"),
-          },
-        ]),
+    {
+      title: "每次会话 Token",
+      width: 130,
+      render: (_: unknown, row: UsageRow) => (row.totals.tokens > 0 ? formatTokens(averageTokens(row.totals)) : "—"),
+    },
+    {
+      title: `${METRICS[metric].label}占比`,
+      width: 130,
+      render: (_: unknown, row: UsageRow) => (row.value > 0 ? formatPercent(row.share) : "—"),
+    },
     {
       title: "较上一周期",
       width: 110,
@@ -239,15 +297,16 @@ export function CostAnalysisPage() {
   ];
 
   const taskColumns: TableColumnProps<HeavyTask>[] = [
-    { title: "任务", width: 300, render: (_: unknown, row: HeavyTask) => <TableEllipsisCell tooltip={row.title}>{row.title}</TableEllipsisCell> },
-    { title: "智能体", width: 160, render: (_: unknown, row: HeavyTask) => nameOf("agent", row.agentId) },
+    { title: "任务", width: 270, render: (_: unknown, row: HeavyTask) => <TableEllipsisCell tooltip={row.title}>{row.title}</TableEllipsisCell> },
+    { title: "智能体", width: 150, render: (_: unknown, row: HeavyTask) => nameOf("agent", row.agentId) },
     { title: "来源", width: 140, render: (_: unknown, row: HeavyTask) => (row.user ? `平台内 · ${row.user}` : sourceName(row.source)) },
-    { title: "模型", dataIndex: "model", width: 150 },
-    { title: "Token", width: 90, render: (_: unknown, row: HeavyTask) => formatTokens(row.tokens) },
-    { title: "时间", dataIndex: "time", width: 120 },
+    { title: "模型", dataIndex: "model", width: 170 },
+    { title: "Token", width: 80, render: (_: unknown, row: HeavyTask) => formatTokens(row.tokens) },
+    { title: "GPU 占用", width: 100, render: (_: unknown, row: HeavyTask) => (row.gpuHours > 0 ? formatGpuHours(row.gpuHours) : "—") },
+    { title: "时间", dataIndex: "time", width: 115 },
     {
       title: "操作",
-      width: 100,
+      width: 90,
       render: () => (
         <Link href="/trace" className={TEXT_LINK_CLASS}>
           查看链路
@@ -280,7 +339,14 @@ export function CostAnalysisPage() {
 
   return (
     <div className="flex min-h-full min-w-[1000px] flex-col bg-[color:var(--color-bg-2)]">
-      <PageHeader title="成本分析" />
+      <PageHeader
+        title="成本分析"
+        extra={
+          <Button type="secondary" onClick={() => setRulesVisible(true)}>
+            计算口径
+          </Button>
+        }
+      />
       <div className="flex flex-1 flex-col gap-4 p-6">
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <RangeSwitch value={range} onChange={(next) => setQuery({ range: next })} />
@@ -305,10 +371,10 @@ export function CostAnalysisPage() {
               title="用量概况"
               description={
                 filter.models.length > 0
-                  ? "筛选了模型，沙箱时长和存储占用不计入。"
+                  ? "筛选了模型，只看它的 Token 和 GPU。"
                   : filter.sources.length > 0 || filter.users.length > 0
-                    ? "筛选了来源或使用人，存储占用不计入。"
-                    : "外部接入的智能体只统计经过平台的模型调用，存储占用取最后一天的值。"
+                    ? "存储占用分不到来源和使用人，没有计入。"
+                    : "机器开着但没有智能体在用的部分记为“空闲”。选了智能体后，只看它用掉的部分。"
               }
             >
               <MetricSelector
@@ -320,7 +386,7 @@ export function CostAnalysisPage() {
                     key,
                     label: METRICS[key].label,
                     value: metricText(key, totals),
-                    note: value > 0 ? changeText(value, METRICS[key].valueOf(previousTotals)) : "当前筛选下没有用量",
+                    note: value > 0 ? noteOf(key, value) : "当前筛选下没有占用",
                   };
                 })}
               />
@@ -363,16 +429,17 @@ export function CostAnalysisPage() {
                 rowKey={(row) => row.id}
                 searchPlaceholder={DIMENSIONS[dimension].search}
                 searchText={(row) => row.name}
-                scrollX={1060}
+                scrollX={1130}
               />
             </SectionCard>
 
             <SectionCard title="Token 用量最高的任务">
-              <DataTable<HeavyTask> rows={tasks} columns={taskColumns} rowKey={(row) => row.id} scrollX={1060} />
+              <DataTable<HeavyTask> rows={tasks} columns={taskColumns} rowKey={(row) => row.id} scrollX={1115} />
             </SectionCard>
           </>
         )}
       </div>
+      <RulesModal visible={rulesVisible} onClose={() => setRulesVisible(false)} />
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function MyClawCapabilitiesPage({
               value="agents"
               className="h-auto rounded-none border-0 bg-transparent px-0 py-0 text-[24px] font-normal leading-9 text-[#646c85] shadow-none transition-colors hover:text-[#292f42] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#0f131f] data-[state=active]:shadow-none"
             >
-              Agent
+             智能体
             </TabsTrigger>
             <TabsTrigger
               value="skills"

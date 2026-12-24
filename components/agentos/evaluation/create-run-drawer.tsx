@@ -145,11 +145,11 @@ export function CreateRunDrawer({
       </Form.Item>
 
       <Form.Item
-        label="Agent"
+        label="智能体"
         field="agentId"
-        rules={[{ required: true, message: "请选择 Agent" }]}
+        rules={[{ required: true, message: "请选择智能体" }]}
       >
-        <AgentSelect placeholder="请选择要评测的 Agent" />
+        <AgentSelect placeholder="请选择要评测的智能体" />
       </Form.Item>
 
       <Form.Item
@@ -287,7 +287,7 @@ function GraderSelectorGroups({
       {blackBox ? (
         <Alert
           type="info"
-          content="看不到这个 Agent 的执行过程，只评结果"
+          content="看不到这个智能体的执行过程，只评结果"
         />
       ) : null}
       <Checkbox.Group
@@ -311,7 +311,7 @@ function GraderSelectorGroups({
               ) : null}
               {blackBox && group.value === "process" ? (
                 <span className="text-[12px] leading-[18px] text-[color:var(--color-text-3)]">
-                  看不到这个 Agent 的执行过程，只评结果
+                  看不到这个智能体的执行过程，只评结果
                 </span>
               ) : null}
             </div>
@@ -325,7 +325,7 @@ function GraderSelectorGroups({
                     </span>
                     {disabled ? (
                       <span className="ml-2 text-[12px] text-[color:var(--color-text-4)]">
-                        看不到这个 Agent 的执行过程，只评结果
+                        看不到这个智能体的执行过程，只评结果
                       </span>
                     ) : null}
                   </Checkbox>

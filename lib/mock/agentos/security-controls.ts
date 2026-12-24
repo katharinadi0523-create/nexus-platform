@@ -125,9 +125,9 @@ export interface TransferRecord {
 }
 
 export const TRANSFER_RECORDS: TransferRecord[] = [
-  { id: "tr-1", fileName: "供应商报价汇总.xlsx", sizeMb: 2.4, direction: "outbound", user: "Rowan", agentName: "供应商询价 Agent", target: "supplier.example.com", result: "passed", time: "2026-12-23 09:48" },
+  { id: "tr-1", fileName: "供应商报价汇总.xlsx", sizeMb: 2.4, direction: "outbound", user: "Rowan", agentName: "供应商询价智能体", target: "supplier.example.com", result: "passed", time: "2026-12-23 09:48" },
   { id: "tr-2", fileName: "客户联系人名单.csv", sizeMb: 0.8, direction: "outbound", user: "雷艳艳", agentName: "办公助理 Claw", target: "mail.example.com", result: "pending", reason: "含 126 个手机号", time: "2026-12-23 09:31" },
-  { id: "tr-3", fileName: "投标文件正文.pdf", sizeMb: 18.6, direction: "upload", user: "赵士杰", agentName: "标书审查 Agent", result: "passed", time: "2026-12-23 09:20" },
+  { id: "tr-3", fileName: "投标文件正文.pdf", sizeMb: 18.6, direction: "upload", user: "赵士杰", agentName: "标书审查智能体", result: "passed", time: "2026-12-23 09:20" },
   { id: "tr-4", fileName: "员工信息表.xlsx", sizeMb: 1.1, direction: "download", user: "孙佳怡", agentName: "办公助理 Claw", result: "masked", reason: "身份证号、手机号已打码", time: "2026-12-23 08:55" },
   { id: "tr-5", fileName: "部署脚本.tar.gz", sizeMb: 64, direction: "upload", user: "周天野", agentName: "部署助手", result: "blocked", reason: "不允许上传压缩包", time: "2026-12-22 18:12" },
   { id: "tr-6", fileName: "季度财务报表.xlsx", sizeMb: 3.2, direction: "outbound", user: "赵士杰", agentName: "风控审核 Claw", target: "pan.example.net", result: "blocked", reason: "目标不在允许名单里", time: "2026-12-22 16:40" },
@@ -241,7 +241,7 @@ const INITIAL: SecurityControlsState = {
     { id: "req-1", ruleName: "执行部署或重启服务", agentName: "部署助手", requester: "周天野", action: "重启生产环境的工单服务", detail: "systemctl restart ticket-service（build-server-02）", risk: "critical", status: "pending", createdAt: "2026-12-23 09:52" },
     { id: "req-2", ruleName: "对外发送邮件或消息", agentName: "办公助理 Claw", requester: "雷艳艳", action: "给 3 位客户发送会议纪要", detail: "收件人：3 个外部邮箱；附件：版本评审纪要.docx", risk: "high", status: "pending", createdAt: "2026-12-23 09:34" },
     { id: "req-3", ruleName: "修改业务数据库", agentName: "运维值守 Claw", requester: "邸若楠", action: "把 12 张工单改成已关闭", detail: "UPDATE tickets SET status = 'closed' WHERE …（运维工单库，12 行）", risk: "critical", status: "approved", createdAt: "2026-12-23 08:40", handler: "邸若楠、周天野", handledAt: "2026-12-23 08:46" },
-    { id: "req-4", ruleName: "向供应商发起询价", agentName: "供应商询价 Agent", requester: "Rowan", action: "向 8 家供应商询价", detail: "物料：服务器内存条 200 根", risk: "high", status: "approved", createdAt: "2026-12-22 16:18", handler: "Rowan", handledAt: "2026-12-22 16:25" },
+    { id: "req-4", ruleName: "向供应商发起询价", agentName: "供应商询价智能体", requester: "Rowan", action: "向 8 家供应商询价", detail: "物料：服务器内存条 200 根", risk: "high", status: "approved", createdAt: "2026-12-22 16:18", handler: "Rowan", handledAt: "2026-12-22 16:25" },
     { id: "req-5", ruleName: "批量删除数据", agentName: "运维值守 Claw", requester: "邸若楠", action: "清理 90 天前的告警记录", detail: "DELETE FROM alerts …（运维工单库，4210 行）", risk: "critical", status: "rejected", createdAt: "2026-12-22 14:02", handler: "Rowan", handledAt: "2026-12-22 14:10", comment: "先归档再删除" },
     { id: "req-6", ruleName: "提交付款或报销", agentName: "办公助理 Claw", requester: "孙佳怡", action: "提交会议场地报销", detail: "金额 6800 元", risk: "critical", status: "timeout", createdAt: "2026-12-21 17:30", handledAt: "2026-12-21 21:30" },
   ],

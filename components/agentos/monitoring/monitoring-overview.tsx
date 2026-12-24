@@ -287,7 +287,7 @@ export function MonitoringOverview() {
           <FieldList
             columns={1}
             fields={[
-              { label: "运行中沙箱", value: "42 个，上限 60 个" },
+              { label: "运行中沙箱", value: "9 个，上限 20 个" },
               { label: "启动等待", value: "P95 14 秒，没有排队" },
               { label: "启动失败率", value: "风控数据分析 v7 为 12%，其他环境都低于 1%" },
             ]}

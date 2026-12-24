@@ -1,5 +1,6 @@
 import { agentDetails } from "@/lib/mock/agentos/agent-details";
 import { findAgent } from "@/lib/mock/agentos/agents";
+import type { PublishScope } from "@/lib/agentos/publish-scope";
 
 /* ---------- 人员 ---------- */
 
@@ -20,13 +21,10 @@ export const SPACE_PEOPLE: SpacePerson[] = [
   { name: "陈雨桐", role: "使用者" },
 ];
 
-export const DEPARTMENTS = ["研发中心", "运维中心", "综合办公室", "采购部", "客服中心", "财务部"];
-
 /* ---------- 版本和发布 ---------- */
 
 export type VersionStatus = "draft" | "reviewing" | "rejected" | "canary" | "online" | "history";
 export type ReleaseChannel = "plaza" | "api" | "web" | "im";
-export type ScopeType = "all" | "department" | "member";
 
 export const VERSION_STATUS_LABEL: Record<VersionStatus, string> = {
   draft: "未发布",
@@ -44,11 +42,8 @@ export const RELEASE_CHANNELS: { value: ReleaseChannel; label: string; descripti
   { value: "im", label: "企业即时通讯", description: "作为机器人加入企业的聊天工具" },
 ];
 
-export interface ReleaseScope {
-  type: ScopeType;
-  /** 部门名或成员名；全空间时为空 */
-  values: string[];
-}
+/** 上架范围。智能体除了组织和公开，还可以只给指定成员。 */
+export type ReleaseScope = PublishScope | { type: "member"; members: string[] };
 
 export interface ReleaseTarget {
   channels: ReleaseChannel[];
@@ -87,7 +82,7 @@ export const APPROVAL_TYPES: { value: ApprovalType; label: string; description: 
   { value: "register", label: "注册", description: "把新的智能体登记到本空间" },
   { value: "access", label: "准入", description: "允许智能体或镜像进入生产环境运行" },
   { value: "release", label: "发布", description: "让某个版本上线给用户使用" },
-  { value: "permission", label: "权限变更", description: "扩大智能体能访问的资源或可用范围" },
+  { value: "permission", label: "权限变更", description: "扩大智能体能访问的资源或上架范围" },
 ];
 
 export const APPROVAL_TYPE_LABEL = Object.fromEntries(
@@ -123,7 +118,8 @@ export interface ApprovalStep extends FlowStep {
 export type ApprovalEffect =
   | { kind: "release"; agentId: string; version: string; target: ReleaseTarget; canaryPercent?: number }
   | { kind: "target"; agentId: string; target: ReleaseTarget }
-  | { kind: "image"; imageId: string };
+  | { kind: "image"; imageId: string }
+  | { kind: "knowledge"; itemId: string };
 
 export interface ApprovalRequest {
   id: string;
@@ -201,6 +197,16 @@ export function configFromDetail(detail: (typeof agentDetails)[string] | undefin
       { label: "用途说明", value: detail.description },
     ];
   }
+  if (detail.team) {
+    const nameOf = (id: string) => findAgent(id)?.name ?? id;
+    return [
+      { label: "主智能体", value: nameOf(detail.team.leadId) },
+      { label: "成员", value: list(detail.team.members.map((member) => `${nameOf(member.agentId)}（${member.duty}）`)) },
+      { label: "目标", value: detail.team.goal },
+      { label: "说明", value: detail.team.instructions || "—" },
+      { label: "文件", value: list(detail.team.files.map((file) => file.name)) },
+    ];
+  }
   return [
     { label: "模型", value: detail.model ?? "—" },
     { label: "提示词", value: detail.prompt ?? "—" },
@@ -217,14 +223,14 @@ const CLAW_CONFIG: Record<string, LabeledValue[]> = {
     { label: "提示词", value: "你负责运维值守。收到告警后先判断级别，再查日志定位原因，高风险操作先请示值班人。" },
     { label: "技能", value: "日志检索、告警归并、值班通知" },
     { label: "连接器", value: "监控平台、工单系统" },
-    { label: "成员", value: "部署助手、工单分类 Agent" },
+    { label: "成员", value: "部署助手、工单分类智能体" },
   ],
   "claw-office-assist": [
     { label: "模型", value: "Qwen 2.5 72B" },
     { label: "提示词", value: "你负责日常办公事务。起草通知前先确认收件范围，涉及制度时引用原文。" },
     { label: "技能", value: "公文写作、会议纪要、表格整理" },
     { label: "连接器", value: "日历、邮件" },
-    { label: "成员", value: "标书审查 Agent" },
+    { label: "成员", value: "标书审查智能体" },
   ],
 };
 
@@ -264,9 +270,11 @@ function seedVersions(agentId: string, seeds: VersionSeed[], extra?: Partial<Age
   }));
 }
 
+const orgScope = (...orgIds: string[]): ReleaseScope => ({ type: "org", orgIds, includeChildren: true });
+
 const OPS_TARGET: ReleaseTarget = {
   channels: ["plaza", "api"],
-  scope: { type: "department", values: ["运维中心", "研发中心"] },
+  scope: orgScope("ops", "rd"),
 };
 
 export const INITIAL_VERSIONS: AgentVersion[] = [
@@ -334,17 +342,17 @@ export const INITIAL_VERSIONS: AgentVersion[] = [
 ];
 
 export const INITIAL_TARGETS: Record<string, ReleaseTarget> = {
-  "claw-ops-watch": { channels: ["plaza"], scope: { type: "department", values: ["运维中心"] } },
-  "claw-office-assist": { channels: ["plaza", "im"], scope: { type: "all", values: [] } },
-  "claw-research-pm": { channels: ["plaza"], scope: { type: "department", values: ["研发中心"] } },
-  "claw-scientific-research": { channels: ["plaza"], scope: { type: "department", values: ["研发中心"] } },
-  "claw-risk-review": { channels: ["plaza", "web"], scope: { type: "department", values: ["财务部", "采购部"] } },
-  "multi-agent-scientific-research": { channels: ["plaza"], scope: { type: "department", values: ["研发中心"] } },
-  "flow-01": { channels: ["plaza", "api"], scope: { type: "department", values: ["研发中心"] } },
-  "hosted-tender": { channels: ["plaza"], scope: { type: "department", values: ["采购部"] } },
-  "cli-deploy": { channels: ["plaza"], scope: { type: "member", values: ["邸若楠", "周天野"] } },
-  "a2a-supplier": { channels: ["plaza", "api"], scope: { type: "department", values: ["采购部"] } },
-  "legacy-faq": { channels: ["plaza"], scope: { type: "all", values: [] } },
+  "claw-ops-watch": { channels: ["plaza"], scope: orgScope("ops") },
+  "claw-office-assist": { channels: ["plaza", "im"], scope: { type: "public" } },
+  "claw-research-pm": { channels: ["plaza"], scope: orgScope("rd") },
+  "claw-scientific-research": { channels: ["plaza"], scope: orgScope("rd") },
+  "claw-risk-review": { channels: ["plaza", "web"], scope: orgScope("finance", "purchase") },
+  "multi-agent-scientific-research": { channels: ["plaza"], scope: orgScope("rd") },
+  "flow-01": { channels: ["plaza", "api"], scope: orgScope("rd") },
+  "hosted-tender": { channels: ["plaza"], scope: orgScope("purchase") },
+  "cli-deploy": { channels: ["plaza"], scope: { type: "member", members: ["邸若楠", "周天野"] } },
+  "a2a-supplier": { channels: ["plaza", "api"], scope: orgScope("purchase") },
+  "legacy-faq": { channels: ["plaza"], scope: { type: "public" } },
 };
 
 /** 灰度期间两个版本的表现。刚开始灰度的还没有数据。 */
@@ -403,16 +411,16 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
   {
     id: "SP-1048",
     type: "release",
-    title: "发布 回归测试 Agent v1.0",
+    title: "发布 回归测试智能体 v1.0",
     agentId: "hosted-test",
-    subject: "回归测试 Agent",
+    subject: "回归测试智能体",
     applicant: "周天野",
     createdAt: "2026-12-23 09:12",
     reason: "研发中心已内部试用一周，希望开放给全部研发同事。",
     fields: [
       { label: "版本", value: "v1.0" },
       { label: "发布渠道", value: "智能体广场" },
-      { label: "可用范围", value: "研发中心" },
+      { label: "上架范围", value: "研发中心（含下级）" },
       { label: "上线方式", value: "全量发布" },
     ],
     steps: [passed(SECURITY_STEP, "赵士杰", "2026-12-23 09:31", "代码仓库是只读凭证，没有写权限。"), ADMIN_STEP],
@@ -421,14 +429,14 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
       kind: "release",
       agentId: "hosted-test",
       version: "v1.0",
-      target: { channels: ["plaza"], scope: { type: "department", values: ["研发中心"] } },
+      target: { channels: ["plaza"], scope: orgScope("rd") },
     },
   },
   {
     id: "SP-1047",
     type: "register",
-    title: "注册 合同比对 Agent",
-    subject: "合同比对 Agent",
+    title: "注册 合同比对智能体",
+    subject: "合同比对智能体",
     applicant: "雷艳艳",
     createdAt: "2026-12-23 08:58",
     reason: "法务合作方提供的服务，用来比对合同修订稿。",
@@ -452,7 +460,7 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
     fields: [
       { label: "版本", value: "v1.3" },
       { label: "发布渠道", value: "智能体广场、网页嵌入" },
-      { label: "可用范围", value: "财务部、采购部" },
+      { label: "上架范围", value: "财务部、采购部" },
       { label: "上线方式", value: "全量发布" },
     ],
     steps: [
@@ -465,9 +473,9 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
   {
     id: "SP-1045",
     type: "permission",
-    title: "供应商询价 Agent 申请访问采购合同库",
+    title: "供应商询价智能体申请访问采购合同库",
     agentId: "a2a-supplier",
-    subject: "供应商询价 Agent",
+    subject: "供应商询价智能体",
     applicant: "Rowan",
     createdAt: "2026-12-22 19:20",
     reason: "询价时需要参考历史成交价。",
@@ -482,16 +490,16 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
   {
     id: "SP-1044",
     type: "release",
-    title: "发布 工单分类 Agent v1.0",
+    title: "发布 工单分类智能体 v1.0",
     agentId: "api-ticket",
-    subject: "工单分类 Agent",
+    subject: "工单分类智能体",
     applicant: "邸若楠",
     createdAt: "2026-12-22 18:40",
     reason: "客服中心计划下周切换到自动分类。",
     fields: [
       { label: "版本", value: "v1.0" },
       { label: "发布渠道", value: "API 调用" },
-      { label: "可用范围", value: "客服中心" },
+      { label: "上架范围", value: "客服中心" },
       { label: "上线方式", value: "全量发布" },
     ],
     steps: [SECURITY_STEP, ADMIN_STEP],
@@ -500,7 +508,7 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
       kind: "release",
       agentId: "api-ticket",
       version: "v1.0",
-      target: { channels: ["api"], scope: { type: "department", values: ["客服中心"] } },
+      target: { channels: ["api"], scope: orgScope("service") },
     },
   },
   {
@@ -515,7 +523,7 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
     fields: [
       { label: "版本", value: "v1.8" },
       { label: "发布渠道", value: "智能体广场、企业即时通讯" },
-      { label: "可用范围", value: "全空间" },
+      { label: "上架范围", value: "公开发布" },
       { label: "上线方式", value: "全量发布" },
     ],
     steps: [
@@ -554,7 +562,7 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
     fields: [
       { label: "版本", value: "v2.3" },
       { label: "发布渠道", value: "智能体广场、API 调用" },
-      { label: "可用范围", value: "运维中心、研发中心" },
+      { label: "上架范围", value: "运维中心、研发中心（含下级）" },
       { label: "上线方式", value: "灰度发布，先给 20% 的新会话" },
     ],
     steps: [
@@ -635,25 +643,25 @@ const version = (agentId: string, name: string) => `${findAgent(agentId)?.name ?
 const AUDIT_SEEDS: AuditSeed[] = [
   ["2026-12-23 10:12", "周天野", "approval", "提交申请", "镜像准入 风控模型镜像 1.8", "风控审核需要评分库，预置镜像里没有。", { approvalId: "SP-1049" }],
   ["2026-12-23 09:36", "邸若楠", "agent", "修改配置", "运维值守 Claw", "调整告警级别的判断口径。", { agentId: "claw-ops-watch", changes: [{ label: "提示词", before: "收到告警后先查日志定位原因。", after: "收到告警后先判断级别，再查日志定位原因。" }] }],
-  ["2026-12-23 09:31", "赵士杰", "approval", "通过审批", "发布 回归测试 Agent v1.0", "安全审核通过：代码仓库是只读凭证，没有写权限。", { agentId: "hosted-test", approvalId: "SP-1048" }],
+  ["2026-12-23 09:31", "赵士杰", "approval", "通过审批", "发布 回归测试智能体 v1.0", "安全审核通过：代码仓库是只读凭证，没有写权限。", { agentId: "hosted-test", approvalId: "SP-1048" }],
   ["2026-12-23 09:18", "赵士杰", "approval", "驳回审批", "发布 风控审核 Claw v1.3", "自动通过的金额上限没有依据，请先和财务部确认。", { agentId: "claw-risk-review", approvalId: "SP-1046" }],
-  ["2026-12-23 09:12", "周天野", "release", "提交发布", version("hosted-test", "v1.0"), "全量发布到智能体广场，可用范围为研发中心。", { agentId: "hosted-test", approvalId: "SP-1048" }],
+  ["2026-12-23 09:12", "周天野", "release", "提交发布", version("hosted-test", "v1.0"), "全量发布到智能体广场，上架范围为研发中心（含下级）。", { agentId: "hosted-test", approvalId: "SP-1048" }],
   ["2026-12-23 09:05", "系统", "release", "开始灰度", version("claw-ops-watch", "v2.3"), "审批通过后自动执行，20% 的新会话使用 v2.3。", { agentId: "claw-ops-watch", approvalId: "SP-1041", source: "系统" }],
   ["2026-12-23 09:05", "孙佳怡", "approval", "通过审批", "灰度发布 运维值守 Claw v2.3", "空间管理员审批通过：同意，全量前请补上评测结果。", { agentId: "claw-ops-watch", approvalId: "SP-1041" }],
-  ["2026-12-23 08:58", "雷艳艳", "approval", "提交申请", "注册 合同比对 Agent", "法务合作方提供的服务，用来比对合同修订稿。", { approvalId: "SP-1047" }],
+  ["2026-12-23 08:58", "雷艳艳", "approval", "提交申请", "注册 合同比对智能体", "法务合作方提供的服务，用来比对合同修订稿。", { approvalId: "SP-1047" }],
   ["2026-12-23 08:55", "周天野", "release", "提交发布", version("claw-risk-review", "v1.3"), "全量发布到智能体广场和网页嵌入。", { agentId: "claw-risk-review", approvalId: "SP-1046" }],
   ["2026-12-23 08:52", "刘浩然", "agent", "生成版本", version("claw-risk-review", "v1.3"), "放宽小额报销的自动通过条件。", { agentId: "claw-risk-review" }],
-  ["2026-12-23 08:31", "陈雨桐", "permission", "修改可用范围", "风控审核 Claw", "没有这个智能体的管理权限，操作没有执行。", { agentId: "claw-risk-review", result: "denied" }],
+  ["2026-12-23 08:31", "陈雨桐", "permission", "修改上架范围", "风控审核 Claw", "没有这个智能体的管理权限，操作没有执行。", { agentId: "claw-risk-review", result: "denied" }],
   ["2026-12-23 08:20", "陈雨桐", "system", "登录", "控制台", "密码登录。"],
-  ["2026-12-22 20:05", "雷艳艳", "approval", "通过审批", "供应商询价 Agent 申请访问采购合同库", "资源负责人审批通过：只读可以，合同附件不开放。", { agentId: "a2a-supplier", approvalId: "SP-1045" }],
-  ["2026-12-22 19:20", "Rowan", "approval", "提交申请", "供应商询价 Agent 申请访问采购合同库", "询价时需要参考历史成交价。", { agentId: "a2a-supplier", approvalId: "SP-1045" }],
+  ["2026-12-22 20:05", "雷艳艳", "approval", "通过审批", "供应商询价智能体申请访问采购合同库", "资源负责人审批通过：只读可以，合同附件不开放。", { agentId: "a2a-supplier", approvalId: "SP-1045" }],
+  ["2026-12-22 19:20", "Rowan", "approval", "提交申请", "供应商询价智能体申请访问采购合同库", "询价时需要参考历史成交价。", { agentId: "a2a-supplier", approvalId: "SP-1045" }],
   ["2026-12-22 19:02", "系统", "release", "全量发布", version("claw-office-assist", "v1.8"), "审批通过后自动执行，替换线上的 v1.7。", { agentId: "claw-office-assist", approvalId: "SP-1043", source: "系统", changes: [{ label: "线上版本", before: "v1.7", after: "v1.8" }] }],
   ["2026-12-22 19:02", "邸若楠", "approval", "通过审批", "发布 办公助理 Claw v1.8", "空间管理员审批通过。", { agentId: "claw-office-assist", approvalId: "SP-1043" }],
-  ["2026-12-22 18:40", "邸若楠", "release", "提交发布", version("api-ticket", "v1.0"), "全量发布到 API 调用，可用范围为客服中心。", { agentId: "api-ticket", approvalId: "SP-1044" }],
+  ["2026-12-22 18:40", "邸若楠", "release", "提交发布", version("api-ticket", "v1.0"), "全量发布到 API 调用，上架范围为客服中心。", { agentId: "api-ticket", approvalId: "SP-1044" }],
   ["2026-12-22 17:35", "周天野", "approval", "提交申请", "代码助手 申请进入生产环境", "需要在发布窗口期协助排查线上代码问题。", { agentId: "cli-code", approvalId: "SP-1042" }],
   ["2026-12-22 15:42", "邸若楠", "credential", "更换凭证", "工单系统凭证", "旧凭证到期，更换后立即生效。", { agentId: "api-ticket" }],
-  ["2026-12-22 14:15", "Rowan", "credential", "创建访问密钥", "采购系统对接", "允许调用供应商询价 Agent，有效期 90 天。", { agentId: "a2a-supplier" }],
-  ["2026-12-22 11:46", "赵士杰", "agent", "修改配置", "标书审查 Agent", "增加企业资质核验。", { agentId: "hosted-tender", changes: [{ label: "连接器", before: "无", after: "企业资质查询" }, { label: "凭证", before: "无", after: "企业资质查询凭证" }] }],
+  ["2026-12-22 14:15", "Rowan", "credential", "创建访问密钥", "采购系统对接", "允许调用供应商询价智能体，有效期 90 天。", { agentId: "a2a-supplier" }],
+  ["2026-12-22 11:46", "赵士杰", "agent", "修改配置", "标书审查智能体", "增加企业资质核验。", { agentId: "hosted-tender", changes: [{ label: "连接器", before: "无", after: "企业资质查询" }, { label: "凭证", before: "无", after: "企业资质查询凭证" }] }],
   ["2026-12-22 10:08", "雷艳艳", "resource", "删除文档", "知识库「采购合同库」", "删除 3 份过期合同。"],
   ["2026-12-21 16:33", "周天野", "resource", "更新技能", "测试用例生成", "从 1.3.0 更新到 1.4.0。", { changes: [{ label: "版本", before: "1.3.0", after: "1.4.0" }] }],
   ["2026-12-20 16:30", "周天野", "agent", "连接智能体", "代码助手", "从 MacBook Pro 接入，写操作前询问。", { agentId: "cli-code" }],

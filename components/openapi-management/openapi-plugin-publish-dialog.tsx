@@ -1,5 +1,6 @@
 "use client";
 
+import { PublishScopeField } from "@/components/agentos/shared/publish-scope-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,17 +10,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select } from "@/components/ui/select";
+import { isScopeEmpty, type PublishScope } from "@/lib/agentos/publish-scope";
 import {
-  OPEN_API_PLUGIN_PUBLISH_SCOPE_OPTIONS,
   OPEN_API_PLUGIN_TYPE_OPTIONS,
-  type OpenApiPluginPublishScope,
   type OpenApiPluginType,
 } from "@/lib/mock/openapi-plugins";
 
 export interface OpenApiPluginPublishValue {
-  publishScope: OpenApiPluginPublishScope;
+  publishScope: PublishScope;
   pluginType: OpenApiPluginType;
 }
 
@@ -49,28 +48,12 @@ export function OpenApiPluginPublishDialog({
         </DialogHeader>
 
         <div className="space-y-5 px-6 py-5">
-          <div className="grid items-center gap-3 sm:grid-cols-[96px_minmax(0,1fr)]">
-            <Label className="flex items-center gap-1 text-sm font-medium text-slate-700">
+          <div className="grid items-start gap-3 sm:grid-cols-[96px_minmax(0,1fr)]">
+            <Label className="flex items-center gap-1 pt-1.5 text-sm font-medium text-slate-700">
               <span className="text-rose-500">*</span>
-              <span>发布范围:</span>
+              <span>上架范围:</span>
             </Label>
-            <RadioGroup
-              value={value.publishScope}
-              onValueChange={(publishScope) =>
-                onValueChange({
-                  ...value,
-                  publishScope: publishScope as OpenApiPluginPublishScope,
-                })
-              }
-              className="flex flex-wrap items-center gap-5"
-            >
-              {OPEN_API_PLUGIN_PUBLISH_SCOPE_OPTIONS.map((scope) => (
-                <label key={scope} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                  <RadioGroupItem value={scope} className="border-slate-300 text-blue-600" />
-                  <span>{scope}</span>
-                </label>
-              ))}
-            </RadioGroup>
+            <PublishScopeField value={value.publishScope} onChange={(publishScope) => onValueChange({ ...value, publishScope })} />
           </div>
 
           <div className="grid items-center gap-3 sm:grid-cols-[96px_minmax(0,1fr)]">
@@ -104,6 +87,7 @@ export function OpenApiPluginPublishDialog({
           </Button>
           <Button
             type="button"
+            disabled={isScopeEmpty(value.publishScope)}
             className="h-9 rounded-[4px] bg-blue-600 px-5 text-white shadow-none hover:bg-blue-700"
             onClick={onSubmit}
           >

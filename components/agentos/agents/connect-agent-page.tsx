@@ -85,10 +85,10 @@ export function ConnectAgentPage() {
   };
 
   return (
-    <FormPage maxWidth={880} title="纳管 Agent" backHref="/agents" okText="完成" okDisabled={!connected || !name.trim()} onOk={finish} onCancel={back}>
-      <FormSection title="它是哪一类 Agent">
+    <FormPage maxWidth={880} title="纳管智能体" backHref="/agents" okText="完成" okDisabled={!connected || !name.trim()} onOk={finish} onCancel={back}>
+      <FormSection title="它是哪一类智能体">
         <OptionCards
-          ariaLabel="Agent 类别"
+          ariaLabel="智能体类别"
           options={CONNECT_KINDS.map((item) => ({
             value: item,
             title: AGENT_KINDS[item].label,
@@ -105,9 +105,9 @@ export function ConnectAgentPage() {
       </FormSection>
       {kind === "local-cli" ? (
         <>
-          <FormSection title="选择 Agent">
+          <FormSection title="选择智能体">
             <OptionCards
-              ariaLabel="命令行 Agent"
+              ariaLabel="命令行智能体"
               columns={4}
               options={FRAMEWORKS.map((item) => ({
                 value: item.key,

@@ -80,7 +80,7 @@ export function AgentSelect({
   value,
   onChange,
   agents = agentRecords,
-  placeholder = "请选择 Agent",
+  placeholder = "请选择智能体",
   allowClear,
   style,
 }: {
