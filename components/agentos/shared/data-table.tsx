@@ -18,6 +18,8 @@ export function DataTable<Row>({
   scrollX = 860,
   rowSelection,
   showJumper,
+  initialKeyword,
+  onKeywordChange,
 }: {
   rows: Row[];
   columns: TableColumnProps<Row>[];
@@ -33,8 +35,11 @@ export function DataTable<Row>({
   rowSelection?: TableProps<Row>["rowSelection"];
   /** 分页显示“前往 X 页” */
   showJumper?: boolean;
+  /** 进入页面时带上的搜索词，不传则仍从空开始 */
+  initialKeyword?: string;
+  onKeywordChange?: (value: string) => void;
 }) {
-  const [keyword, setKeyword] = useState("");
+  const [keyword, setKeyword] = useState(initialKeyword ?? "");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(LIST_DEFAULT_PAGE_SIZE);
 
@@ -60,6 +65,7 @@ export function DataTable<Row>({
                 onChange={(value: string) => {
                   setKeyword(value);
                   setPage(1);
+                  onKeywordChange?.(value);
                 }}
                 searchWrapStyle={{ width: 280 }}
               />

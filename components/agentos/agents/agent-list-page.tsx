@@ -48,7 +48,13 @@ function RowActions({ agent }: { agent: AgentRecord }) {
         droplist={
           <Menu
             onClickMenuItem={(key) => {
-              if (key === "runs") router.push(agent.href.startsWith("/agents/") ? `${agent.href}?tab=runs` : "/trace");
+              if (key === "runs") {
+                router.push(
+                  agent.href.startsWith("/agents/")
+                    ? `${agent.href}?tab=runs`
+                    : `/trace?agent=${encodeURIComponent(agent.name)}`
+                );
+              }
               if (key === "remove") confirmRemove(agent);
             }}
           >
