@@ -183,9 +183,9 @@ export function LogsTab() {
       dataIndex: "id",
       width: 104,
       fixed: "right",
-      render: () => (
+      render: (_: string, row: SecurityLogRecord) => (
         <span className="service-manage-actions inline-flex items-center gap-3">
-          <ArcoLink onClick={() => router.push("/trace")}>查看链路</ArcoLink>
+          <ArcoLink onClick={() => router.push(`/trace?agent=${encodeURIComponent(row.agentName)}`)}>查看链路</ArcoLink>
         </span>
       ),
     },

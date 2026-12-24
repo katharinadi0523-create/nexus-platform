@@ -10,6 +10,7 @@ import { formatCompact } from "@/lib/agentos/format";
 import { useRunLog } from "@/lib/agentos/run-log";
 import { getAgentRuns, RUN_STATUS_LABEL, toAgentRun, type RunStatus } from "@/lib/mock/agentos/agent-details";
 import type { AgentRecord } from "@/lib/mock/agentos/agents";
+import { traceIdFromRunId } from "@/lib/mock/agentos/traces";
 
 const RUN_COLOR: Record<RunStatus, string> = {
   success: STATUS_DOT_COLOR.success,
@@ -22,6 +23,7 @@ export function AgentRunsTab({ agent }: { agent: AgentRecord }) {
   const [status, setStatus] = useState<RunStatus>();
   const router = useRouter();
   const log = useRunLog();
+  const loggedIds = useMemo(() => new Set(log.filter((run) => run.agentId === agent.id).map((run) => run.id)), [agent.id, log]);
   const rows = useMemo(
     () => [...log.filter((run) => run.agentId === agent.id).map(toAgentRun), ...getAgentRuns(agent)].filter((run) => !status || run.status === status),
     [agent, log, status],
@@ -56,8 +58,19 @@ export function AgentRunsTab({ agent }: { agent: AgentRecord }) {
           title: "操作",
           width: 100,
           fixed: "right",
-          render: () => (
-            <ArcoLink onClick={() => router.push("/trace")}>查看链路</ArcoLink>
+          render: (_, run) => (
+            <ArcoLink
+              onClick={() => {
+                const from = encodeURIComponent(`/agents/${agent.id}?tab=runs`);
+                router.push(
+                  loggedIds.has(run.id)
+                    ? `/trace/${traceIdFromRunId(run.id)}?from=${from}`
+                    : `/trace?agent=${encodeURIComponent(agent.name)}`
+                );
+              }}
+            >
+              查看链路
+            </ArcoLink>
           ),
         },
       ]}

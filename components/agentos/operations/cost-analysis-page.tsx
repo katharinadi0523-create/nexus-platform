@@ -307,8 +307,8 @@ export function CostAnalysisPage() {
     {
       title: "操作",
       width: 90,
-      render: () => (
-        <Link href="/trace" className={TEXT_LINK_CLASS}>
+      render: (_: unknown, row: HeavyTask) => (
+        <Link href={`/trace?agent=${encodeURIComponent(nameOf("agent", row.agentId))}`} className={TEXT_LINK_CLASS}>
           查看链路
         </Link>
       ),
