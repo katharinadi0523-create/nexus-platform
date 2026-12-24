@@ -79,8 +79,8 @@ function PlatformOverview({ env }: { env: EnvironmentRecord }) {
             { label: "镜像", value: images.find((image) => image.id === config.imageId)?.name },
             { label: "规格", value: config.spec },
             { label: "存储", value: config.storage },
-            { label: "空闲回收", value: `${config.idleMinutes} 分钟` },
-            { label: "最长运行", value: `${config.maxHours} 小时` },
+            { label: "沙箱划分", value: "每个使用人一个" },
+            { label: "沙箱到期", value: `拉起 ${config.lifeHours} 小时后` },
             { label: "描述", value: env.description || undefined, wide: true },
           ]}
         />

@@ -47,7 +47,7 @@ function themeFromPath(file: ProjectFileNode): string {
   const segment = path.split(/[/\\]/).filter(Boolean)[0] ?? "";
   if (!segment || segment === file.name) {
     if (file.source === "human_upload") return "外部上传";
-    if (file.source === "agent_artifact") return "Agent 产物";
+    if (file.source === "agent_artifact") return "智能体产物";
     return "未分类";
   }
   return segment;

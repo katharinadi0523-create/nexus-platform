@@ -58,8 +58,8 @@ export interface EnvironmentConfig {
   outbound: OutboundMode;
   /** 运行时能访问的域名 */
   outboundDomains: string[];
-  idleMinutes: number;
-  maxHours: number;
+  /** 沙箱拉起多久后到期 */
+  lifeHours: number;
 }
 
 export interface EnvironmentVersion {
@@ -106,17 +106,20 @@ export interface EnvironmentImage {
   updatedAt: string;
 }
 
+/** 按使用人划分：同一个人在同一个环境版本里只有一个沙箱，用到的智能体和会话共用它。 */
 export interface SandboxRecord {
   id: string;
-  agentId: string;
-  session: string;
+  user: string;
+  /** 正在进行的会话 */
+  sessions: { agentId: string; title: string }[];
   environmentId: string;
   version?: number;
   status: SandboxStatus;
   cpu?: number;
   memory?: number;
   startedAt: string;
-  duration: string;
+  /** 到期后回收，这个人下次使用时重新拉起 */
+  expiresAt: string;
   logs: string[];
 }
 
@@ -138,8 +141,7 @@ export const DEFAULT_CONFIG: EnvironmentConfig = {
   buildDomains: ["pypi.org", "registry.npmjs.org"],
   outbound: "limited",
   outboundDomains: [],
-  idleMinutes: 30,
-  maxHours: 8,
+  lifeHours: 24,
 };
 
 const config = (patch: Partial<EnvironmentConfig>): EnvironmentConfig => ({ ...DEFAULT_CONFIG, ...patch });
@@ -225,14 +227,16 @@ const INITIAL: EnvironmentState = {
     { id: "img-legacy", name: "老报表工具镜像", kind: "custom", address: "registry.example.com/report/legacy:0.4", software: "Java 8、报表工具", version: "0.4", status: "failed", failReason: "扫描发现 3 个高危漏洞，主要来自 Java 8 运行时。升级基础镜像后重新添加。", updatedAt: "2026-12-19 15:40" },
   ],
   sandboxes: [
-    { id: "sbx-7f21", agentId: "claw-risk-review", session: "12 月授信复核", environmentId: "env-risk-analysis", version: 7, status: "abnormal", startedAt: "2026-12-23 14:26", duration: "4 分钟", logs: ["14:26:03 拉取环境 风控数据分析 v7", "14:26:18 启动沙箱", "14:26:48 加载 featuretools 超时，30 秒内没有响应", "14:26:49 启动失败，等待重试"] },
-    { id: "sbx-7e90", agentId: "claw-research-pm", session: "需求排期汇总", environmentId: "env-risk-analysis", version: 7, status: "running", cpu: 46, memory: 58, startedAt: "2026-12-23 14:02", duration: "28 分钟", logs: ["14:02:11 启动沙箱，用时 9 秒", "14:02:21 挂载存储 40 GB", "14:05:40 执行 summarize.py", "14:29:02 写入 排期汇总.xlsx"] },
-    { id: "sbx-7e44", agentId: "hosted-test", session: "支付流程回归", environmentId: "env-regression", version: 2, status: "running", cpu: 71, memory: 64, startedAt: "2026-12-23 13:51", duration: "39 分钟", logs: ["13:51:30 启动沙箱，用时 14 秒", "13:52:02 打开 test.example.com", "14:28:47 已完成 86 / 120 个用例"] },
-    { id: "sbx-7e12", agentId: "claw-office-assist", session: "周会纪要整理", environmentId: "env-document", version: 3, status: "idle", cpu: 1, memory: 22, startedAt: "2026-12-23 13:40", duration: "50 分钟", logs: ["13:40:09 启动沙箱，用时 6 秒", "13:46:35 生成 周会纪要.docx", "14:12:00 空闲，14:42 后自动回收"] },
-    { id: "sbx-7d8a", agentId: "claw-ops-watch", session: "夜间巡检", environmentId: "env-general", version: 3, status: "running", cpu: 18, memory: 31, startedAt: "2026-12-23 12:00", duration: "2 小时 30 分钟", logs: ["12:00:04 启动沙箱，用时 5 秒", "14:30:00 第 5 轮巡检完成，没有发现异常"] },
-    { id: "sbx-7d51", agentId: "hosted-tender", session: "城南项目标书", environmentId: "env-document", version: 3, status: "starting", startedAt: "2026-12-23 14:30", duration: "不到 1 分钟", logs: ["14:30:01 拉取环境 文档处理 v3"] },
-    { id: "sbx-7c02", agentId: "claw-scientific-research", session: "材料文献综述", environmentId: "env-lab-cluster", status: "running", cpu: 39, memory: 47, startedAt: "2026-12-23 11:18", duration: "3 小时 12 分钟", logs: ["11:18:22 在实验室集群启动沙箱，用时 21 秒", "14:20:16 已读取 64 篇文献"] },
-    { id: "sbx-7a37", agentId: "claw-office-assist", session: "差旅报销核对", environmentId: "env-document", version: 3, status: "recycled", startedAt: "2026-12-23 09:05", duration: "42 分钟", logs: ["09:05:12 启动沙箱，用时 6 秒", "09:17:40 核对完成", "09:47:40 空闲 30 分钟，自动回收"] },
+    { id: "sbx-7f21", user: "赵士杰", sessions: [{ agentId: "claw-risk-review", title: "12 月授信复核" }], environmentId: "env-risk-analysis", version: 7, status: "abnormal", startedAt: "2026-12-23 14:26", expiresAt: "2026-12-24 14:26", logs: ["14:26:03 拉取环境 风控数据分析 v7", "14:26:18 启动沙箱", "14:26:48 加载 featuretools 超时，30 秒内没有响应", "14:26:49 启动失败，等待重试"] },
+    { id: "sbx-7e90", user: "周天野", sessions: [{ agentId: "claw-research-pm", title: "需求排期汇总" }], environmentId: "env-risk-analysis", version: 7, status: "running", cpu: 46, memory: 58, startedAt: "2026-12-23 14:02", expiresAt: "2026-12-24 14:02", logs: ["14:02:11 启动沙箱，用时 9 秒", "14:02:21 挂载存储 40 GB", "14:05:40 执行 summarize.py", "14:29:02 写入 排期汇总.xlsx"] },
+    { id: "sbx-7e44", user: "周天野", sessions: [{ agentId: "hosted-test", title: "支付流程回归" }, { agentId: "hosted-test", title: "登录页回归" }], environmentId: "env-regression", version: 2, status: "running", cpu: 71, memory: 64, startedAt: "2026-12-23 09:51", expiresAt: "2026-12-24 09:51", logs: ["09:51:30 启动沙箱，用时 14 秒", "13:52:02 打开 test.example.com", "14:28:47 支付流程回归已完成 86 / 120 个用例"] },
+    { id: "sbx-7e12", user: "雷艳艳", sessions: [], environmentId: "env-document", version: 3, status: "idle", cpu: 1, memory: 22, startedAt: "2026-12-23 09:05", expiresAt: "2026-12-24 09:05", logs: ["09:05:09 启动沙箱，用时 6 秒", "09:17:40 差旅报销核对完成", "13:46:35 生成 周会纪要.docx"] },
+    { id: "sbx-7d8a", user: "邸若楠", sessions: [{ agentId: "claw-ops-watch", title: "磁盘告警排查" }], environmentId: "env-general", version: 3, status: "running", cpu: 18, memory: 31, startedAt: "2026-12-23 08:32", expiresAt: "2026-12-24 08:32", logs: ["08:32:04 启动沙箱，用时 5 秒", "14:18:20 读取 disk-usage.log", "14:27:11 执行 cleanup_check.sh"] },
+    { id: "sbx-7d51", user: "赵士杰", sessions: [{ agentId: "hosted-tender", title: "城南项目标书" }], environmentId: "env-document", version: 3, status: "starting", startedAt: "2026-12-23 14:30", expiresAt: "2026-12-24 14:30", logs: ["14:30:01 拉取环境 文档处理 v3"] },
+    { id: "sbx-7c02", user: "雷艳艳", sessions: [{ agentId: "claw-scientific-research", title: "材料文献综述" }], environmentId: "env-lab-cluster", status: "running", cpu: 39, memory: 47, startedAt: "2026-12-23 11:18", expiresAt: "2026-12-24 11:18", logs: ["11:18:22 在实验室集群启动沙箱，用时 21 秒", "14:20:16 已读取 64 篇文献"] },
+    { id: "sbx-7b46", user: "刘浩然", sessions: [{ agentId: "claw-ops-watch", title: "夜间巡检" }, { agentId: "claw-ops-watch", title: "网关变更检查" }], environmentId: "env-general", version: 3, status: "running", cpu: 24, memory: 35, startedAt: "2026-12-22 22:00", expiresAt: "2026-12-23 22:00", logs: ["22:00:04 启动沙箱，用时 5 秒", "14:30:00 第 34 轮巡检完成，没有发现异常"] },
+    { id: "sbx-7b19", user: "Rowan", sessions: [], environmentId: "env-document", version: 3, status: "idle", cpu: 1, memory: 19, startedAt: "2026-12-22 16:20", expiresAt: "2026-12-23 16:20", logs: ["16:20:12 启动沙箱，用时 6 秒", "10:42:08 生成 项目汇报.pptx"] },
+    { id: "sbx-7a37", user: "孙佳怡", sessions: [], environmentId: "env-document", version: 3, status: "recycled", startedAt: "2026-12-22 09:05", expiresAt: "2026-12-23 09:05", logs: ["09:05:12 启动沙箱，用时 6 秒", "17:36:50 合同要点整理完成", "09:05:12 到期，自动回收"] },
   ],
 };
 
@@ -248,7 +252,7 @@ function settle(state: EnvironmentState): EnvironmentState {
   };
 }
 
-const store = createBrowserStore("agentos.environments.v1", INITIAL, settle);
+const store = createBrowserStore("agentos.environments.v2", INITIAL, settle);
 
 export const useEnvironmentState = store.use;
 
@@ -431,6 +435,8 @@ export function stopSandbox(id: string) {
         ? {
             ...item,
             status: "recycled",
+            sessions: [],
+            expiresAt: currentTimestamp(),
             cpu: undefined,
             memory: undefined,
             logs: [...item.logs, `${currentTimestamp().slice(11)} ${CURRENT_USER}终止了沙箱`],

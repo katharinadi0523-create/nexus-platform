@@ -50,9 +50,9 @@ export const AGENT_PLAZA_SORTS: { value: AgentPlazaSort; label: string }[] = [
 /** 广场顶部的推荐位，筛选后也会出现在结果里。 */
 export const WORKBENCH_ITEM: AgentPlazaItem = {
   key: "agent-workbench",
-  name: "个人Agent工作台",
+  name: "个人智能体工作台",
   publisher: "AppForge",
-  description: "一个人带一组 Agent 干活。在对话里交代，在项目里推进，需要你决定的地方会停下来问你。",
+  description: "一个人带一组智能体干活。在对话里交代，在项目里推进，需要你决定的地方会停下来问你。",
   tags: ["效率工具", "智能体开发"],
   source: "template",
   stats: { uses: "2.1k", favorites: "156" },

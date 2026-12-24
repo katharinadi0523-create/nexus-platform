@@ -399,7 +399,7 @@ export function ProjectInfoDrawer({
             className="w-full rounded-md border border-[#eef2f6] px-3 py-2.5 text-left transition-colors hover:bg-[#f8f9fb]"
           >
             <div className="text-[13px] text-slate-800">
-              Human {humanCount} · Agent {agentCount}
+              Human {humanCount} ·智能体{agentCount}
             </div>
             <div className="mt-0.5 text-[12px] text-[#2773ff]">查看成员详情</div>
           </button>

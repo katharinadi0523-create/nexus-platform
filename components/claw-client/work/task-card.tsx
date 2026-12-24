@@ -77,7 +77,7 @@ export function TaskCard({
       {waiting ? <p className="border-t border-[#ebeef5] px-4 py-3 text-[14px] leading-6 text-[#292f42]">停在“{waiting.map((ask) => ask.action).join("、")}”，在输入框上方批准后继续。</p> : null}
       {run.status === "offline" ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ebeef5] px-4 py-3">
-          <p className="text-[14px] leading-6 text-[#292f42]">{stillOffline ? "还是离线。开机联网后再试，或者用 @ 换一个 Agent。" : "设备离线，任务没有开始，也不会改到别处运行。"}</p>
+          <p className="text-[14px] leading-6 text-[#292f42]">{stillOffline ? "还是离线。开机联网后再试，或者用 @ 换一个智能体。" : "设备离线，任务没有开始，也不会改到别处运行。"}</p>
           <Button size="small" type="secondary" onClick={() => setStillOffline(!onRetry())}>
             再试一次
           </Button>

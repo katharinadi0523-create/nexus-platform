@@ -520,7 +520,7 @@ export const SEED_EVENTS: AgentInvocationEvent[] = [
       content: "请基于需求拆解撰写《订单导出 PRD.md》，供邸若楠确认。",
       logs: [
         "request → accepted → running → responded",
-        "子结果已回传主 Agent，未直接写入 Project Conversation",
+        "子结果已回传主智能体，未直接写入 Project Conversation",
       ],
     },
   },
@@ -607,7 +607,7 @@ export const SEED_EVENTS: AgentInvocationEvent[] = [
     id: "evt-design-5",
     invocationId: "inv-design-1",
     kind: "response",
-    label: "回传主 Agent",
+    label: "回传主智能体",
     at: "2026-07-27T10:16:00+08:00",
     display: {
       type: "output",
@@ -991,7 +991,7 @@ export const SEED_INBOX: ProjectInboxItem[] = [
     id: "inbox-4",
     type: "personal_claw_consent",
     title: "科研项目请求接入你的 Claw",
-    body: "科研 Agent 协作希望添加「邸若楠的 Claw」",
+    body: "科研智能体协作希望添加「邸若楠的 Claw」",
     createdAt: "2026-07-25T14:10:00+08:00",
     read: false,
     workspaceId: "ws-research",
@@ -1061,7 +1061,7 @@ export const SEED_MESSAGES_EXTRA: ProjectMessage[] = [
     kind: "agent_reply",
     author: { kind: "agent", id: "actor-ruonan-claw" },
     content:
-      "已确认：同一 Agent 在不同 Conversation 使用独立 Session；本会话文件默认 scope=conversation，不会进入 Project 文件区。",
+      "已确认：同一智能体在不同 Conversation 使用独立 Session；本会话文件默认 scope=conversation，不会进入 Project 文件区。",
     replyToMessageId: "msg-proto-1",
     mentionedHumanIds: [CURRENT_USER_ID],
     mentionedActorIds: [],

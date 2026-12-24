@@ -336,7 +336,7 @@ export default function CreateCustomKnowledgeBasePage() {
                   value={description}
                   maxLength={200}
                   rows={4}
-                  placeholder="请输入知识库内容备注说明，便于查找和管理知识库。描述不影响Agent对知识库的调用效果"
+                  placeholder="请输入知识库内容备注说明，便于查找和管理知识库。描述不影响智能体对知识库的调用效果"
                   onChange={(e) => setDescription(e.target.value)}
                   className="resize-none pb-6"
                 />

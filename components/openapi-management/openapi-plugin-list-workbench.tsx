@@ -26,6 +26,7 @@ import {
   type OpenApiPluginItem,
   type OpenApiPluginStatus,
 } from "@/lib/mock/openapi-plugins";
+import { PUBLIC_SCOPE } from "@/lib/agentos/publish-scope";
 import {
   OpenApiPluginPublishDialog,
   type OpenApiPluginPublishValue,
@@ -61,7 +62,7 @@ export function OpenApiPluginListWorkbench() {
   const [plugins, setPlugins] = useState<OpenApiPluginItem[]>(openApiPlugins);
   const [publishTarget, setPublishTarget] = useState<OpenApiPluginItem | null>(null);
   const [publishValue, setPublishValue] = useState<OpenApiPluginPublishValue>({
-    publishScope: "组织发布",
+    publishScope: PUBLIC_SCOPE,
     pluginType: "本体工具",
   });
   const deferredKeyword = useDeferredValue(keyword);

@@ -204,8 +204,8 @@ export function PolicyTab() {
       ) : null}
 
       <SectionCard
-        title={`单独设置过的 Agent（${overrides.length}）`}
-        description="以下 Agent 在空间默认策略之外配置了独立规则或审批模式，其余 Agent 直接沿用本空间默认策略。"
+        title={`单独设置过的智能体（${overrides.length}）`}
+        description="以下智能体在空间默认策略之外配置了独立规则或审批模式，其余智能体直接沿用本空间默认策略。"
       >
         <div className="min-w-0 overflow-x-auto">
           <Table<AgentPolicyOverride>
@@ -217,7 +217,7 @@ export function PolicyTab() {
             data={overrides}
             columns={[
               {
-                title: "Agent",
+                title: "智能体",
                 width: 220,
                 render: (_: unknown, row: AgentPolicyOverride) => (
                   <AgentNameLink agent={row.agent} />
@@ -285,7 +285,7 @@ export function PolicyTab() {
         onOk={handleConfirmSave}
         onCancel={() => setSaveConfirmOpen(false)}
       >
-        本次修改将影响 {affectedAgentCount} 个 Agent（其中 {directInheritedCount} 个直接沿用空间默认策略，
+        本次修改将影响 {affectedAgentCount} 个智能体（其中 {directInheritedCount} 个直接沿用空间默认策略，
         {defaultOverrideCount} 个单独配置并受本空间下限约束），保存后将在下一次请求生效。
       </Modal>
 
@@ -314,7 +314,7 @@ export function PolicyTab() {
       <Drawer
         className={FORM_DRAWER_ARCO_CLASS}
         width={FORM_DRAWER_WIDTH_MD}
-        title={viewingOverride ? `${viewingOverride.agent.name} · 安全策略（只读）` : "Agent 安全策略"}
+        title={viewingOverride ? `${viewingOverride.agent.name} · 安全策略（只读）` : "智能体安全策略"}
         visible={Boolean(viewingOverride)}
         onCancel={() => setViewingOverride(null)}
         unmountOnExit
@@ -332,7 +332,7 @@ export function PolicyTab() {
               columns={2}
               labelWidth={112}
               fields={[
-                { label: "Agent", value: viewingOverride.agent.name },
+                { label: "智能体", value: viewingOverride.agent.name },
                 { label: "类型", value: agentTypeLabel(viewingOverride.agent) },
                 { label: "负责人", value: viewingOverride.agent.owner },
                 {

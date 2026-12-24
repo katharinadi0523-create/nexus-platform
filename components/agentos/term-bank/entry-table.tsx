@@ -42,7 +42,7 @@ export function EntryTable({ bank, kind }: { bank: TermBank; kind: TermEntryKind
   const confirmDelete = (ids: string[], title: string) => {
     Modal.confirm({
       title,
-      content: "删除后不可恢复，使用该术语库的 Agent 将不再识别这些词条。",
+      content: "删除后不可恢复，使用该术语库的智能体将不再识别这些词条。",
       okText: "确定",
       cancelText: "取消",
       onOk: () => {

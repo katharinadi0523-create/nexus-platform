@@ -44,7 +44,7 @@ export function OnlineTab() {
   const confirmDeleteRule = (rule: OnlineRule) => {
     Modal.confirm({
       title: `确定要删除抽检规则「${rule.name}」吗？`,
-      content: "删除后将停止对该 Agent 的线上抽样评分。",
+      content: "删除后将停止对该智能体的线上抽样评分。",
       okText: "确定",
       cancelText: "取消",
       onOk: () => {
@@ -73,7 +73,7 @@ export function OnlineTab() {
       ),
     },
     {
-      title: "Agent",
+      title: "智能体",
       dataIndex: "agentId",
       width: 136,
       render: (agentId: string) => {
@@ -174,7 +174,7 @@ export function OnlineTab() {
       ),
     },
     {
-      title: "Agent",
+      title: "智能体",
       dataIndex: "agentId",
       width: 160,
       render: (agentId: string) => findAgent(agentId)?.name ?? agentId,
@@ -224,7 +224,7 @@ export function OnlineTab() {
       fixed: "right",
       render: (_: unknown, row: LowScoreSession) => (
         <span className="service-manage-actions inline-flex items-center gap-3">
-          <ArcoLink onClick={() => router.push("/trace")}>查看 Trace</ArcoLink>
+          <ArcoLink onClick={() => router.push("/trace")}>查看链路</ArcoLink>
           <ArcoLink onClick={() => setAddingSession(row)}>加入评测集</ArcoLink>
         </span>
       ),
@@ -238,7 +238,7 @@ export function OnlineTab() {
           rows={onlineRules}
           columns={ruleColumns}
           rowKey={(row) => row.id}
-          searchPlaceholder="搜索抽检规则或 Agent"
+          searchPlaceholder="搜索抽检规则或智能体"
           searchText={(row) => `${row.name} ${findAgent(row.agentId)?.name ?? ""}`}
           actions={
             <Button
@@ -261,7 +261,7 @@ export function OnlineTab() {
           rows={lowScoreSessions}
           columns={lowScoreColumns}
           rowKey={(row) => row.id}
-          searchPlaceholder="搜索会话主题或 Agent"
+          searchPlaceholder="搜索会话主题或智能体"
           searchText={(row) => `${row.topic} ${findAgent(row.agentId)?.name ?? ""}`}
           scrollX={1060}
         />

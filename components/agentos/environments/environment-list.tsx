@@ -75,7 +75,7 @@ export function EnvironmentList() {
           width: 100,
           render: (_, env) => (effective(env) ? OUTBOUND_SHORT[effective(env).config.outbound] : "—"),
         },
-        { title: "关联智能体", width: 100, render: (_, env) => agentNames(env).length },
+        { title: "关联智能体", width: 116, render: (_, env) => agentNames(env).length },
         {
           title: "活动沙箱",
           width: 100,

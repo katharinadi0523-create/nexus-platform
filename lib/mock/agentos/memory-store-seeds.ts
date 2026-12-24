@@ -177,7 +177,7 @@ export const MEMORY_STORE_SEEDS: MemoryStore[] = [
           [
             "modified",
             "# 决策链\n\n- 王主任决定业务方向和推进节奏。\n- 李工负责技术路线、安全合规和验收。\n- 采购由综合处统一走流程，提前两周提交材料。",
-            agent("标书审查 Agent", "标书商务条款核对"),
+            agent("标书审查智能体", "标书商务条款核对"),
             "2026-12-17 15:12",
           ],
         ],
@@ -190,7 +190,7 @@ export const MEMORY_STORE_SEEDS: MemoryStore[] = [
           [
             "modified",
             "# 时间承诺\n\n- 试点最晚 2027 年 1 月 15 日完成。\n- 首轮环境检查在 12 月 30 日前完成。",
-            agent("标书审查 Agent", "试点计划对齐"),
+            agent("标书审查智能体", "试点计划对齐"),
             "2026-12-19 18:42",
           ],
         ],

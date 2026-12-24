@@ -209,7 +209,7 @@ export const SPACE_OPERATIONS_DASHBOARD_MOCK: SpaceOperationsDashboardData = {
     },
     {
       id: "agent-2",
-      name: "供应链协调 Agent",
+      name: "供应链协调智能体",
       space: "制造协同空间",
       riskLevel: "高",
       anomalyCount: 9,
@@ -227,7 +227,7 @@ export const SPACE_OPERATIONS_DASHBOARD_MOCK: SpaceOperationsDashboardData = {
     },
     {
       id: "agent-4",
-      name: "运维巡检 Agent",
+      name: "运维巡检智能体",
       space: "平台运维空间",
       riskLevel: "中",
       anomalyCount: 5,
@@ -256,7 +256,7 @@ export const SPACE_OPERATIONS_DASHBOARD_MOCK: SpaceOperationsDashboardData = {
     {
       id: "evt-2",
       time: "2026-06-03 13:48",
-      agentName: "供应链协调 Agent",
+      agentName: "供应链协调智能体",
       anomalyType: "越权尝试",
       description: "尝试访问跨空间采购审批 API，Token 作用域不匹配",
       disposition: "观察中",
@@ -272,7 +272,7 @@ export const SPACE_OPERATIONS_DASHBOARD_MOCK: SpaceOperationsDashboardData = {
     {
       id: "evt-4",
       time: "2026-06-03 10:02",
-      agentName: "运维巡检 Agent",
+      agentName: "运维巡检智能体",
       anomalyType: "行为漂移",
       description: "回复风格与近 7 日基线偏离，工具选择分布异常",
       disposition: "正常",

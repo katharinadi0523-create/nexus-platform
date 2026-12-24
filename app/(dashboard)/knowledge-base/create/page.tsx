@@ -251,7 +251,7 @@ function StepOne({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             maxLength={200}
-            placeholder="请输入知识库内容备注说明，便于查找和管理知识库。描述不影响Agent对知识库的调用效果"
+            placeholder="请输入知识库内容备注说明，便于查找和管理知识库。描述不影响智能体对知识库的调用效果"
             className="min-h-24 resize-none pr-16"
           />
           <div className="mt-1 text-right text-xs text-slate-400">{description.length}/200</div>

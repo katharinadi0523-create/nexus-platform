@@ -114,7 +114,7 @@ export type GatewayKeyType = "gateway" | "agent";
 
 export const GATEWAY_KEY_TYPE_LABEL: Record<GatewayKeyType, string> = {
   gateway: "网关 Key",
-  agent: "Agent 接入凭证",
+  agent: "智能体接入凭证",
 };
 
 /** 在资源网关里创建的 Key。 */

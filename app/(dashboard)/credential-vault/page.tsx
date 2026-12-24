@@ -1,5 +1,6 @@
-import { CredentialVaultWorkbench } from "@/components/credential-vault/credential-vault-workbench";
+import { redirect } from "next/navigation";
 
-export default function CredentialVaultPage() {
-  return <CredentialVaultWorkbench />;
+/** 旧地址，凭证管理并入安全策略。 */
+export default function Page() {
+  redirect("/security?tab=credentials");
 }

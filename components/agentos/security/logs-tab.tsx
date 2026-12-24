@@ -185,7 +185,7 @@ export function LogsTab() {
       fixed: "right",
       render: () => (
         <span className="service-manage-actions inline-flex items-center gap-3">
-          <ArcoLink onClick={() => router.push("/trace")}>查看 Trace</ArcoLink>
+          <ArcoLink onClick={() => router.push("/trace")}>查看链路</ArcoLink>
         </span>
       ),
     },
@@ -196,7 +196,7 @@ export function LogsTab() {
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[color:var(--yb-border-2)] bg-[color:var(--color-fill-1)] px-4 py-2.5 text-[13px] leading-[20px] text-[color:var(--color-text-2)]">
         <span>
           今日拦截 {todayBlockedStats.count} 次工具调用，涉及 {todayBlockedStats.agents.length} 个
-          Agent（{todayBlockedStats.agents.join("、")}）。
+         智能体（{todayBlockedStats.agents.join("、")}）。
         </span>
         <Button
           size="small"
@@ -221,7 +221,7 @@ export function LogsTab() {
             <AgentSelect
               value={agentId}
               allowClear
-              placeholder="全部 Agent"
+              placeholder="全部智能体"
               style={{ width: 176 }}
               onChange={(next) => {
                 setAgentId(next);

@@ -9,9 +9,9 @@ export type CredentialScope = "workspace_public" | "claw_specific";
 export const CREDENTIAL_USAGE_LABEL = {
   skill: "技能",
   connector: "连接器",
-  model: "模型连接",
-  database: "数据库连接",
-  agent: "Agent",
+  model: "模型管理",
+  database: "数据库",
+  agent: "智能体",
 } as const;
 
 export type CredentialUsage = keyof typeof CREDENTIAL_USAGE_LABEL;
@@ -582,8 +582,8 @@ const SHARED_CREDENTIALS: ServiceCredentialItem[] = [
   sharedCredential({ id: "svc-db-finance", name: "财务核算库只读账号", serviceName: "Oracle", usage: "database", skillName: "财务核算库", allowedDomain: "ora-fin.internal", creator: "赵士杰", secrets: [["DB_USER", "用户名", "agent_reader", true], ["DB_PASSWORD", "密码", "••••••••"]] }),
   sharedCredential({ id: "svc-db-shared", name: "通用只读账号", serviceName: "数据平台", usage: "database", skillName: "科研项目库、人事档案库、合同归档库", allowedDomain: "*.internal", creator: "赵士杰", secrets: [["DB_USER", "用户名", "agent_reader", true], ["DB_PASSWORD", "密码", "••••••••"]] }),
   sharedCredential({ id: "svc-company-check", name: "企业资质查询凭证", serviceName: "企业信息服务", usage: "connector", skillName: "企业资质查询", allowedDomain: "company.example.com", creator: "赵士杰", secrets: [["COMPANY_API_KEY", "接口密钥", "cq-1••••••6b3d"]] }),
-  sharedCredential({ id: "svc-agent-supplier", name: "供应商平台凭证", serviceName: "供应商平台", usage: "agent", skillName: "供应商询价 Agent", allowedDomain: "supplier.example.com", creator: "Rowan", secrets: [["SUPPLIER_TOKEN", "访问令牌", "sp-9••••••e7a2"]] }),
-  sharedCredential({ id: "svc-agent-ticket", name: "工单系统凭证", serviceName: "工单系统", usage: "agent", skillName: "工单分类 Agent", allowedDomain: "ticket.example.com", creator: "邸若楠", secrets: [["TICKET_API_KEY", "接口密钥", "tk-5••••••90cd"]] }),
+  sharedCredential({ id: "svc-agent-supplier", name: "供应商平台凭证", serviceName: "供应商平台", usage: "agent", skillName: "供应商询价智能体", allowedDomain: "supplier.example.com", creator: "Rowan", secrets: [["SUPPLIER_TOKEN", "访问令牌", "sp-9••••••e7a2"]] }),
+  sharedCredential({ id: "svc-agent-ticket", name: "工单系统凭证", serviceName: "工单系统", usage: "agent", skillName: "工单分类智能体", allowedDomain: "ticket.example.com", creator: "邸若楠", secrets: [["TICKET_API_KEY", "接口密钥", "tk-5••••••90cd"]] }),
 ];
 
 export const INITIAL_AUDIT_LOGS: CredentialAuditLog[] = [

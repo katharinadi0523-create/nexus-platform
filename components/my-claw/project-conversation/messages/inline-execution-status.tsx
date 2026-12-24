@@ -34,11 +34,11 @@ export function InlineExecutionStatus({
       {views.map((view) => {
         const actor = getActor(view.actorId);
         const parts = [
-          actor?.name ?? "Agent",
+          actor?.name ?? "智能体",
           invocationStatusLabel(view.status),
           view.durationLabel,
           view.delegationCount > 0
-            ? `已委派 ${view.delegationCount} 个 Agent`
+            ? `已委派 ${view.delegationCount} 个智能体`
             : null,
           view.attemptNumber > 1 ? `第 ${view.attemptNumber} 次执行` : null,
           view.status === "failed" && view.errorMessage
@@ -58,7 +58,7 @@ export function InlineExecutionStatus({
             >
               <ActorAvatar
                 kind="agent"
-                name={actor?.name ?? "Agent"}
+                name={actor?.name ?? "智能体"}
                 runtimeStatus={actor?.runtimeStatus}
                 size="sm"
               />

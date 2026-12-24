@@ -202,7 +202,7 @@ export function formatConversationAgentNames(
   const names = agentBindingIds
     .map((id) => getActor(id)?.name?.trim())
     .filter((name): name is string => Boolean(name));
-  if (names.length === 0) return "未指定 Agent";
+  if (names.length === 0) return "未指定智能体";
   return names.join("、");
 }
 
@@ -230,7 +230,7 @@ export function toProjectSearchableConversation(options: {
       authorLabel:
         message.author.kind === "human"
           ? getUser(message.author.id)?.name ?? "用户"
-          : getActor(message.author.id)?.name ?? "Agent",
+          : getActor(message.author.id)?.name ?? "智能体",
       role: message.author.kind === "human" ? "user" as const : "agent" as const,
     }))
     .filter((message) => message.content.length > 0);

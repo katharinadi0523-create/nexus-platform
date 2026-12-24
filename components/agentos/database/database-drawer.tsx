@@ -69,7 +69,7 @@ export function DatabaseDrawer({
 
   return (
     <FormDrawer<DatabaseInput>
-      title={record ? "编辑数据库连接" : "创建数据库连接"}
+      title={record ? "编辑数据库" : "添加数据库"}
       visible={visible}
       form={form}
       initialValues={toValues(record)}
@@ -122,7 +122,7 @@ export function DatabaseDrawer({
       <Form.Item
         label="账号密码"
         field="credentialId"
-        extra="从凭证管理选择，不在这里填写密码"
+        extra="从“安全策略”的凭证里选择，不在这里填写密码"
         rules={[{ required: true, message: "请选择凭证" }]}
       >
         <CredentialSelect usage="database" defaults={{ name: "数据库账号", envKey: "DB_PASSWORD" }} />

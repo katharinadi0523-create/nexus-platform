@@ -18,7 +18,7 @@ export function AgentCard({
   selected,
   onSummon,
 }: AgentCardProps) {
-  const actionLabel = selected ? "当前 Agent" : summoned ? "切换" : "调用";
+  const actionLabel = selected ? "当前智能体" : summoned ? "切换" : "调用";
   const isPersistentAction = selected || summoned;
 
   return (

@@ -89,7 +89,7 @@ export function CreateAgentModal({ visible, onClose }: { visible: boolean; onClo
 
   return (
     <Modal
-      title="新建 Agent"
+      title="新建智能体"
       visible={visible}
       onCancel={onClose}
       onOk={() => void submit()}
@@ -99,7 +99,7 @@ export function CreateAgentModal({ visible, onClose }: { visible: boolean; onClo
       unmountOnExit
     >
       <OptionCards
-        ariaLabel="Agent 类别"
+        ariaLabel="智能体类别"
         options={KIND_OPTIONS}
         columns={2}
         value={kind}

@@ -29,10 +29,14 @@ export function formatTokens(value: number) {
   return formatCompact(Math.round(value));
 }
 
-const formatDecimal = (value: number) => value.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+export const formatDecimal = (value: number) => value.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
 
-export function formatHours(value: number) {
-  return `${formatDecimal(value)} 小时`;
+export function formatGpuHours(value: number) {
+  return `${formatDecimal(value)} 卡时`;
+}
+
+export function formatCpuHours(value: number) {
+  return `${formatDecimal(value)} 核时`;
 }
 
 export function formatStorage(value: number) {

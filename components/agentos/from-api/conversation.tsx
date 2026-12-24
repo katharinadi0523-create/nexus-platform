@@ -55,7 +55,7 @@ function ScopeStep({ flow }: { flow: FromApi }) {
             <AskField label="谁会用？">
               <Radio.Group value={flow.audience} onChange={flow.setAudience} direction="vertical">
                 <Radio value="claw">只有 Claw</Radio>
-                <Radio value="all">工作流或纳管的 Agent 也要用</Radio>
+                <Radio value="all">工作流或纳管的智能体也要用</Radio>
               </Radio.Group>
             </AskField>
           </AskCard>
@@ -64,7 +64,7 @@ function ScopeStep({ flow }: { flow: FromApi }) {
       {flow.after("scope") ? (
         <UserSay>
           用这 {flow.operations.length} 个：{flow.operations.map(shortSummary).join("、")}。
-          {flow.audience === "claw" ? "只有 Claw 用。" : "工作流或纳管的 Agent 也要用。"}
+          {flow.audience === "claw" ? "只有 Claw 用。" : "工作流或纳管的智能体也要用。"}
         </UserSay>
       ) : null}
     </>
@@ -119,7 +119,7 @@ function CredentialStep({ flow }: { flow: FromApi }) {
       <AgentSay>
         <p>
           这些接口要密钥，变量名用 <code className="font-mono text-[13px]">{auth.envKey}</code>。
-          {matched ? "凭证管理里有一份能用的，已经选上。" : "凭证管理里还没有，新建一份就行。"}
+          {matched ? "已保存的凭证里有一份能用的，已经选上。" : "还没有保存过可用的凭证，新建一份就行。"}
           密钥不要发到对话里。
         </p>
         {flow.step === "credential" ? (
@@ -178,14 +178,14 @@ function SavedStep({ flow }: { flow: FromApi }) {
             可以在
             <Link href="/skills-management" className={LINK_CLASS}>技能</Link>
             里查看和发布，或者到
-            <Link href="/agents" className={LINK_CLASS}> Agent </Link>
+            <Link href="/agents" className={LINK_CLASS}>智能体</Link>
             里打开一个 Claw，在“技能”里加上它。
           </>
         ) : (
           <>
             可以在
             <Link href="/mcp-management/custom" className={LINK_CLASS}>连接器</Link>
-            里上架，上架后 Claw、工作流和纳管的 Agent 都能用。
+            里上架，上架后 Claw、工作流和纳管的智能体都能用。
           </>
         )}
       </p>

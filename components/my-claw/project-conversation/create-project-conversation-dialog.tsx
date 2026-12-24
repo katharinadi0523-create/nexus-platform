@@ -286,7 +286,7 @@ export function CreateProjectConversationDialog({
 
             <div>
               <label className="mb-1 block text-[12px] font-medium text-slate-700">
-                参与 Agent
+                参与智能体
               </label>
               <div className="mb-2 flex flex-wrap gap-1.5">
                 {agentBindingIds.map((id) => {
@@ -320,7 +320,7 @@ export function CreateProjectConversationDialog({
                     setAgentOpen(true);
                   }}
                   onFocus={() => setAgentOpen(true)}
-                  placeholder="搜索并添加 Agent…"
+                  placeholder="搜索并添加智能体…"
                   className="h-9 border-[#e2e8f0] pl-8 text-[13px]"
                 />
                 {agentOpen ? (
@@ -341,7 +341,7 @@ export function CreateProjectConversationDialog({
                     ))}
                     {filteredAgents.length === 0 ? (
                       <div className="px-3 py-3 text-[12px] text-[#5a6779]">
-                        无更多可选 Agent
+                        无更多可选智能体
                       </div>
                     ) : null}
                   </div>

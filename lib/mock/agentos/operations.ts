@@ -48,7 +48,32 @@ export function rangeWindows(range: OperationsRange): { current: DayWindow; prev
 
 // ---- 维度 ----
 
-export const MODEL_IDS = ["qwen-plus", "deepseek-chat", "qwen-max", "moonshot-v1-128k", "abab6.5s-chat"];
+/** 知识库和记忆库检索用的向量模型，只占显卡，不计入 Token 用量 */
+const RETRIEVAL_MODEL = "embedding-3";
+export const MODEL_IDS = ["qwen-plus", "deepseek-chat", "qwen-max", "moonshot-v1-128k", "abab6.5s-chat", RETRIEVAL_MODEL];
+
+// ---- 硬件，示例规格 ----
+
+/** 部署在本地的模型：占几张卡，单卡每秒处理多少 Token。不在表里的模型走外部接口，不占本地显卡。 */
+const MODEL_DEPLOYMENTS: Record<string, { cards: number; inputPerSecond: number; outputPerSecond: number }> = {
+  "qwen-plus": { cards: 1, inputPerSecond: 800, outputPerSecond: 26 },
+  "deepseek-chat": { cards: 2, inputPerSecond: 400, outputPerSecond: 14 },
+  "qwen-max": { cards: 1, inputPerSecond: 480, outputPerSecond: 17 },
+  "abab6.5s-chat": { cards: 1, inputPerSecond: 650, outputPerSecond: 24 },
+};
+const RETRIEVAL_CARDS = 1;
+/** 向量检索服务常驻的核数 */
+const RETRIEVAL_CORES = 4;
+/** 每个使用人一个沙箱，大小固定，约 24 小时到期 */
+export const SANDBOX = { cores: 2, memoryGb: 4, hours: 24 };
+/** 沙箱和检索服务都是 1 核配 2 GB */
+export const MEMORY_GB_PER_CORE = SANDBOX.memoryGb / SANDBOX.cores;
+
+function modelGpuHours(model: string, inputTokens: number, outputTokens: number) {
+  const deployment = MODEL_DEPLOYMENTS[model];
+  if (!deployment) return 0;
+  return (inputTokens / deployment.inputPerSecond + outputTokens / deployment.outputPerSecond) / 3600;
+}
 
 /** 在平台里直接使用，不经过 API Key */
 export const PLATFORM_SOURCE = "platform";
@@ -145,20 +170,39 @@ export function addCounts(a: EffectCounts, b: EffectCounts): EffectCounts {
   };
 }
 
-/** 一条用量。沙箱时长没有模型，存储占用没有模型、来源和使用人。 */
+/** 硬件用在哪。idle 是开着但没有智能体在用的部分。 */
+export type UsageKind = "chat" | "retrieval" | "sandbox" | "knowledge" | "memory" | "files" | "idle";
+
+export const USAGE_KINDS: { value: UsageKind; label: string; color: string }[] = [
+  { value: "chat", label: "对话模型", color: "#184ff2" },
+  { value: "sandbox", label: "沙箱", color: "#184ff2" },
+  { value: "retrieval", label: "知识库和记忆库检索", color: "#13a8a8" },
+  { value: "knowledge", label: "知识库", color: "#184ff2" },
+  { value: "memory", label: "记忆库", color: "#13a8a8" },
+  { value: "files", label: "会话文件和产物", color: "#ff7d00" },
+  { value: "idle", label: "空闲", color: "#c9cdd4" },
+];
+
+/** 一条用量。归不到某个维度时，那个字段是空的，例如空闲部分没有智能体。 */
 export interface UsageRecord {
   day: number;
-  agentId: string;
+  kind: UsageKind;
+  agentId?: string;
   source?: string;
   user?: string;
   model?: string;
   sessions: number;
   inputTokens: number;
   outputTokens: number;
-  sandboxHours: number;
+  /** 卡 × 小时 */
+  gpuHours: number;
+  /** 核 × 小时 */
+  cpuHours: number;
   /** 当天的占用量，不能跨天相加 */
   storageGb: number;
 }
+
+const EMPTY_USAGE = { sessions: 0, inputTokens: 0, outputTokens: 0, gpuHours: 0, cpuHours: 0, storageGb: 0 };
 
 /** 固定种子，服务端和浏览器算出来一致。 */
 function createRandom(seed: number) {
@@ -206,6 +250,10 @@ const { usageRecords, effectByAgent } = (() => {
     const failSum = today.reduce((sum, item) => sum + item.weight * item.shifted("failed"), 0);
     const tokenSum = today.reduce((sum, item) => sum + item.weight * item.tokenRate, 0);
 
+    const gpuBusy = new Map<string, number>();
+    const sandboxBusy = new Map<string, { source: string; user?: string; cpuHours: number }>();
+    let retrievalCpuBusy = 0;
+
     today.forEach(({ profile, shifted, weight, tokenRate }) => {
       const sessions = (total.sessions * weight) / weightSum;
       const failed = Math.min(sessions, (total.failed * weight * shifted("failed")) / failSum);
@@ -235,8 +283,12 @@ const { usageRecords, effectByAgent } = (() => {
         Object.entries(profile.models).forEach(([model, modelShare]) => {
           const inputTokens = total.inputTokens * tokenPart * share * modelShare;
           const outputTokens = total.outputTokens * tokenPart * share * modelShare;
+          const gpuHours = modelGpuHours(model, inputTokens, outputTokens);
+          gpuBusy.set(model, (gpuBusy.get(model) ?? 0) + gpuHours);
           records.push({
+            ...EMPTY_USAGE,
             day,
+            kind: "chat",
             agentId: profile.id,
             source,
             user,
@@ -244,19 +296,48 @@ const { usageRecords, effectByAgent } = (() => {
             sessions: sessions * share * modelShare,
             inputTokens,
             outputTokens,
-            sandboxHours: 0,
-            storageGb: 0,
+            gpuHours,
           });
         });
+        if (profile.storageGb) {
+          // 一次会话大约检索几次，向量计算占显卡，查索引占 CPU
+          const gpuHours = (sessions * share * 62) / 3600;
+          const cpuHours = (sessions * share * 150) / 3600;
+          gpuBusy.set(RETRIEVAL_MODEL, (gpuBusy.get(RETRIEVAL_MODEL) ?? 0) + gpuHours);
+          retrievalCpuBusy += cpuHours;
+          records.push({ ...EMPTY_USAGE, day, kind: "retrieval", agentId: profile.id, source, user, model: RETRIEVAL_MODEL, gpuHours });
+          records.push({ ...EMPTY_USAGE, day, kind: "retrieval", agentId: profile.id, source, user, cpuHours });
+        }
         if (profile.sandboxMinutes) {
-          const sandboxHours = (sessions * share * profile.sandboxMinutes) / 60;
-          records.push({ day, agentId: profile.id, source, user, sessions: 0, inputTokens: 0, outputTokens: 0, sandboxHours, storageGb: 0 });
+          const cpuHours = ((sessions * share * profile.sandboxMinutes) / 60) * SANDBOX.cores;
+          const owner = user ?? source;
+          sandboxBusy.set(owner, { source, user, cpuHours: (sandboxBusy.get(owner)?.cpuHours ?? 0) + cpuHours });
+          records.push({ ...EMPTY_USAGE, day, kind: "sandbox", agentId: profile.id, source, user, cpuHours });
         }
       });
       if (profile.storageGb) {
-        const storageGb = profile.storageGb * (0.8 + (day / TOTAL_DAYS) * 0.2);
-        records.push({ day, agentId: profile.id, sessions: 0, inputTokens: 0, outputTokens: 0, sandboxHours: 0, storageGb });
+        const grown = day / TOTAL_DAYS;
+        const parts = { knowledge: 0.55, memory: 0.05 + grown * 0.05, files: 0.2 + grown * 0.15 };
+        (Object.keys(parts) as (keyof typeof parts)[]).forEach((kind) => {
+          records.push({ ...EMPTY_USAGE, day, kind, agentId: profile.id, storageGb: profile.storageGb! * parts[kind] });
+        });
       }
+    });
+
+    // 机器开着就占着，没有智能体在用的部分记成空闲
+    Object.entries(MODEL_DEPLOYMENTS).forEach(([model, { cards }]) => {
+      records.push({ ...EMPTY_USAGE, day, kind: "idle", model, gpuHours: Math.max(0, cards * 24 - (gpuBusy.get(model) ?? 0)) });
+    });
+    records.push({
+      ...EMPTY_USAGE,
+      day,
+      kind: "idle",
+      model: RETRIEVAL_MODEL,
+      gpuHours: Math.max(0, RETRIEVAL_CARDS * 24 - (gpuBusy.get(RETRIEVAL_MODEL) ?? 0)),
+    });
+    records.push({ ...EMPTY_USAGE, day, kind: "idle", cpuHours: Math.max(0, RETRIEVAL_CORES * 24 - retrievalCpuBusy) });
+    sandboxBusy.forEach(({ source, user, cpuHours }) => {
+      records.push({ ...EMPTY_USAGE, day, kind: "idle", source, user, cpuHours: Math.max(0, SANDBOX.cores * SANDBOX.hours - cpuHours) });
     });
   });
 
@@ -293,19 +374,21 @@ export interface UsageTotals {
   inputTokens: number;
   outputTokens: number;
   tokens: number;
-  sandboxHours: number;
+  gpuHours: number;
+  cpuHours: number;
   /** 最后一天的存储占用 */
   storageGb: number;
 }
 
 export function sumUsage(records: UsageRecord[]): UsageTotals {
-  const totals: UsageTotals = { sessions: 0, inputTokens: 0, outputTokens: 0, tokens: 0, sandboxHours: 0, storageGb: 0 };
+  const totals: UsageTotals = { sessions: 0, inputTokens: 0, outputTokens: 0, tokens: 0, gpuHours: 0, cpuHours: 0, storageGb: 0 };
   const lastDay = records.reduce((last, record) => Math.max(last, record.day), 0);
   for (const record of records) {
     totals.sessions += record.sessions;
     totals.inputTokens += record.inputTokens;
     totals.outputTokens += record.outputTokens;
-    totals.sandboxHours += record.sandboxHours;
+    totals.gpuHours += record.gpuHours;
+    totals.cpuHours += record.cpuHours;
     if (record.day === lastDay) totals.storageGb += record.storageGb;
   }
   totals.tokens = totals.inputTokens + totals.outputTokens;
@@ -393,6 +476,7 @@ export interface HeavyTask {
   day: number;
   time: string;
   tokens: number;
+  gpuHours: number;
 }
 
 const TASK_SPECS: [agentId: string, title: string, model: string, day: number, clock: string, millions: number, source?: string][] = [
@@ -421,6 +505,7 @@ export const heavyTasks: HeavyTask[] = TASK_SPECS.map(([agentId, title, model, d
     user: source ? undefined : PROFILES.find((profile) => profile.id === agentId)?.users[0],
     time: `${DAY_LABELS[day]} ${clock}`,
     tokens: millions * 1_000_000,
+    gpuHours: modelGpuHours(model, millions * 850_000, millions * 150_000),
   };
 }).sort((a, b) => b.tokens - a.tokens);
 

@@ -56,8 +56,8 @@ export interface DreamSession {
 export const DREAM_SESSIONS: DreamSession[] = [
   { id: "sess-ops-1222", agentName: "运维值守 Claw", title: "晚高峰网关抖动", updatedAt: "2026-12-22 20:31", points: ["报表服务慢查询会占满网关连接池。", "晚高峰扩容连接池后约 3 分钟恢复。"] },
   { id: "sess-ops-1220", agentName: "运维值守 Claw", title: "认证服务证书到期", updatedAt: "2026-12-20 15:16", points: ["认证证书每年 12 月到期，提前 15 天更换。"] },
-  { id: "sess-tender-1219", agentName: "标书审查 Agent", title: "试点计划对齐", updatedAt: "2026-12-19 18:50", points: ["试点完成时间改为 2027 年 1 月 15 日前。"] },
-  { id: "sess-tender-1222", agentName: "标书审查 Agent", title: "安全条款复核", updatedAt: "2026-12-22 11:46", points: ["客户要求在方案里附上访问审计样例。", "日志至少保留 180 天。"] },
+  { id: "sess-tender-1219", agentName: "标书审查智能体", title: "试点计划对齐", updatedAt: "2026-12-19 18:50", points: ["试点完成时间改为 2027 年 1 月 15 日前。"] },
+  { id: "sess-tender-1222", agentName: "标书审查智能体", title: "安全条款复核", updatedAt: "2026-12-22 11:46", points: ["客户要求在方案里附上访问审计样例。", "日志至少保留 180 天。"] },
   { id: "sess-research-1221", agentName: "科研 Claw", title: "实验方案对比", updatedAt: "2026-12-21 10:30", points: ["对比实验方案时，先统一样本量口径。"] },
   { id: "sess-office-1222", agentName: "办公助理 Claw", title: "周例会纪要整理", updatedAt: "2026-12-22 17:20", points: ["纪要先写决定和负责人，再写讨论过程。"] },
 ];

@@ -32,7 +32,7 @@ const COMPARE: Record<SortField, (a: TermBank, b: TermBank) => number> = {
 function confirmDelete(bank: TermBank) {
   Modal.confirm({
     title: `确定要删除「${bank.name}」吗？`,
-    content: `删除后不可恢复，库内 ${termEntryCount(bank)} 条词条会一并删除，使用该术语库的 Agent 将无法继续引用。`,
+    content: `删除后不可恢复，库内 ${termEntryCount(bank)} 条词条会一并删除，使用该术语库的智能体将无法继续引用。`,
     okText: "确定",
     cancelText: "取消",
     onOk: () => {

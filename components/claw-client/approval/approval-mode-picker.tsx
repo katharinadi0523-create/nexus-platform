@@ -80,7 +80,7 @@ export function ApprovalModePicker({ value, onChange, scopeKey }: { value: Appro
           </>
         }
       >
-        启用完整的访问权限后，Agent 将减少确认步骤，并且可以直接执行更多操作，包括危险操作、敏感操作或外部命令。仅建议在您信任当前任务时使用。
+        启用完整的访问权限后，智能体将减少确认步骤，并且可以直接执行更多操作，包括危险操作、敏感操作或外部命令。仅建议在您信任当前任务时使用。
       </Modal>
     </>
   );

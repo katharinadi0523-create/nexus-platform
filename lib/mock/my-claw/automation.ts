@@ -149,7 +149,7 @@ const LEGACY_AGENT_LABELS: Record<string, string> = {
   "agent-board-pack": "经营周报助手",
   "agent-ci-diagnosis": "CI 诊断助手",
   "agent-api-watch": "接口监测助手",
-  "agent-general": "通用 Agent",
+  "agent-general": "通用智能体",
 };
 
 const CLAW_LABELS: Record<string, string> = {

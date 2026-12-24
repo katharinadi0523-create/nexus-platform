@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { isScopeEmpty, PUBLIC_SCOPE, type PublishScope } from "@/lib/agentos/publish-scope";
 import { SkillReleaseInfoFields } from "./skill-import-page";
 import { SkillDetailView } from "./detail-view";
 import { INITIAL_SKILLS, INITIAL_WORK_ORDERS } from "./mock-data";
@@ -79,7 +80,7 @@ interface SkillHubV2WorkbenchProps {
   /** 提交审批确认后，把审核状态同步回技能管理列表 */
   onReviewSubmitted?: (input: {
     skillId: string;
-    publishScope: "public" | "org";
+    publishScope: PublishScope;
     skillTypes: string[];
     releaseNotes: string;
   }) => void;
@@ -430,7 +431,7 @@ export function SkillHubV2Workbench({
   const [deleteTargetId, setDeleteTargetId] = useState("");
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [reviewTargetId, setReviewTargetId] = useState("");
-  const [reviewScope, setReviewScope] = useState<"public" | "org">("public");
+  const [reviewScope, setReviewScope] = useState<PublishScope>(PUBLIC_SCOPE);
   const [reviewTypes, setReviewTypes] = useState<string[]>([]);
   const [reviewNotes, setReviewNotes] = useState("");
 
@@ -523,7 +524,7 @@ export function SkillHubV2Workbench({
       return;
     }
 
-    setReviewScope("public");
+    setReviewScope(PUBLIC_SCOPE);
     setReviewTypes([]);
     setReviewNotes("");
     setReviewTargetId(skillId);
@@ -545,7 +546,7 @@ export function SkillHubV2Workbench({
     const target = skills.find((skill) => skill.id === reviewTargetId);
     const draftVersion = target ? getCurrentManagedVersion(target) : undefined;
     const notes = reviewNotes.trim();
-    if (!target || !draftVersion || reviewTypes.length === 0 || !notes) {
+    if (!target || !draftVersion || reviewTypes.length === 0 || !notes || isScopeEmpty(reviewScope)) {
       return;
     }
     if (!target.savedDraft && !isUnpublishedDraftVersion(target, draftVersion)) {
@@ -1022,7 +1023,7 @@ export function SkillHubV2Workbench({
             <Button
               type="button"
               className="h-9 min-w-[80px] rounded-[4px] bg-[#2773ff] px-[19px] text-sm font-semibold text-white shadow-none hover:bg-[#1f66f0] disabled:bg-[#cbd5e1] disabled:text-white"
-              disabled={reviewTypes.length === 0 || !reviewNotes.trim()}
+              disabled={reviewTypes.length === 0 || !reviewNotes.trim() || isScopeEmpty(reviewScope)}
               onClick={confirmReview}
             >
               确定

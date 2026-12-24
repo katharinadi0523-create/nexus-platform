@@ -111,7 +111,7 @@ export function GlobalHeader() {
                     href="/claw-hub-next"
                     className="rounded-[4px] px-2 py-1 text-[#292f42] transition-colors hover:bg-[#f5f7fc] hover:text-[#184ff2]"
                   >
-                    前往 Agent
+                    前往智能体
                   </Link>
                 </div>
               </div>

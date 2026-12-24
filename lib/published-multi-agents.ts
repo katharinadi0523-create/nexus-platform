@@ -1,3 +1,4 @@
+import type { PublishScope } from "@/lib/agentos/publish-scope";
 import type { ApprovalStatus, SecurityLevel } from "@/lib/security-level";
 
 export type PublishedMultiAgentItem = {
@@ -16,7 +17,8 @@ export type ShelvedMultiAgentItem = {
   id: string;
   name: string;
   description: string;
-  releaseMode: "组织发布" | "公开发布";
+  /** 改成按组织选之前上架的没有 */
+  scope?: PublishScope;
   agentTypes: string[];
   author: string;
   shelvedAt: string;
@@ -241,7 +243,7 @@ export function upsertShelvedMultiAgent(
     id: item.id,
     name: item.name.trim() || "未命名多智能体",
     description: item.description.trim() || "多智能体应用",
-    releaseMode: item.releaseMode,
+    scope: item.scope,
     agentTypes: item.agentTypes.slice(0, 2),
     author: item.author?.trim() || "@当前用户",
     shelvedAt: item.shelvedAt || formatMultiAgentUpdatedAt(),

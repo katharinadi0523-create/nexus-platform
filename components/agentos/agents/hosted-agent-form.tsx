@@ -87,7 +87,7 @@ export function HostedAgentForm() {
   };
 
   return (
-    <FormPage title="新建托管 Agent" backHref="/agents" okText="创建" onOk={() => void submit()} onCancel={back}>
+    <FormPage title="新建托管智能体" backHref="/agents" okText="创建" onOk={() => void submit()} onCancel={back}>
       <Form<HostedAgentValues>
         form={form}
         layout="vertical"
@@ -105,7 +105,7 @@ export function HostedAgentForm() {
       >
         <FormSection title="基本信息">
           <Form.Item label="名称" field="name" rules={[{ required: true, message: "请输入名称" }]}>
-            <Input placeholder="例如：标书审查 Agent" maxLength={30} showWordLimit />
+            <Input placeholder="例如：标书审查智能体" maxLength={30} showWordLimit />
           </Form.Item>
           <Form.Item label="描述" field="description" rules={[{ required: true, message: "请输入描述" }]}>
             <Input.TextArea placeholder="它负责什么、给谁用" autoSize={{ minRows: 2, maxRows: 4 }} />
@@ -148,7 +148,7 @@ export function HostedAgentForm() {
             <CredentialSelect value={credentialId} onChange={setCredentialId} />
           </Form.Item>
         </FormSection>
-        <FormSection title="执行环境" description="规格、存储、依赖和能访问的网络都在环境里定。每个会话单独起一个沙箱。">
+        <FormSection title="执行环境" description="规格、存储、依赖和能访问的网络都在环境里定。每个使用人一个沙箱，到期后重新拉起。">
           <Form.Item label="环境" field="environment" rules={[{ validator: requireEnvironment }]}>
             <EnvironmentSelect />
           </Form.Item>

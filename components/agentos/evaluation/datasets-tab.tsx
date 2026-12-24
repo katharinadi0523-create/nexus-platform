@@ -43,7 +43,7 @@ const SOURCE_OPTIONS = DATASET_SOURCE_CONFIG.map((item) => ({
 
 const SOURCE_LABEL: Record<DatasetSource, string> = {
   manual: "手动添加",
-  trace: "从 Trace 加入",
+  trace: "从链路追踪加入",
 };
 
 export function DatasetsTab() {
@@ -173,7 +173,7 @@ export function DatasetsTab() {
           <ArcoLink onClick={() => router.push(`/agent-evaluation/datasets/${row.id}`)}>
             查看
           </ArcoLink>
-          <ArcoLink onClick={() => setTraceTarget(row)}>从 Trace 加入</ArcoLink>
+          <ArcoLink onClick={() => setTraceTarget(row)}>从链路追踪加入</ArcoLink>
           <ArcoLink status="error" onClick={() => confirmDelete(row)}>
             删除
           </ArcoLink>

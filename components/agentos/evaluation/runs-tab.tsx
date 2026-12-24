@@ -89,7 +89,7 @@ export function RunsTab() {
       ),
     },
     {
-      title: "Agent 和版本",
+      title: "智能体和版本",
       dataIndex: "agentId",
       width: 224,
       render: (_: unknown, row: EvalRun) => {
@@ -203,7 +203,7 @@ export function RunsTab() {
         rows={visibleRows}
         columns={columns}
         rowKey={(row) => row.id}
-        searchPlaceholder="搜索任务名称、Agent 或创建人"
+        searchPlaceholder="搜索任务名称、智能体或创建人"
         searchText={(row) => {
           const agentName = findAgent(row.agentId)?.name ?? "";
           const datasetName = datasetsById[row.datasetId]?.name ?? "";

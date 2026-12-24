@@ -55,7 +55,7 @@ function SectionHeader({ title, description, className }: SectionHeaderProps) {
 const MODULE_DESCRIPTIONS = {
   resource:
     "约束本空间的存储容量。",
-  agent: "限制 Agent 侧任务并发、单次运行时长、推理迭代步数与上下文长度。",
+  agent: "限制智能体侧任务并发、单次运行时长、推理迭代步数与上下文长度。",
   llm: "配置大模型调用的重试、并发与按分钟请求上限（QPM），避免瞬时打满网关。",
   trigger: "约束本空间内自动化任务的数量，以及两次执行之间的最短间隔。",
 } as const;

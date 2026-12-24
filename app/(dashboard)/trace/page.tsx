@@ -119,7 +119,7 @@ function TraceContent() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Trace</h1>
+        <h1 className="text-2xl font-semibold">链路追踪</h1>
         <div className="flex items-center gap-2">
           {/* Refresh Button */}
           <Button
@@ -228,7 +228,7 @@ function TraceContent() {
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="搜索 Trace ID、Input、Output..."
+            placeholder="搜索 Trace ID、输入、输出..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -421,7 +421,7 @@ function TraceContent() {
         </div>
       )}
       <AddToDatasetModal
-        session={adding && { title: adding.input, note: `${adding.autonomousAgent ?? adding.workflowAgent ?? "Agent"} · ${adding.startTime}` }}
+        session={adding && { title: adding.input, note: `${adding.autonomousAgent ?? adding.workflowAgent ?? "智能体"} · ${adding.startTime}` }}
         onClose={() => setAdding(null)}
         onConfirm={(datasetId) => {
           if (!adding) return;

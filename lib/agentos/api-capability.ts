@@ -12,7 +12,7 @@ export function recommendOutput(doc: ApiDoc, operations: ApiOperation[], audienc
   const writes = operations.filter(isWriteOperation).length;
   const reasons = [
     isInternalHost(doc.host) ? `${doc.host} 在内网，Claw 的沙箱访问不到，要由平台代为调用` : "",
-    audience === "all" ? "工作流和纳管的 Agent 也要用，它们统一从连接器调用" : "",
+    audience === "all" ? "工作流和纳管的智能体也要用，它们统一从连接器调用" : "",
     writes ? `有 ${writes} 个接口会改数据，做成连接器可以逐个设置要不要先问` : "",
   ].filter(Boolean);
   if (reasons.length) return { output: "connector", reasons };
@@ -47,7 +47,7 @@ ${
   doc.auth
     ? `## 需要的凭证
 
-从环境变量 \`${doc.auth.envKey}\` 读取密钥。没有这个变量时，请用户到凭证管理里选一份，不要让用户把密钥发到对话里，也不要把密钥写进文件或回复。
+从环境变量 \`${doc.auth.envKey}\` 读取密钥。没有这个变量时，请用户到“安全策略”的凭证里选一份，不要让用户把密钥发到对话里，也不要把密钥写进文件或回复。
 
 `
     : ""
@@ -117,7 +117,7 @@ ${
     ? `
     key = os.environ.get("${auth.envKey}")
     if not key:
-        sys.exit("没有找到 ${auth.envKey}，请先在凭证管理里选一份凭证")
+        sys.exit("没有找到 ${auth.envKey}，请先在“安全策略”里选一份凭证")
     ${auth.in === "query" ? `query["${auth.name}"] = key` : `headers["${auth.name}"] = ${auth.name === "Authorization" ? '"Bearer " + key' : "key"}`}
 `
     : ""

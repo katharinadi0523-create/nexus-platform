@@ -3,8 +3,10 @@
 import { useMemo } from "react";
 import { currentTimestamp, CURRENT_USER, updateAgent, useAgentDetails } from "@/lib/agentos/agent-store";
 import { createBrowserStore } from "@/lib/agentos/browser-store";
+import { coveredOrgIds, PUBLIC_SCOPE, publishScopeText } from "@/lib/agentos/publish-scope";
 import type { AgentDetail } from "@/lib/mock/agentos/agent-details";
 import type { AgentRecord } from "@/lib/mock/agentos/agents";
+import { addKnowledgeToSpace, clearKnowledgeUsage } from "@/lib/mock/agentos/knowledge-plaza";
 import {
   APPROVAL_TYPE_LABEL,
   configFromDetail,
@@ -23,6 +25,7 @@ import {
   type ApprovalType,
   type AuditRecord,
   type LabeledValue,
+  type ReleaseScope,
   type ReleaseTarget,
 } from "@/lib/mock/agentos/releases";
 
@@ -31,7 +34,7 @@ interface ReleaseState {
   /** 演示时以谁的身份操作 */
   identity: string;
   versions: AgentVersion[];
-  /** 线上版本的渠道和可用范围，按智能体 id 存 */
+  /** 线上版本的渠道和上架范围，按智能体 id 存 */
   targets: Record<string, ReleaseTarget>;
   approvals: ApprovalRequest[];
   flows: Record<ApprovalType, ApprovalFlow>;
@@ -41,7 +44,7 @@ interface ReleaseState {
 
 const SYSTEM_USER = "系统";
 
-const store = createBrowserStore<ReleaseState>("agentos.releases.v1", {
+const store = createBrowserStore<ReleaseState>("agentos.releases.v2", {
   identity: CURRENT_USER,
   versions: INITIAL_VERSIONS,
   targets: INITIAL_TARGETS,
@@ -101,7 +104,7 @@ export function buildRelease(state: ReleaseState, agent: AgentRecord, detail?: A
   };
 }
 
-export const DEFAULT_TARGET: ReleaseTarget = { channels: ["plaza"], scope: { type: "all", values: [] } };
+export const DEFAULT_TARGET: ReleaseTarget = { channels: ["plaza"], scope: PUBLIC_SCOPE };
 
 export function useAgentReleases(agents: AgentRecord[]) {
   const state = useReleaseState();
@@ -126,15 +129,26 @@ export function channelText(target: ReleaseTarget) {
 }
 
 export function scopeText({ scope }: ReleaseTarget) {
-  return scope.type === "all" ? "全空间" : scope.values.join("、");
+  return scope.type === "member" ? scope.members.join("、") : publishScopeText(scope);
+}
+
+function isWiderScope(before: ReleaseScope, after: ReleaseScope) {
+  if (before.type === "public") return false;
+  if (before.type === "org" && after.type === "org") {
+    const covered = coveredOrgIds(before);
+    return [...coveredOrgIds(after)].some((id) => !covered.has(id));
+  }
+  if (before.type === "member" && after.type === "member") {
+    return after.members.some((name) => !before.members.includes(name));
+  }
+  // 公开一定更宽；组织和成员之间没法直接比较，按扩大处理。
+  return true;
 }
 
 /** 新增渠道，或让更多人能用，都算扩大，需要审批；收窄直接生效。 */
 export function isWiderTarget(before: ReleaseTarget, after: ReleaseTarget) {
   if (after.channels.some((channel) => !before.channels.includes(channel))) return true;
-  if (before.scope.type === "all") return false;
-  if (after.scope.type !== before.scope.type) return true;
-  return after.scope.values.some((value) => !before.scope.values.includes(value));
+  return isWiderScope(before.scope, after.scope);
 }
 
 /* ---------- 内部写入 ---------- */
@@ -191,7 +205,7 @@ function onlineVersion(state: ReleaseState, agentId: string) {
 function targetChanges(before: ReleaseTarget | undefined, after: ReleaseTarget) {
   return [
     { label: "发布渠道", before: before ? channelText(before) : "无", after: channelText(after) },
-    { label: "可用范围", before: before ? scopeText(before) : "无", after: scopeText(after) },
+    { label: "上架范围", before: before ? scopeText(before) : "无", after: scopeText(after) },
   ].filter((item) => item.before !== item.after);
 }
 
@@ -206,15 +220,22 @@ function syncAgent(agentId: string) {
   });
 }
 
+/** 知识广场的使用申请处理完后，更新资源在本空间的状态。 */
+function syncKnowledge({ effect, status }: ApprovalRequest) {
+  if (effect?.kind !== "knowledge") return;
+  if (status === "approved") addKnowledgeToSpace(effect.itemId);
+  else if (status !== "pending") clearKnowledgeUsage(effect.itemId);
+}
+
 function runEffect(state: ReleaseState, approval: ApprovalRequest): ReleaseState {
   const { effect } = approval;
-  if (!effect || effect.kind === "image") return state;
+  if (!effect || effect.kind === "image" || effect.kind === "knowledge") return state;
   const trigger = approval.steps.length > 0 ? "审批通过后" : "没有开启审批，提交后";
   if (effect.kind === "target") {
     const changes = targetChanges(state.targets[effect.agentId], effect.target);
     return withAudit(
       { ...state, targets: { ...state.targets, [effect.agentId]: effect.target } },
-      { user: SYSTEM_USER, category: "permission", action: "修改可用范围", object: approval.subject, agentId: effect.agentId, detail: `${trigger}自动生效。`, changes, approvalId: approval.id }
+      { user: SYSTEM_USER, category: "permission", action: "修改上架范围", object: approval.subject, agentId: effect.agentId, detail: `${trigger}自动生效。`, changes, approvalId: approval.id }
     );
   }
   const { agentId, version, target, canaryPercent } = effect;
@@ -305,6 +326,7 @@ export function logAudit(input: AuditInput) {
 export function submitApproval(input: ApprovalInput): ApprovalRequest {
   const result = withApproval(store.get(), input);
   store.set(() => result.state);
+  syncKnowledge(result.approval);
   return result.approval;
 }
 
@@ -355,7 +377,7 @@ export function submitRelease(
     fields: [
       { label: "版本", value: version },
       { label: "发布渠道", value: channelText(target) },
-      { label: "可用范围", value: scopeText(target) },
+      { label: "上架范围", value: scopeText(target) },
       { label: "上线方式", value: canaryPercent ? `灰度发布，先给 ${canaryPercent}% 的新会话` : "全量发布" },
       { label: "评测结果", value: evaluation },
     ],
@@ -449,7 +471,7 @@ export function takeDown(release: AgentRelease, reason: string) {
   syncAgent(agent.id);
 }
 
-/** 改线上版本的渠道和可用范围。扩大时返回新建的审批，收窄时直接生效。 */
+/** 改线上版本的渠道和上架范围。扩大时返回新建的审批，收窄时直接生效。 */
 export function changeTarget(release: AgentRelease, target: ReleaseTarget, reason: string): ApprovalRequest | undefined {
   const { agent } = release;
   const state = materialize(store.get(), release);
@@ -459,7 +481,7 @@ export function changeTarget(release: AgentRelease, target: ReleaseTarget, reaso
     store.set(() =>
       withAudit(
         { ...state, targets: { ...state.targets, [agent.id]: target } },
-        { category: "permission", action: "修改可用范围", object: agent.name, agentId: agent.id, detail: reason, changes }
+        { category: "permission", action: "修改上架范围", object: agent.name, agentId: agent.id, detail: reason, changes }
       )
     );
     return undefined;
@@ -468,7 +490,7 @@ export function changeTarget(release: AgentRelease, target: ReleaseTarget, reaso
     { ...state, targets: { ...state.targets, [agent.id]: before } },
     {
       type: "permission",
-      title: `扩大 ${agent.name} 的可用范围`,
+      title: `扩大 ${agent.name} 的上架范围`,
       subject: agent.name,
       agentId: agent.id,
       reason,
@@ -509,6 +531,7 @@ export function decideApproval(id: string, decision: "approved" | "rejected", co
     return next;
   });
   if (finished?.effect?.kind === "release") syncAgent(finished.effect.agentId);
+  if (finished) syncKnowledge(finished);
   return finished;
 }
 
@@ -531,6 +554,7 @@ export function withdrawApproval(id: string) {
     )
   );
   if (approval.effect?.kind === "release") syncAgent(approval.effect.agentId);
+  syncKnowledge({ ...approval, status: "withdrawn" });
 }
 
 /** 只影响之后提交的申请，进行中的按提交时的流程走完。 */

@@ -27,7 +27,7 @@ export function KeySecretModal({ secret, onClose }: { secret?: string; onClose: 
         <h3 className="mt-2 text-[14px] leading-[22px] font-semibold text-[color:var(--color-text-1)]">接入配置</h3>
         <CopyBlock text={GATEWAY_MCP_SNIPPET} label="接入配置" />
         <p className="text-[14px] leading-[22px] text-[color:var(--color-text-3)]">
-          加到要接入的 Agent 里，把 Key 放进环境变量 GATEWAY_KEY。
+          加到要接入的智能体里，把 Key 放进环境变量 GATEWAY_KEY。
         </p>
       </div>
     </Modal>
