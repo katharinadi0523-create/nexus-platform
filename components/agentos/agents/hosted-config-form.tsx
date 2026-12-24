@@ -10,14 +10,14 @@ import { FormPage, FormSection } from "@/components/agentos/shared/form-page";
 import { FORM_PAGE_ARCO_CLASS, FORM_PAGE_FORM_STYLE } from "@/components/aiux/patterns/formPageLayout";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { AGENT_KINDS } from "@/lib/agentos/agent-kinds";
-import { addAgent, currentTimestamp, CURRENT_USER } from "@/lib/agentos/agent-store";
+import { currentTimestamp, CURRENT_USER, updateAgent, updateAgentDetail } from "@/lib/agentos/agent-store";
+import type { AgentDetail } from "@/lib/mock/agentos/agent-details";
+import type { AgentRecord } from "@/lib/mock/agentos/agents";
 import { assignModelRoute } from "@/lib/mock/agentos/model-routes";
-import { bindEnvironment } from "@/lib/mock/agentos/environments";
+import { bindEnvironment, useEnvironmentState } from "@/lib/mock/agentos/environments";
 import { useCredentialVault } from "@/lib/mock/credential-vault";
 
 interface HostedAgentValues {
-  name: string;
-  description: string;
   framework: string;
   version: string;
   model: string;
@@ -38,12 +38,16 @@ const VERSIONS = [
 const SKILLS = ["标书合规检查", "文档解析", "测试用例生成", "代码仓库检索", "weather-forecast"];
 const CONNECTORS = ["企业资质查询", "工单系统", "代码仓库", "OA 审批"];
 
-export function HostedAgentForm() {
+/** 配置托管智能体：用什么框架和模型、有哪些能力、在哪个环境里运行。 */
+export function HostedConfigForm({ agent, detail }: { agent: AgentRecord; detail: AgentDetail }) {
   const router = useRouter();
   const [form] = Form.useForm<HostedAgentValues>();
   const { credentials } = useCredentialVault();
-  const [credentialId, setCredentialId] = useState<string>();
-  const back = () => router.push("/agents");
+  const binding = useEnvironmentState().bindings.find((item) => item.agentId === agent.id);
+  /** 没动过就保留原来的凭证 */
+  const [picked, setPicked] = useState<{ id?: string }>();
+  const credentialId = picked ? picked.id : credentials.find((item) => detail.credentials.includes(item.name))?.id;
+  const backHref = `/agents/${agent.id}`;
 
   const submit = async () => {
     let values: HostedAgentValues;
@@ -52,42 +56,24 @@ export function HostedAgentForm() {
     } catch {
       return;
     }
-    const id = `hosted-${Date.now()}`;
-    const updatedAt = currentTimestamp();
     const credential = credentials.find((item) => item.id === credentialId);
-    addAgent(
-      {
-        id,
-        name: values.name,
-        kind: "hosted",
-        framework: values.framework,
-        location: "平台",
-        health: "running",
-        publish: "draft",
-        owner: CURRENT_USER,
-        updatedAt,
-        updatedBy: CURRENT_USER,
-        href: `/agents/${id}`,
-      },
-      {
-        description: values.description,
-        model: values.model,
-        prompt: values.prompt,
-        skills: values.skills ?? [],
-        connectors: values.connectors ?? [],
-        credentials: credential ? [credential.name] : [],
-        runtime: { version: values.version },
-        memberOf: [],
-      }
-    );
-    assignModelRoute(id, values.model);
-    bindEnvironment({ agentId: id, ...values.environment });
-    globalMessage.ok("创建");
-    router.push(`/agents/${id}`);
+    updateAgent(agent.id, { framework: values.framework, health: agent.health === "stopped" ? "running" : agent.health, updatedAt: currentTimestamp(), updatedBy: CURRENT_USER });
+    updateAgentDetail(agent.id, {
+      model: values.model,
+      prompt: values.prompt,
+      skills: values.skills ?? [],
+      connectors: values.connectors ?? [],
+      ...(picked ? { credentials: credential ? [credential.name] : [] } : {}),
+      runtime: { version: values.version },
+    });
+    assignModelRoute(agent.id, values.model);
+    bindEnvironment({ agentId: agent.id, ...values.environment });
+    globalMessage.ok("保存");
+    router.push(backHref);
   };
 
   return (
-    <FormPage title="新建托管智能体" backHref="/agents" okText="创建" onOk={() => void submit()} onCancel={back}>
+    <FormPage title={`配置「${agent.name}」`} backHref={backHref} okText="保存" onOk={() => void submit()} onCancel={() => router.push(backHref)}>
       <Form<HostedAgentValues>
         form={form}
         layout="vertical"
@@ -95,21 +81,16 @@ export function HostedAgentForm() {
         style={FORM_PAGE_FORM_STYLE}
         requiredSymbol
         initialValues={{
-          framework: FRAMEWORKS[0]?.key,
-          version: VERSIONS[0].value,
-          model: DEFAULT_MODEL,
-          skills: [],
-          connectors: [],
-          environment: { environmentId: "env-general", version: "latest" },
+          framework: agent.framework ?? FRAMEWORKS[0]?.key,
+          version: detail.runtime?.version ?? VERSIONS[0].value,
+          model: detail.model ?? DEFAULT_MODEL,
+          prompt: detail.prompt,
+          skills: detail.skills,
+          connectors: detail.connectors,
+          environment: binding ? { environmentId: binding.environmentId, version: binding.version } : { environmentId: "env-general", version: "latest" },
         }}
       >
-        <FormSection title="基本信息">
-          <Form.Item label="名称" field="name" rules={[{ required: true, message: "请输入名称" }]}>
-            <Input placeholder="例如：标书审查智能体" maxLength={30} showWordLimit />
-          </Form.Item>
-          <Form.Item label="描述" field="description" rules={[{ required: true, message: "请输入描述" }]}>
-            <Input.TextArea placeholder="它负责什么、给谁用" autoSize={{ minRows: 2, maxRows: 4 }} />
-          </Form.Item>
+        <FormSection title="框架和模型">
           <Grid.Row gutter={16}>
             <Grid.Col span={8}>
               <Form.Item label="框架" field="framework" rules={[{ required: true }]}>
@@ -145,7 +126,7 @@ export function HostedAgentForm() {
             <Select mode="multiple" placeholder="请选择连接器" options={CONNECTORS} allowClear />
           </Form.Item>
           <Form.Item label="凭证" extra="运行时以环境变量提供给技能，日志里自动打码">
-            <CredentialSelect value={credentialId} onChange={setCredentialId} />
+            <CredentialSelect value={credentialId} onChange={(id) => setPicked({ id })} />
           </Form.Item>
         </FormSection>
         <FormSection title="执行环境" description="规格、存储、依赖和能访问的网络都在环境里定。每个使用人一个沙箱，到期后重新拉起。">

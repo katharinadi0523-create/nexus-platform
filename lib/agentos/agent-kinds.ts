@@ -97,5 +97,8 @@ export function frameworkLabel(kind: AgentKind, framework?: string) {
   return AGENT_KINDS[kind].frameworks?.find((item) => item.key === framework)?.label;
 }
 
+/** Team Agent 和托管智能体的配置页。 */
+export const agentConfigHref = (id: string) => `/agents/${id}/config`;
+
 /** 在使用端用 Team Agent 新建项目。 */
 export const projectFromTeamHref = (id: string) => `/claw-client?tab=project-new&team=${encodeURIComponent(id)}`;
