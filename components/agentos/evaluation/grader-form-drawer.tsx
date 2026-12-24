@@ -205,7 +205,7 @@ export function GraderFormDrawer({
             </span>
           ) : (
             <span className={FORM_FIELD_EXTRA_CLASS}>
-              过程类评分器在看不到执行过程的外部 Agent（A2A / API）上不生效
+              过程类评分器在看不到执行过程的外部智能体（A2A / API）上不生效
             </span>
           )
         }

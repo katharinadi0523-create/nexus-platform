@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType } from "react"
 import {
   ArrowLeft,
   Bot,
+  Brain,
   CalendarClock,
   ChevronDown,
   ChevronRight,
@@ -51,6 +52,7 @@ import {
 } from "@/lib/mock/ontology-binding";
 import { AgentBomBadge } from "@/components/claw-hub-next/agent-bom-badge";
 import { buildAgentBomTreeFromDetail } from "@/components/claw-hub-next/agent-bom-tree";
+import { ClawMemorySection } from "@/components/claw-hub-next/detail/claw-memory-section";
 import { ClawKnowledgeAssetsSection } from "@/components/claw-hub-next/detail/claw-knowledge-assets-section";
 import { ClawAgentResourceSection } from "@/components/claw-hub-next/detail/agent-resource-section";
 import { ClawCoreConfigSection } from "@/components/claw-hub-next/detail/core-config-section";
@@ -198,6 +200,7 @@ const CLAW_DETAIL_NAV_GROUPS: Array<{
       { value: "skills", label: "技能", icon: Sparkles },
       { value: "tools", label: "连接器", icon: Wrench },
       { value: "knowledge", label: "知识", icon: FileStack },
+      { value: "memory", label: "记忆", icon: Brain },
       { value: "ontology", label: "本体", icon: Network },
       { value: "agents", label: "智能体", icon: Bot },
     ],
@@ -278,7 +281,7 @@ type LogSessionEventKind = "user" | "agent" | "skill" | "tool";
 type LogSessionEventItem = {
   id: string;
   kind: LogSessionEventKind;
-  label: "User" | "Agent" | "技能" | "连接器";
+  label: "User" | "智能体" | "技能" | "连接器";
   title: string;
   time: string;
   summary: string;
@@ -381,7 +384,7 @@ function getLogEventLabel(kind: LogSessionEventKind): LogSessionEventItem["label
   }
 
   if (kind === "agent") {
-    return "Agent";
+    return "智能体";
   }
 
   if (kind === "skill") {
@@ -596,6 +599,7 @@ export function ClawDetailWorkbench({
       "tools",
       "ontology",
       "knowledge",
+      "memory",
       "agents",
     ]);
     return CLAW_DETAIL_NAV_GROUPS.map((group) => ({
@@ -2042,7 +2046,7 @@ export function ClawDetailWorkbench({
 
                   <div className="inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white px-4 py-2 text-sm text-slate-600">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.12)]" />
-                    Agent 已激活
+                    智能体已激活
                   </div>
                 </div>
 
@@ -2355,6 +2359,10 @@ export function ClawDetailWorkbench({
                 }}
               />
             </SectionCard>
+          </TabsContent>
+
+          <TabsContent value="memory" className="mt-0">
+            <ClawMemorySection clawId={detail.overview.id} clawName={detail.overview.name} />
           </TabsContent>
 
           <TabsContent value="knowledge" className="mt-0">
@@ -2933,7 +2941,7 @@ export function ClawDetailWorkbench({
                       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                         <div>
                           <div className="text-sm font-semibold text-slate-950">消息与事件</div>
-                          <div className="mt-1 text-xs text-slate-500">按时间顺序展示 User、Agent、技能与连接器事件</div>
+                          <div className="mt-1 text-xs text-slate-500">按时间顺序展示 User、智能体、技能与连接器事件</div>
                         </div>
                         <div className="text-xs text-slate-400">{selectedLogSessionEvents.length} 项</div>
                       </div>
@@ -3243,16 +3251,16 @@ export function ClawDetailWorkbench({
                 <div className="flex items-center justify-between gap-4 px-6 py-5">
                   <div className="flex items-center gap-2">
                     <Bot className="h-4 w-4 text-slate-600" />
-                    <div className="text-lg font-semibold text-slate-950">Agent</div>
+                    <div className="text-lg font-semibold text-slate-950">智能体</div>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
                     className="rounded-md border-slate-200 bg-white shadow-none"
-                    onClick={() => toast.success("已预留添加 Agent 的入口。")}
+                    onClick={() => toast.success("已预留添加智能体的入口。")}
                   >
                     <Plus className="h-4 w-4" />
-                    添加Agent
+                    添加智能体
                   </Button>
                 </div>
 
@@ -3260,7 +3268,7 @@ export function ClawDetailWorkbench({
 
                 <div className="divide-y divide-slate-200">
                   {agentRelations.length === 0 ? (
-                    <div className="px-6 py-12 text-center text-sm text-slate-500">暂无关联 Agent。</div>
+                    <div className="px-6 py-12 text-center text-sm text-slate-500">暂无关联智能体。</div>
                   ) : null}
                   {agentRelations.map((item) => (
                     <div key={item.id} className="px-6 py-5">
@@ -3728,7 +3736,7 @@ export function ClawDetailWorkbench({
           {agentRelationDraft ? (
             <>
               <DialogHeader className="border-b border-slate-200 px-6 py-5 text-left">
-                <DialogTitle className="sr-only">编辑 Agent 关系</DialogTitle>
+                <DialogTitle className="sr-only">编辑智能体关系</DialogTitle>
                 <div className="flex gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-800">
                     {agentRelationDraft.name.slice(0, 1)}
@@ -3772,7 +3780,7 @@ export function ClawDetailWorkbench({
                       )
                     }
                     className="min-h-[120px] resize-y rounded-md border-slate-200 text-sm leading-6"
-                    placeholder={`说明该 Agent 的能力、专长及在本 ${entityLabel} 中的用途…`}
+                    placeholder={`说明该智能体的能力、专长及在本 ${entityLabel} 中的用途…`}
                   />
                 </div>
               </div>

@@ -5,6 +5,7 @@ import { currentTimestamp, CURRENT_USER, updateAgent, useAgentDetails } from "@/
 import { createBrowserStore } from "@/lib/agentos/browser-store";
 import type { AgentDetail } from "@/lib/mock/agentos/agent-details";
 import type { AgentRecord } from "@/lib/mock/agentos/agents";
+import { addKnowledgeToSpace, clearKnowledgeUsage } from "@/lib/mock/agentos/knowledge-plaza";
 import {
   APPROVAL_TYPE_LABEL,
   configFromDetail,
@@ -206,9 +207,16 @@ function syncAgent(agentId: string) {
   });
 }
 
+/** 知识广场的使用申请处理完后，更新资源在本空间的状态。 */
+function syncKnowledge({ effect, status }: ApprovalRequest) {
+  if (effect?.kind !== "knowledge") return;
+  if (status === "approved") addKnowledgeToSpace(effect.itemId);
+  else if (status !== "pending") clearKnowledgeUsage(effect.itemId);
+}
+
 function runEffect(state: ReleaseState, approval: ApprovalRequest): ReleaseState {
   const { effect } = approval;
-  if (!effect || effect.kind === "image") return state;
+  if (!effect || effect.kind === "image" || effect.kind === "knowledge") return state;
   const trigger = approval.steps.length > 0 ? "审批通过后" : "没有开启审批，提交后";
   if (effect.kind === "target") {
     const changes = targetChanges(state.targets[effect.agentId], effect.target);
@@ -305,6 +313,7 @@ export function logAudit(input: AuditInput) {
 export function submitApproval(input: ApprovalInput): ApprovalRequest {
   const result = withApproval(store.get(), input);
   store.set(() => result.state);
+  syncKnowledge(result.approval);
   return result.approval;
 }
 
@@ -509,6 +518,7 @@ export function decideApproval(id: string, decision: "approved" | "rejected", co
     return next;
   });
   if (finished?.effect?.kind === "release") syncAgent(finished.effect.agentId);
+  if (finished) syncKnowledge(finished);
   return finished;
 }
 
@@ -531,6 +541,7 @@ export function withdrawApproval(id: string) {
     )
   );
   if (approval.effect?.kind === "release") syncAgent(approval.effect.agentId);
+  syncKnowledge({ ...approval, status: "withdrawn" });
 }
 
 /** 只影响之后提交的申请，进行中的按提交时的流程走完。 */

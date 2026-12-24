@@ -18,7 +18,7 @@ import {
 
 type MountFormValues = Omit<MemoryMount, "updatedAt">;
 
-const ACCESS_OPTIONS = [
+export const MEMORY_ACCESS_OPTIONS = [
   { value: "read_only", title: "只读", description: "只能查，不能改。会处理网页、来信等外部内容的智能体选这个" },
   { value: "read_write", title: "可读写", description: "可以写入和修改，其他挂载方会读到它写的内容" },
 ];
@@ -84,7 +84,7 @@ export function MountDrawer({
         <AgentSelect agents={candidates} placeholder="请选择智能体" />
       </Form.Item>
       <Form.Item label="权限" field="access">
-        <OptionCards options={ACCESS_OPTIONS} columns={2} ariaLabel="权限" />
+        <OptionCards options={MEMORY_ACCESS_OPTIONS} columns={2} ariaLabel="权限" />
       </Form.Item>
       <Form.Item
         label="使用说明"

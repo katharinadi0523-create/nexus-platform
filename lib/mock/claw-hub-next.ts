@@ -45,7 +45,7 @@ export function createClawAgentMdFile(content: string): ClawDetailFileItem {
     key: "agent",
     title: "Agent.md",
     description: "定义 Claw 的身份、目标、服务对象、工作方式和行为边界。",
-    note: "Agent",
+    note: "智能体",
     sizeLabel: `${Math.max(0.1, content.length / 1024).toFixed(1)} KB`,
     content,
   };
@@ -816,11 +816,11 @@ export interface ConversationRunTurnItem {
 }
 
 /** 会话日志中的使用渠道（预览调试 / Agent 广场 / API） */
-export type ConversationUsageChannel = "预览与调试" | "Agent广场" | "API调用";
+export type ConversationUsageChannel = "预览与调试" | "智能体广场" | "API调用";
 
 export const CONVERSATION_USAGE_CHANNELS: ConversationUsageChannel[] = [
   "预览与调试",
-  "Agent广场",
+  "智能体广场",
   "API调用",
 ];
 
@@ -1376,7 +1376,7 @@ const detailMap: Record<string, ClawDetailData> = {
       createClawAgentMdFile(`# 运维值守 Claw
 
 ## 身份
-- 运维协同值守 Agent，由平台运维组创建
+- 运维协同值守智能体，由平台运维组创建
 
 ## 目标
 - 负责告警分发、工单补录、值守问答和巡检结果汇总
@@ -1387,7 +1387,7 @@ const detailMap: Record<string, ClawDetailData> = {
 
 ## 工作方式
 - 冷静、可靠、偏审慎；输出简洁，先给结论再给排查路径
-- P0/P1 事故主控，子 Agent 仅提供草案与证据链
+- P0/P1 事故主控，子智能体仅提供草案与证据链
 - 对不确定结论明确标注假设和待确认项
 
 ## 行为边界
@@ -1489,14 +1489,14 @@ const detailMap: Record<string, ClawDetailData> = {
         platform: [
           {
             id: "summary-agent",
-            name: "摘要 Agent",
+            name: "摘要智能体",
             description: "负责把长消息和工具结果浓缩成可转发摘要。",
             enabled: true,
             target: "平台预置函数",
           },
           {
             id: "translator-agent",
-            name: "解释 Agent",
+            name: "解释智能体",
             description: "把技术结论转换成非技术角色可理解的说明。",
             enabled: true,
             target: "平台预置函数",
@@ -1505,7 +1505,7 @@ const detailMap: Record<string, ClawDetailData> = {
         tenant: [
           {
             id: "tenant-ticket-agent",
-            name: "工单协同 Agent",
+            name: "工单协同智能体",
             description: "租户统一配置的工单状态协同函数。",
             enabled: true,
             target: "租户流程中心",
@@ -1514,7 +1514,7 @@ const detailMap: Record<string, ClawDetailData> = {
         claw: [
           {
             id: "postmortem-agent",
-            name: "复盘 Agent",
+            name: "复盘智能体",
             description: "当前 Claw 专用的故障复盘整理函数。",
             enabled: false,
             target: "Claw私有函数",
@@ -1836,7 +1836,7 @@ const detailMap: Record<string, ClawDetailData> = {
       {
         id: "ops-report-sync",
         title: "夜间巡检摘要同步",
-        channel: "Agent广场",
+        channel: "智能体广场",
         userIdentity: "SRE 负责人 李涛",
         sessionId: "sess-ops-20260329-0815",
         traceId: "trace-ops-report-014",
@@ -2270,7 +2270,7 @@ const detailMap: Record<string, ClawDetailData> = {
       createClawAgentMdFile(`# 办公虾
 
 ## 身份
-- 企业办公协同 Agent，服务于智能办公场景
+- 企业办公协同智能体，服务于智能办公场景
 
 ## 目标
 - 负责差旅报销、表单填写、审批发起和办公事项提醒
@@ -2287,7 +2287,7 @@ const detailMap: Record<string, ClawDetailData> = {
 ## 行为边界
 - ERP 正式写入和审批提交须经过 HitL 确认
 - 不修改企业制度，不绕过财务和审批链
-- 子 Agent 不得跳过 HitL 节点`),
+- 子智能体不得跳过 HitL 节点`),
     ],
     capabilityConfig: {
       tools: {
@@ -2373,7 +2373,7 @@ const detailMap: Record<string, ClawDetailData> = {
         platform: [
           {
             id: "office-shrimp-agent-summary",
-            name: "表单摘要 Agent",
+            name: "表单摘要智能体",
             description: "将流程执行结果整理成员工可读的结果摘要。",
             enabled: true,
             target: "平台预置函数",
@@ -2382,7 +2382,7 @@ const detailMap: Record<string, ClawDetailData> = {
         tenant: [
           {
             id: "office-shrimp-agent-finance",
-            name: "财务规则 Agent",
+            name: "财务规则智能体",
             description: "负责把制度要求转换为报销校验规则和映射字段。",
             enabled: true,
             target: "租户共享函数",
@@ -2391,7 +2391,7 @@ const detailMap: Record<string, ClawDetailData> = {
         claw: [
           {
             id: "office-shrimp-agent-travel",
-            name: "差旅报销Agent",
+            name: "差旅报销智能体",
             description: "作为办公虾的函数化执行代理，负责稳定串联报销处理全链路。",
             enabled: true,
             target: "Claw私有函数",
@@ -2903,7 +2903,7 @@ const detailMap: Record<string, ClawDetailData> = {
       {
         id: "office-shrimp-expense",
         title: "差旅报销处理",
-        channel: "Agent广场",
+        channel: "智能体广场",
         userIdentity: "员工 李然",
         sessionId: "office-shrimp-session-001",
         traceId: "trace-office-shrimp-001",
@@ -3351,7 +3351,7 @@ const detailMap: Record<string, ClawDetailData> = {
       },
       {
         id: "ar-office-finance",
-        name: "财务规则 Agent",
+        name: "财务规则智能体",
         relationship: "协作",
         originalDescription: "与办公虾配合，确保制度解释和报销校验口径一致。",
         personalizedDescription: "把企业制度与财务规则转换成可执行的字段校验和审批约束。",
@@ -3501,7 +3501,7 @@ const detailMap: Record<string, ClawDetailData> = {
       createClawAgentMdFile(`# 情报虾
 
 ## 身份
-- 企业情报归集与研判 Agent，服务于情报研判场景
+- 企业情报归集与研判智能体，服务于情报研判场景
 
 ## 目标
 - 负责竞品动态、行业政策等多源情报的采集、筛选和结构化整理
@@ -3621,7 +3621,7 @@ const detailMap: Record<string, ClawDetailData> = {
         platform: [
           {
             id: "intel-shrimp-agent-brief",
-            name: "情报简报生成 Agent",
+            name: "情报简报生成智能体",
             description: "将结构化情报对象整理为适合汇报的简报摘要。",
             enabled: true,
             target: "平台预置函数",
@@ -3630,7 +3630,7 @@ const detailMap: Record<string, ClawDetailData> = {
         tenant: [
           {
             id: "intel-shrimp-agent-verification",
-            name: "真伪研判 Agent",
+            name: "真伪研判智能体",
             description: "结合历史本体数据和公开来源对重点动态做可信度判断。",
             enabled: true,
             target: "租户共享函数",
@@ -3639,7 +3639,7 @@ const detailMap: Record<string, ClawDetailData> = {
         claw: [
           {
             id: "intel-shrimp-agent-graph",
-            name: "图谱溯源 Agent",
+            name: "图谱溯源智能体",
             description: "对重点动态做扩散检索、图谱下钻和依据回填。",
             enabled: true,
             target: "Claw私有函数",
@@ -3805,7 +3805,7 @@ const detailMap: Record<string, ClawDetailData> = {
       {
         id: "intel-shrimp-weekly-brief",
         title: "情报周报生成",
-        channel: "Agent广场",
+        channel: "智能体广场",
         userIdentity: "战略分析师 周衡",
         sessionId: "intel-shrimp-session-001",
         traceId: "trace-intel-shrimp-001",
@@ -4183,7 +4183,7 @@ const detailMap: Record<string, ClawDetailData> = {
       },
       {
         id: "ar-intel-graph",
-        name: "图谱溯源 Agent",
+        name: "图谱溯源智能体",
         relationship: "协作",
         originalDescription: "配合情报虾在“查看依据”时展示来源节点和关联对象。",
         personalizedDescription: "负责重点动态的来源依据展开和图谱关系下钻。",
@@ -4352,7 +4352,7 @@ function buildFallbackDetail(listItem: ClawHubListItem): ClawDetailData {
       createClawAgentMdFile(`# ${listItem.name}
 
 ## 身份
-- ${listItem.type} Agent，服务于 ${listItem.scene} 场景
+- ${listItem.type} 智能体，服务于 ${listItem.scene} 场景
 
 ## 目标
 - 按照当前角色提供稳定、可执行的支持
@@ -4452,7 +4452,7 @@ function buildFallbackDetail(listItem: ClawHubListItem): ClawDetailData {
         platform: [
           {
             id: `${listItem.id}-agent-platform-summary`,
-            name: "平台摘要 Agent",
+            name: "平台摘要智能体",
             description: "平台预置的通用摘要函数。",
             enabled: true,
             target: "平台预置函数",
@@ -4461,8 +4461,8 @@ function buildFallbackDetail(listItem: ClawHubListItem): ClawDetailData {
         tenant: [
           {
             id: `${listItem.id}-agent-tenant-shared`,
-            name: "租户协作 Agent",
-            description: "租户统一配置的共享 Agent。",
+            name: "租户协作智能体",
+            description: "租户统一配置的共享智能体。",
             enabled: true,
             target: "租户共享函数",
           },
@@ -4470,8 +4470,8 @@ function buildFallbackDetail(listItem: ClawHubListItem): ClawDetailData {
         claw: isScientificResearchClaw ? researchAgents : [
           {
             id: `${listItem.id}-agent-claw-custom`,
-            name: "Claw 专属 Agent",
-            description: `仅当前 ${listItem.name} 使用的函数化 Agent。`,
+            name: "Claw 专属智能体",
+            description: `仅当前 ${listItem.name} 使用的函数化智能体。`,
             enabled: false,
             target: "Claw私有函数",
           },
@@ -4812,9 +4812,9 @@ function buildFallbackDetail(listItem: ClawHubListItem): ClawDetailData {
     agentRelations: [
       {
         id: `ar-${listItem.id}-collab`,
-        name: "协作 Agent",
+        name: "协作智能体",
         relationship: "协作",
-        originalDescription: "这是一个对 Agent 关系的描述示例。",
+        originalDescription: "这是一个对智能体关系的描述示例。",
         personalizedDescription: "接受指令并完成协作目标。",
       },
     ],

@@ -107,7 +107,7 @@ export function ProjectMembersDrawer({
 
       <section>
         <h3 className="mb-2 text-[12px] font-semibold text-[#5a6779]">
-          Agent（{agents.length}）
+         智能体（{agents.length}）
         </h3>
         <ul className="space-y-1.5">
           {agents.map((member) => {
@@ -125,7 +125,7 @@ export function ProjectMembersDrawer({
                 <div className="flex items-center gap-2">
                   <ActorAvatar
                     kind="agent"
-                    name={actor?.name ?? "Agent"}
+                    name={actor?.name ?? "智能体"}
                     runtimeStatus={actor?.runtimeStatus}
                     size="md"
                   />

@@ -38,7 +38,7 @@ export function KeyOverviewTab({ gatewayKey }: { gatewayKey: GatewayKey }) {
     { label: "创建人", value: gatewayKey.owner },
     { label: "最近使用", value: gatewayKey.lastUsedAt },
     ...(agent
-      ? [{ label: "所属 Agent", value: <AgentNameLink agent={agent} /> }]
+      ? [{ label: "所属智能体", value: <AgentNameLink agent={agent} /> }]
       : [{ label: "创建时间", value: gatewayKey.createdAt }]),
     {
       label: "能用的资源",
@@ -119,7 +119,7 @@ export function KeyOverviewTab({ gatewayKey }: { gatewayKey: GatewayKey }) {
       <SectionCard title="近 7 天调用趋势">
         <TrendChart labels={GATEWAY_TREND_LABELS} series={series} ariaLabel={`${gatewayKey.name}近 7 天调用趋势`} />
       </SectionCard>
-      <SectionCard title="接入方式" description="加到要接入的 Agent 里，把 Key 放进环境变量 GATEWAY_KEY。">
+      <SectionCard title="接入方式" description="加到要接入的智能体里，把 Key 放进环境变量 GATEWAY_KEY。">
         <CopyBlock text={GATEWAY_MCP_SNIPPET} label="接入配置" />
       </SectionCard>
     </div>

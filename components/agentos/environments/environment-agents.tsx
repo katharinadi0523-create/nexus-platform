@@ -36,7 +36,7 @@ export function EnvironmentAgents({ env }: { env: EnvironmentRecord }) {
         type="info"
         content={
           versioned
-            ? "换版本只影响之后新开的会话，进行中的会话继续用原来的版本。新版本有问题时，在这里换回旧版本就行。"
+            ? "换版本后，使用人下次开始会话就用新版本的沙箱，进行中的会话继续用原来的。新版本有问题时，在这里换回旧版本就行。"
             : "在智能体的配置里选择这个环境，就会出现在这里。"
         }
       />

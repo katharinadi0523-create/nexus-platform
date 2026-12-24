@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Link as ArcoLink, Modal } from "@arco-design/web-react";
 import { IconPlus } from "@arco-design/web-react/icon";
+import { AddedResources } from "@/components/agentos/plaza/knowledge/added-resources";
 import { DataTable } from "@/components/agentos/shared/data-table";
 import { PageHeader } from "@/components/agentos/shared/page-header";
 import { TableColumnFilterTitle, TableColumnSortTitle } from "@/components/aiux/components/TableColumnFilterTitle";
@@ -54,7 +55,7 @@ export function DatabaseListPage() {
   const confirmDelete = (row: DatabaseConnection) => {
     Modal.confirm({
       title: `确定要删除「${row.name}」吗？`,
-      content: "删除后不可恢复，已配置给 Agent 的表和字段将一并失效。",
+      content: "删除后不可恢复，已配置给智能体的表和字段将一并失效。",
       okText: "确定",
       cancelText: "取消",
       onOk: () => {
@@ -66,8 +67,9 @@ export function DatabaseListPage() {
 
   return (
     <div className="flex min-h-full min-w-0 flex-col bg-[color:var(--color-bg-2)]">
-      <PageHeader title="数据库连接" />
+      <PageHeader title="数据库" />
       <div className="flex flex-1 flex-col p-6">
+        <AddedResources type="database" />
         <DataTable
           rows={filtered}
           rowKey={(row) => row.id}
@@ -83,7 +85,7 @@ export function DatabaseListPage() {
                 setDrawerOpen(true);
               }}
             >
-              创建数据库连接
+              添加数据库
             </Button>
           }
           columns={[

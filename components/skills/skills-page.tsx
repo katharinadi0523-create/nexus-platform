@@ -337,26 +337,26 @@ const PUBLISH_SCOPE_OPTIONS: Array<{
 ];
 const IMPORT_MAX_FILE_SIZE = 100 * 1024 * 1024;
 const AGENT_REFERENCE_POOL = [
-  "经营分析Agent",
-  "项目周报Agent",
-  "督办协同Agent",
-  "采购审批Agent",
-  "合同审阅Agent",
-  "差旅报销Agent",
-  "运行日报Agent",
-  "设备巡检Agent",
-  "会议纪要Agent",
-  "舆情跟踪Agent",
-  "通知分发Agent",
-  "制度问答Agent",
-  "投标检查Agent",
-  "公文流转Agent",
-  "经营复盘Agent",
-  "预算执行Agent",
-  "客服工单Agent",
-  "项目协调Agent",
-  "蓝信通知Agent",
-  "值班信息Agent",
+  "经营分析智能体",
+  "项目周报智能体",
+  "督办协同智能体",
+  "采购审批智能体",
+  "合同审阅智能体",
+  "差旅报销智能体",
+  "运行日报智能体",
+  "设备巡检智能体",
+  "会议纪要智能体",
+  "舆情跟踪智能体",
+  "通知分发智能体",
+  "制度问答智能体",
+  "投标检查智能体",
+  "公文流转智能体",
+  "经营复盘智能体",
+  "预算执行智能体",
+  "客服工单智能体",
+  "项目协调智能体",
+  "蓝信通知智能体",
+  "值班信息智能体",
 ];
 
 const SOURCE_FILTERS = [
@@ -3622,7 +3622,7 @@ source_url: "${parsedUrl.toString()}"
             onClick={closeMySkillDetail}
           >
             <ArrowLeft className="h-4 w-4" />
-            返回 技能管理
+            返回技能
           </Button>
 
           <div className="space-y-5">
@@ -4331,7 +4331,7 @@ source_url: "${parsedUrl.toString()}"
                 {/* PageHeader: 80px 高度，底部分割线 */}
                 <div className="flex h-[80px] items-center justify-between border-b border-[#dfe2eb] bg-white px-6">
                   <h1 className="text-[20px] font-semibold leading-[30px] text-[#0f131f]">
-                    技能管理
+                    技能
                   </h1>
                   <div className="inline-flex items-center rounded-[4px] border border-[#dfe2eb] bg-[#f5f7fc] p-0.5 text-[13px]">
                     <button
@@ -5271,7 +5271,7 @@ source_url: "${parsedUrl.toString()}"
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                   <div className="space-y-2">
                     <CardTitle className="skills-display text-[1.85rem] text-slate-950">
-                      技能管理
+                      技能
                     </CardTitle>
                     <CardDescription className="max-w-2xl leading-6 text-slate-500">
                       支持导入本地压缩包或 URL 链接，继续编辑文件内容、保存修改，并发布到 技能广场。

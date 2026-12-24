@@ -102,13 +102,13 @@ export function ExecutionDetailDrawer({
           <div className="mb-3 flex items-center gap-2">
             <ActorAvatar
               kind="agent"
-              name={actor?.name ?? "Agent"}
+              name={actor?.name ?? "智能体"}
               runtimeStatus={actor?.runtimeStatus}
               size="md"
             />
             <div className="min-w-0">
               <div className="truncate text-[14px] font-semibold text-slate-900">
-                {actor?.name ?? "Agent"}
+                {actor?.name ?? "智能体"}
               </div>
               <div className="text-[12px] text-[#5a6779]">
                 {invocationStatusLabel(invocation.status)}

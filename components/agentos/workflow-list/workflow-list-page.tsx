@@ -47,7 +47,7 @@ export function WorkflowListPage() {
       title: `确定要删除「${row.name}」吗？`,
       content:
         names.length > 0
-          ? `删除后不可恢复。以下 Agent 正在使用该工作流：${names.join("、")}。`
+          ? `删除后不可恢复。以下智能体正在使用该工作流：${names.join("、")}。`
           : "删除后不可恢复。",
       okText: "确定",
       cancelText: "取消",
@@ -63,7 +63,7 @@ export function WorkflowListPage() {
     const action = next === "published" ? "发布" : "下线";
     Modal.confirm({
       title: `确定要${action}「${row.name}」吗？`,
-      content: next === "published" ? "发布后，已关联的 Agent 可以调用该工作流。" : "下线后，Agent 将无法继续调用该工作流。",
+      content: next === "published" ? "发布后，已关联的智能体可以调用该工作流。" : "下线后，智能体将无法继续调用该工作流。",
       okText: "确定",
       cancelText: "取消",
       onOk: () => {
@@ -122,7 +122,7 @@ export function WorkflowListPage() {
             },
             { title: "节点数", dataIndex: "nodeCount", width: 80 },
             {
-              title: "使用的 Agent",
+              title: "使用的智能体",
               width: 110,
               render: (_: unknown, row: WorkflowRecord) => row.usedByAgentIds.length,
             },

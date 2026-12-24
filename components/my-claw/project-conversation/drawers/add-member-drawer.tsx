@@ -98,21 +98,21 @@ export function AddMemberDrawer({
               : "text-[#5a6779]"
           }`}
         >
-          Agent
+         智能体
         </button>
       </div>
 
       <Input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={tab === "human" ? "搜索成员…" : "搜索 Agent…"}
+        placeholder={tab === "human" ? "搜索成员…" : "搜索智能体…"}
         className="mb-2 h-8 border-[#e2e8f0] bg-[#f8f9fb] text-[13px] shadow-none"
       />
 
       <p className="mb-3 text-[11px] leading-4 text-[#5a6779]">
         {tab === "human"
           ? "列表包含全部可邀请用户，已在本 Project 的成员不会出现。"
-          : "列表包含可接入的已发布 Agent，已加入本 Project 的不会出现。"}
+          : "列表包含可接入的已发布智能体，已加入本 Project 的不会出现。"}
       </p>
 
       {tab === "human" ? (
@@ -157,7 +157,7 @@ export function AddMemberDrawer({
         <ul className="space-y-1">
           {availableAgents.length === 0 ? (
             <li className="py-8 text-center text-[12px] text-[#5a6779]">
-              没有可添加的 Agent
+              没有可添加的智能体
             </li>
           ) : (
             availableAgents.map((actor) => (

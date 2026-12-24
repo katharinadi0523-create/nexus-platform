@@ -86,8 +86,8 @@ const MOCK_PREVIEW_LOGS: LogEntry[] = [
   },
   {
     id: "preview_005",
-    input: "什么是Agent的ReAct模式？",
-    output: "ReAct模式结合了推理（Reasoning）和行动（Acting），通过交替执行思考和行动来解决问题。Agent首先思考下一步应该做什么，然后执行相应的行动，观察结果，再继续思考，形成推理-行动-观察的循环。",
+    input: "什么是智能体的ReAct模式？",
+    output: "ReAct模式结合了推理（Reasoning）和行动（Acting），通过交替执行思考和行动来解决问题。智能体首先思考下一步应该做什么，然后执行相应的行动，观察结果，再继续思考，形成推理-行动-观察的循环。",
     timestamp: "2025-01-15 15:18:32",
     source: "预览与调试",
     userFeedback: { status: "like" },

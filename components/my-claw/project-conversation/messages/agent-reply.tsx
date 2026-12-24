@@ -129,12 +129,12 @@ export function AgentReply({ message, highlighted }: AgentReplyProps) {
       <div className="mb-1.5 flex items-center gap-2">
         <ActorAvatar
           kind="agent"
-          name={actor?.name ?? "Agent"}
+          name={actor?.name ?? "智能体"}
           runtimeStatus={actor?.runtimeStatus}
           size="sm"
         />
         <span className="text-[13px] font-medium text-slate-800">
-          {actor?.name ?? "Agent"}
+          {actor?.name ?? "智能体"}
         </span>
         <span className="text-[11px] text-[#5a6779]">
           {formatTime(message.createdAt)}

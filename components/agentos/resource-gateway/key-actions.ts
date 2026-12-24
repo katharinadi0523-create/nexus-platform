@@ -19,7 +19,7 @@ export function toggleKey(key: GatewayKey) {
   }
   const effect =
     key.type === "agent"
-      ? "停用后这个 Agent 不能再用平台上的资源，给它派任务不受影响。"
+      ? "停用后这个智能体不能再用平台上的资源，给它派任务不受影响。"
       : "停用后它不能再用平台上的资源，之后可以重新启用。";
   Modal.confirm({
     title: `确定要停用「${key.name}」吗？`,

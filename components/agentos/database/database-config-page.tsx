@@ -44,12 +44,12 @@ function DatabaseConfigEditor({ record }: { record: DatabaseConnection }) {
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-[14px] leading-[22px] text-[color:var(--color-text-1)]">只读</div>
-              <div className="text-[14px] leading-[22px] text-[color:var(--color-text-3)]">Agent 只能查询，不能改写数据。</div>
+              <div className="text-[14px] leading-[22px] text-[color:var(--color-text-3)]">智能体只能查询，不能改写数据。</div>
             </div>
             <Switch checked disabled />
           </div>
         </SectionCard>
-        <SectionCard title="给 Agent 使用的表和字段" description="勾选后，Agent 才能在查询中使用对应表和字段。">
+        <SectionCard title="给智能体使用的表和字段" description="勾选后，智能体才能在查询中使用对应表和字段。">
           <div className="flex flex-col gap-6">
             {tables.map((table) => (
               <div key={table.name} className="rounded-[4px] border border-[color:var(--yb-border-2)] p-4">
@@ -108,9 +108,9 @@ export function DatabaseConfigPage({ id }: { id: string }) {
   if (!record) {
     return (
       <div className="flex min-h-full min-w-0 flex-col bg-[color:var(--color-bg-2)]">
-        <PageHeader title="数据库连接" backHref="/database" />
+        <PageHeader title="数据库" backHref="/database" />
         <div className="p-6">
-          <PageLevelEmpty layout="page" title="未找到该数据库连接" description="请返回列表重新选择。" />
+          <PageLevelEmpty layout="page" title="未找到该数据库" description="请返回列表重新选择。" />
         </div>
       </div>
     );

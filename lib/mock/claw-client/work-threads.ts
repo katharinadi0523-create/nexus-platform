@@ -5,7 +5,7 @@ import { stepsFor } from "./work-scripts";
 const at = (value: string) => new Date(`${value}+08:00`).getTime();
 const agent = (id: string, name: string, kind: WorkAgent["kind"], group: WorkAgent["group"]): WorkAgent => ({ ...PERSONAL_CLAW, id, name, kind, group });
 
-const SUPPLIER = agent("a2a-supplier", "供应商询价 Agent", "a2a", "已发布");
+const SUPPLIER = agent("a2a-supplier", "供应商询价智能体", "a2a", "已发布");
 
 function run(id: string, who: WorkAgent, prompt: string, status: RunStatus, options: Partial<WorkRun> & { steps?: WorkStep[] } = {}): WorkRun {
   const steps = options.steps ?? stepsFor(who, prompt);
@@ -34,7 +34,7 @@ export const WORK_THREADS: WorkThread[] = [
     summaries: {},
     updatedAt: at("2026-12-22T16:20"),
     messages: [
-      { id: "cm-1", kind: "user", at: at("2026-12-22T16:12"), text: "@供应商询价 Agent 问一下 16 台 GPU 服务器的报价和交期。" },
+      { id: "cm-1", kind: "user", at: at("2026-12-22T16:12"), text: "@供应商询价智能体问一下 16 台 GPU 服务器的报价和交期。" },
       { id: "cm-2", kind: "task", taskId: "ct-1", at: at("2026-12-22T16:12") },
     ],
     tasks: [

@@ -218,7 +218,7 @@ export function SearchConversationsDialog({
             搜索会话
           </DialogTitle>
           <DialogDescription className="sr-only">
-            搜索可访问的会话名称，以及用户消息与 Agent 回复正文
+            搜索可访问的会话名称，以及用户消息与智能体回复正文
           </DialogDescription>
         </DialogHeader>
 

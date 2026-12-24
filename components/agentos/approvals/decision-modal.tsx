@@ -17,6 +17,8 @@ export function effectText({ effect }: ApprovalRequest) {
       return "新的渠道和可用范围自动生效";
     case "image":
       return "镜像可以在执行环境里选用";
+    case "knowledge":
+      return "资源自动添加到本空间，只读";
     default:
       return undefined;
   }

@@ -79,13 +79,13 @@ function Outputs({ project, onOpenFile }: { project: Project; onOpenFile: (file:
 export function TasksTab({ project, onOpen, onOpenFile }: { project: Project; onOpen: (taskId: string) => void; onOpenFile: (file: SidebarFileRequest) => void }) {
   const { agents } = useProjects();
   const [query, setQuery] = useState("");
-  if (!project.tasks.length) return <p className="py-8 text-center text-[14px] leading-[22px] text-[#646c85]">还没有任务。在左边说要做什么，主 Agent 会开任务去做。</p>;
+  if (!project.tasks.length) return <p className="py-8 text-center text-[14px] leading-[22px] text-[#646c85]">还没有任务。在左边说要做什么，主智能体会开任务去做。</p>;
   const word = query.trim().toLowerCase();
   const found = project.tasks.filter((task) => `${task.title}${findWorkAgent(agents, task.agentId).name}`.toLowerCase().includes(word));
   return (
     <div className="space-y-5">
       <Outputs project={project} onOpenFile={onOpenFile} />
-      {project.tasks.length >= SEARCH_FROM ? <Input.Search allowClear value={query} onChange={setQuery} placeholder="搜索任务或 Agent" aria-label="搜索任务" /> : null}
+      {project.tasks.length >= SEARCH_FROM ? <Input.Search allowClear value={query} onChange={setQuery} placeholder="搜索任务或智能体" aria-label="搜索任务" /> : null}
       {!found.length ? <p className="py-6 text-center text-[14px] leading-[22px] text-[#646c85]">没有匹配的任务</p> : null}
       {GROUPS.map((group) => {
         const tasks = found.filter((task) => group.states.includes(taskState(task))).sort((a, b) => b.updatedAt - a.updatedAt);

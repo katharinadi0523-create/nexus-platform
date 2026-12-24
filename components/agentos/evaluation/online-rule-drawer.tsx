@@ -108,9 +108,9 @@ export function OnlineRuleDrawer({
       </Form.Item>
 
       <Form.Item
-        label="Agent"
+        label="智能体"
         field="agentId"
-        rules={[{ required: true, message: "请选择 Agent" }]}
+        rules={[{ required: true, message: "请选择智能体" }]}
       >
         <AgentSelect />
       </Form.Item>
@@ -147,7 +147,7 @@ export function OnlineRuleDrawer({
 
       {blackBox ? (
         <div className="mb-4">
-          <Alert type="info" content="看不到这个 Agent 的执行过程，只评结果" />
+          <Alert type="info" content="看不到这个智能体的执行过程，只评结果" />
         </div>
       ) : null}
 

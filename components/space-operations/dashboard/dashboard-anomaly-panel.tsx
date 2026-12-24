@@ -31,7 +31,7 @@ export function DashboardAnomalyPanel({ stats }: DashboardAnomalyPanelProps) {
           <div>
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-[#2773ff]" aria-hidden />
-              <h2 className="text-base font-semibold text-slate-900">Agent 行为异常检测</h2>
+              <h2 className="text-base font-semibold text-slate-900">智能体行为异常检测</h2>
             </div>
             <p className="mt-0.5 text-sm text-[#5a6779]">
               按异常类型汇总今日命中次数、风险等级与较昨日变化

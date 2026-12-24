@@ -38,7 +38,7 @@ export function AgentMenu({ label, agents, value, align = "end", onPick, childre
             {agent.id === value ? <Check className="h-4 w-4 shrink-0 text-[#184ff2]" /> : null}
           </button>
         ))}
-        {!agents.length ? <p className="px-3 py-4 text-center text-[13px] text-[#646c85]">没有可以选的 Agent</p> : null}
+        {!agents.length ? <p className="px-3 py-4 text-center text-[13px] text-[#646c85]">没有可以选的智能体</p> : null}
       </PopoverContent>
     </Popover>
   );
@@ -47,8 +47,8 @@ export function AgentMenu({ label, agents, value, align = "end", onPick, childre
 export function LeadField({ agents, value, onChange }: { agents: WorkAgent[]; value: string; onChange: (id: string) => void }) {
   const lead = value ? findWorkAgent(agents, value) : undefined;
   return (
-    <AgentMenu label="选择主 Agent" agents={agents.filter(canLead)} value={value} onPick={onChange}>
-      <button type="button" aria-label={`主 Agent：${lead?.name ?? "未选择"}`} className="flex w-full items-center gap-2.5 rounded-[8px] border border-[#dfe2eb] bg-white px-3 py-2 text-left hover:bg-[#fafbfe]">
+    <AgentMenu label="选择主智能体" agents={agents.filter(canLead)} value={value} onPick={onChange}>
+      <button type="button" aria-label={`主智能体：${lead?.name ?? "未选择"}`} className="flex w-full items-center gap-2.5 rounded-[8px] border border-[#dfe2eb] bg-white px-3 py-2 text-left hover:bg-[#fafbfe]">
         {lead ? (
           <>
             <AgentMark agent={lead} size={28} />
@@ -95,10 +95,10 @@ export function MemberFields({ agents, leadId, value, onChange, onRemove }: { ag
           })}
         </ul>
       ) : null}
-      <AgentMenu label="添加成员 Agent" align="start" agents={others} onPick={(agentId) => onChange([...value, { agentId, duty: defaultDuty(agentId) }])}>
+      <AgentMenu label="添加成员智能体" align="start" agents={others} onPick={(agentId) => onChange([...value, { agentId, duty: defaultDuty(agentId) }])}>
         <button type="button" className="mt-2 -ml-2 inline-flex h-8 items-center gap-1 rounded-[8px] px-2 text-[14px] text-[#184ff2] hover:bg-[#f5f7fc]">
           <Plus className="h-4 w-4" />
-          添加成员 Agent
+          添加成员智能体
         </button>
       </AgentMenu>
     </div>

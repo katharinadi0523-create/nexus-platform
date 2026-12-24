@@ -31,7 +31,7 @@ export const PERSONAL_CLAW: WorkAgent = {
   kind: "personal",
   note: "平台",
   location: "平台",
-  description: "日常办公助手，也可以替你把活派给其他 Agent",
+  description: "日常办公助手，也可以替你把活派给其他智能体",
   online: true,
   group: "我的",
 };
@@ -84,7 +84,7 @@ export function useWorkAgents(): WorkAgent[] {
 }
 
 export function findWorkAgent(agents: WorkAgent[], id: string): WorkAgent {
-  return agents.find((agent) => agent.id === id) ?? { ...PERSONAL_CLAW, id, name: "已下架的 Agent", note: "不可用", location: "", description: undefined, online: false };
+  return agents.find((agent) => agent.id === id) ?? { ...PERSONAL_CLAW, id, name: "已下架的智能体", note: "不可用", location: "", description: undefined, online: false };
 }
 
 /** 记录里的叫法。在本人电脑上运行的写明是哪台电脑，它动的是那台电脑上的文件。 */
@@ -97,7 +97,7 @@ export function agentNameError(name: string, others: WorkAgent[]) {
   const value = name.trim();
   if (!value) return "请输入名称";
   if (value.includes("@")) return "名称里不能有 @";
-  if (others.some((agent) => agent.name.toLowerCase() === value.toLowerCase())) return `已经有叫“${value}”的 Agent，换一个名称`;
+  if (others.some((agent) => agent.name.toLowerCase() === value.toLowerCase())) return `已经有叫“${value}”的智能体，换一个名称`;
   return undefined;
 }
 

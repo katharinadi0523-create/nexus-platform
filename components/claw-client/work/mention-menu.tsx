@@ -39,7 +39,7 @@ export function MentionMenu({
   onPick: (item: MentionItem) => void;
 }) {
   return (
-    <div role="listbox" aria-label="选择 Agent" className="max-h-[300px] w-[320px] overflow-y-auto rounded-[12px] border border-[#ebeef5] bg-white p-2 shadow-[0_10px_30px_rgba(15,19,31,0.10)]">
+    <div role="listbox" aria-label="选择智能体" className="max-h-[300px] w-[320px] overflow-y-auto rounded-[12px] border border-[#ebeef5] bg-white p-2 shadow-[0_10px_30px_rgba(15,19,31,0.10)]">
       {items.map((item, index) => (
         <div key={item.id}>
           {item.section !== items[index - 1]?.section ? <div className="px-3 pt-1.5 pb-1 text-[12px] text-[#646c85]">{item.section}</div> : null}
@@ -58,7 +58,7 @@ export function MentionMenu({
           </button>
         </div>
       ))}
-      {!items.length ? <p className="px-3 py-4 text-center text-[13px] text-[#646c85]">没有匹配的 Agent</p> : null}
+      {!items.length ? <p className="px-3 py-4 text-center text-[13px] text-[#646c85]">没有匹配的智能体</p> : null}
     </div>
   );
 }

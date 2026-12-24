@@ -98,7 +98,7 @@ export const SEED_PROJECT_ISSUES: ProjectIssue[] = [
     projectId: PROJECT_CLAW_COLLAB_ID,
     key: "CLAW-21",
     title: "验证 Conversation-Agent Session 隔离",
-    summary: "确认同一 Agent 在不同会话使用独立 Session，不串消息。",
+    summary: "确认同一智能体在不同会话使用独立 Session，不串消息。",
     status: "in_progress",
     conversationId: CONV_PROTO_VERIFY,
     sourceMessageId: "msg-proto-1",

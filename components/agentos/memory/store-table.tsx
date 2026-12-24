@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Checkbox, Dropdown, Link as ArcoLink, Menu, type TableColumnProps } from "@arco-design/web-react";
+import { AddedResources } from "@/components/agentos/plaza/knowledge/added-resources";
 import { DataTable } from "@/components/agentos/shared/data-table";
 import {
   TableColumnFilterTitle,
@@ -146,6 +147,7 @@ export function StoreTable() {
 
   return (
     <>
+      <AddedResources type="memory" />
       <DataTable<MemoryStore>
         rows={rows}
         columns={columns}

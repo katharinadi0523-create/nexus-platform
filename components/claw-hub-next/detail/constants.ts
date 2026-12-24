@@ -30,6 +30,7 @@ export type DetailSectionKey =
   | "ontology"
   | "skills"
   | "knowledge"
+  | "memory"
   | "agents"
   | "channels"
   | "automated-tasks"

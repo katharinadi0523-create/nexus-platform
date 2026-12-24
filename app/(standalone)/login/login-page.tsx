@@ -45,7 +45,7 @@ function FloatingElements() {
           <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-100/50 to-transparent pointer-events-none" />
           <Bot className="w-10 h-10 text-blue-600" />
           <div className="absolute -bottom-8 whitespace-nowrap text-sm font-medium text-blue-800/80 bg-white/50 px-3 py-1 rounded-full backdrop-blur-sm border border-white/60">
-            Agent 智能体
+            智能体
           </div>
         </div>
       </div>

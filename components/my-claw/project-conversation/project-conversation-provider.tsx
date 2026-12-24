@@ -1190,7 +1190,7 @@ export function ProjectConversationProvider({
                 id: createId("evt"),
                 invocationId,
                 kind: "skill",
-                label: `调用${actor?.name ?? "Agent"} Skill`,
+                label: `调用${actor?.name ?? "智能体"} Skill`,
                 at: nowIso(),
                 display: {
                   type: "action",
@@ -1265,7 +1265,7 @@ export function ProjectConversationProvider({
                 id: createId("evt"),
                 invocationId,
                 kind: "delegation",
-                label: `委派 ${target?.name ?? "Agent"}`,
+                label: `委派 ${target?.name ?? "智能体"}`,
                 detail: target?.name,
                 at: nowIso(),
                 display: {
@@ -1603,7 +1603,7 @@ export function ProjectConversationProvider({
       if (payload.mentionedActorIds.length > 3) {
         return {
           ok: false as const,
-          error: "单次最多指派 3 个 Agent，请拆分消息",
+          error: "单次最多指派 3 个智能体，请拆分消息",
         };
       }
 
@@ -1621,7 +1621,7 @@ export function ProjectConversationProvider({
         if (!conversation.agentBindingIds.includes(actorId)) {
           return {
             ok: false as const,
-            error: "只能触发当前会话中的 Agent",
+            error: "只能触发当前会话中的智能体",
           };
         }
       }
@@ -1969,7 +1969,7 @@ export function ProjectConversationProvider({
           `${getUserById(CURRENT_USER_ID)?.name ?? "成员"}已接受 ${
             getActorById(
               message.author.kind === "agent" ? message.author.id : "",
-            )?.name ?? "Agent"
+            )?.name ?? "智能体"
           } 的回复`,
           message.threadId,
         );

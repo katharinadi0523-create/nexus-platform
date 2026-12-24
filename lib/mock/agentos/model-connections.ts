@@ -113,7 +113,7 @@ const INITIAL: ModelConnection[] = [
     credentialId: "svc-model-zhipu",
     models: [{ modelId: "embedding-3", kind: "embedding" }],
     status: "failed",
-    failReason: "凭证鉴权未通过，服务返回密钥无效。请到凭证管理核对密钥后重新测试。",
+    failReason: "凭证鉴权未通过，服务返回密钥无效。请到“安全策略”的凭证里核对密钥后重新测试。",
     usedByAgentIds: ["claw-scientific-research"],
     updatedAt: "2026-12-23 08:40",
     toolCalling: false,

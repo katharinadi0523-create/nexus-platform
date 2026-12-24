@@ -90,7 +90,7 @@ export function ResourceGatewayPage() {
       />
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-6">
         <p className="text-[14px] leading-[22px] text-[color:var(--color-text-3)]">
-          平台外的 Agent 和系统从这里使用本空间的技能、连接器和知识库。每个人、每个系统各建一个 Key，能用什么、用了多少都分开算。
+          平台外的智能体和系统从这里使用本空间的技能、连接器和知识库。每个人、每个系统各建一个 Key，能用什么、用了多少都分开算。
         </p>
         <div className="flex min-w-0 items-center gap-4">
           <span className="shrink-0 text-[14px] leading-[22px] text-[color:var(--color-text-3)]">网关地址</span>

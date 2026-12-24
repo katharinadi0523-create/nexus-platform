@@ -71,7 +71,7 @@ const INITIAL: DatabaseConnection[] = [
   {
     id: "db-ops",
     name: "运维工单库",
-    description: "值班工单、告警和处理记录，供值守 Agent 查询。",
+    description: "值班工单、告警和处理记录，供值守智能体查询。",
     type: "postgresql",
     host: "pg-ops.internal",
     port: 5432,

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/agentos/shared/page-header";
 import { ListTableStatusDot, STATUS_DOT_COLOR } from "@/components/aiux/components/ListTableStatusDot";
 import { PageLevelEmpty } from "@/components/aiux/components/PageLevelEmpty";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
+import { submitApproval, useReleaseState, withdrawApproval } from "@/lib/agentos/release-store";
 import {
   addKnowledgeToSpace,
   applyForKnowledge,
@@ -40,12 +41,24 @@ function ApplyDrawer({ item, visible, onClose }: { item: KnowledgePlazaItem; vis
       form={form}
       initialValues={{ purpose: "" }}
       onSubmit={({ purpose }) => {
-        applyForKnowledge(item.id, purpose.trim());
+        const reason = purpose.trim();
+        applyForKnowledge(item.id, reason);
+        submitApproval({
+          type: "permission",
+          title: `使用${RESOURCE_KINDS[item.type].name}「${item.name}」`,
+          subject: item.name,
+          reason,
+          fields: [
+            { label: "资源", value: `${RESOURCE_KINDS[item.type].name}，${RESOURCE_KINDS[item.type].size(item)}` },
+            { label: "发布者", value: item.publisher },
+            { label: "使用方式", value: "只读" },
+          ],
+          effect: { kind: "knowledge", itemId: item.id },
+        });
         globalMessage.ok("提交");
       }}
       onClose={onClose}
     >
-      <Form.Item label="审批人">{item.publisher}</Form.Item>
       <Form.Item
         label="用途"
         field="purpose"
@@ -69,6 +82,8 @@ export function KnowledgeDetailPage({ id }: { id: string }) {
   const router = useRouter();
   const item = knowledgePlazaItems.find((entry) => entry.id === id);
   const record = useKnowledgeUsage()[id];
+  const { approvals } = useReleaseState();
+  const approval = approvals.find((entry) => entry.status === "pending" && entry.effect?.kind === "knowledge" && entry.effect.itemId === id);
   const [applyOpen, setApplyOpen] = useState(false);
 
   if (!item) {
@@ -99,6 +114,7 @@ export function KnowledgeDetailPage({ id }: { id: string }) {
       okText: "确定",
       cancelText: "取消",
       onOk: () => {
+        if (approval) withdrawApproval(approval.id);
         clearKnowledgeUsage(item.id);
         globalMessage.ok(action);
       },
@@ -119,12 +135,19 @@ export function KnowledgeDetailPage({ id }: { id: string }) {
   } else if (record?.usage === "pending") {
     status = <ListTableStatusDot color={STATUS_DOT_COLOR.warning} label="申请中" />;
     action = (
-      <Button
-        type="secondary"
-        onClick={() => confirmClear("确定要撤回申请吗？", "撤回后需要重新填写用途再申请。", "撤回")}
-      >
-        撤回申请
-      </Button>
+      <>
+        {approval ? (
+          <Button type="secondary" onClick={() => router.push(`/approvals/${approval.id}`)}>
+            查看审批进度
+          </Button>
+        ) : null}
+        <Button
+          type="secondary"
+          onClick={() => confirmClear("确定要撤回申请吗？", "撤回后需要重新填写用途再申请。", "撤回")}
+        >
+          撤回申请
+        </Button>
+      </>
     );
   } else if (item.access === "apply") {
     action = (
@@ -160,7 +183,7 @@ export function KnowledgeDetailPage({ id }: { id: string }) {
                 { label: "发布者", value: item.publisher },
                 { label: "更新时间", value: item.updatedAt },
                 { label: "使用情况", value: `${item.agentCount} 个智能体在用` },
-                { label: "使用权限", value: item.access === "open" ? "直接添加，只读" : "发布者同意后可用，只读" },
+                { label: "使用权限", value: item.access === "open" ? "直接添加，只读" : "审批通过后可用，只读" },
                 ...(item.type === "database" ? [{ label: "数据库", value: item.databaseType }] : []),
                 { label: "描述", value: item.description, wide: true },
                 ...(record?.purpose ? [{ label: "申请用途", value: record.purpose, wide: true }] : []),

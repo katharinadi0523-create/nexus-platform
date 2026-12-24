@@ -80,7 +80,7 @@ export function ApplyDrawer({ visible, onClose }: { visible: boolean; onClose: (
       {type === "register" ? (
         <>
           <Form.Item label="智能体名称" field="name" rules={[{ required: true, match: /\S/, message: "请填写智能体名称" }]}>
-            <Input placeholder="例如：合同比对 Agent" maxLength={40} />
+            <Input placeholder="例如：合同比对智能体" maxLength={40} />
           </Form.Item>
           <Form.Item label="接入地址" field="endpoint" rules={[{ match: /^https?:\/\/\S+$/, message: "请填写 http 或 https 开头的地址" }]}>
             <Input placeholder="外部服务的地址；由平台运行的不用填" />

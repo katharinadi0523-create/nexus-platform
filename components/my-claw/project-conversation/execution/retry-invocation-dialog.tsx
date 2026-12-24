@@ -34,7 +34,7 @@ export function RetryInvocationDialog({
           <DialogTitle>重试执行</DialogTitle>
         </DialogHeader>
         <p className="text-[13px] text-[#5a6779]">
-          重新触发 {agentName ?? "Agent"}。请选择会话策略：
+          重新触发 {agentName ?? "智能体"}。请选择会话策略：
         </p>
         <RadioGroup
           value={policy}

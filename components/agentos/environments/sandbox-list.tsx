@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Drawer, Link as ArcoLink, Modal } from "@arco-design/web-react";
-import { AgentNameLink } from "@/components/agentos/shared/agent-fields";
 import { DataTable } from "@/components/agentos/shared/data-table";
 import { FieldList } from "@/components/agentos/shared/field-list";
 import { TableColumnFilterTitle } from "@/components/aiux/components/TableColumnFilterTitle";
@@ -21,7 +20,7 @@ import { EnvironmentLink, SandboxStatusDot } from "./environment-fields";
 
 const percent = (value?: number) => (value === undefined ? "—" : `${value}%`);
 
-/** 沙箱实例。传 environmentId 时只看一个环境的。 */
+/** 沙箱实例，每个使用人一个。传 environmentId 时只看一个环境的。 */
 export function SandboxList({ environmentId }: { environmentId?: string }) {
   const router = useRouter();
   const agents = useAgents();
@@ -36,7 +35,8 @@ export function SandboxList({ environmentId }: { environmentId?: string }) {
       ),
     [sandboxes, environmentId, status]
   );
-  const agentOf = (item: SandboxRecord) => agents.find((agent) => agent.id === item.agentId);
+  const sessionTexts = (item: SandboxRecord) =>
+    item.sessions.map(({ agentId, title }) => `${agents.find((agent) => agent.id === agentId)?.name ?? "—"}：${title}`);
   const environmentOf = (item: SandboxRecord) => environments.find((env) => env.id === item.environmentId);
   const versionOf = (item: SandboxRecord) => (item.version ? `v${item.version}` : "");
   const opened = sandboxes.find((item) => item.id === openId);
@@ -44,7 +44,7 @@ export function SandboxList({ environmentId }: { environmentId?: string }) {
   const confirmStop = (item: SandboxRecord) => {
     Modal.confirm({
       title: `确定要终止沙箱「${item.id}」吗？`,
-      content: `会话“${item.session}”会中断，沙箱里还没保存到存储的文件会丢失。`,
+      content: `${item.sessions.length > 0 ? `${item.user}正在进行的 ${item.sessions.length} 个会话会中断，` : ""}沙箱里还没保存到存储的文件会丢失。${item.user}下次使用时会重新拉起一个。`,
       okText: "确定",
       cancelText: "取消",
       onOk: () => {
@@ -59,23 +59,24 @@ export function SandboxList({ environmentId }: { environmentId?: string }) {
       <DataTable
         rows={rows}
         rowKey={(item) => item.id}
-        searchPlaceholder="搜索沙箱、智能体或会话"
-        searchText={(item) => `${item.id} ${agentOf(item)?.name ?? ""} ${item.session}`}
-        scrollX={environmentId ? 1100 : 1270}
+        searchPlaceholder="搜索沙箱、使用人或会话"
+        searchText={(item) => `${item.id} ${item.user} ${sessionTexts(item).join(" ")}`}
+        scrollX={environmentId ? 970 : 1130}
         columns={[
           { title: "沙箱", width: 110, dataIndex: "id" },
+          { title: "使用人", width: 90, dataIndex: "user" },
           {
-            title: "智能体",
-            width: 160,
+            title: "进行中的会话",
+            width: 220,
             render: (_, item) => {
-              const agent = agentOf(item);
-              return agent ? <AgentNameLink agent={agent} /> : "—";
+              const texts = sessionTexts(item);
+              if (texts.length === 0) return "—";
+              return (
+                <TableEllipsisCell tooltip={texts.join("；")}>
+                  {texts.length > 1 ? `${texts.length} 个，${texts[0]}` : texts[0]}
+                </TableEllipsisCell>
+              );
             },
-          },
-          {
-            title: "会话",
-            width: 150,
-            render: (_, item) => <TableEllipsisCell tooltip={item.session}>{item.session}</TableEllipsisCell>,
           },
           ...(environmentId
             ? [{ title: "版本", width: 70, render: (_: unknown, item: SandboxRecord) => versionOf(item) || "—" }]
@@ -110,8 +111,7 @@ export function SandboxList({ environmentId }: { environmentId?: string }) {
           },
           { title: "CPU", width: 70, render: (_, item) => percent(item.cpu) },
           { title: "内存", width: 70, render: (_, item) => percent(item.memory) },
-          { title: "启动时间", width: 160, dataIndex: "startedAt" },
-          { title: "运行时长", width: 140, dataIndex: "duration" },
+          { title: "到期时间", width: 160, dataIndex: "expiresAt" },
           {
             title: "操作",
             width: 180,
@@ -141,10 +141,12 @@ export function SandboxList({ environmentId }: { environmentId?: string }) {
             <FieldList
               columns={1}
               fields={[
-                { label: "智能体", value: agentOf(opened)?.name },
-                { label: "会话", value: opened.session },
+                { label: "使用人", value: opened.user },
+                { label: "进行中的会话", value: sessionTexts(opened).join("；") || undefined },
                 { label: "环境", value: [environmentOf(opened)?.name, versionOf(opened)].filter(Boolean).join(" ") },
                 { label: "状态", value: <SandboxStatusDot status={opened.status} /> },
+                { label: "启动时间", value: opened.startedAt },
+                { label: opened.status === "recycled" ? "回收时间" : "到期时间", value: opened.expiresAt },
               ]}
             />
             <section>

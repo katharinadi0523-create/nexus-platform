@@ -79,7 +79,7 @@ function eventToSegment(event: AgentInvocationEvent): TimelineSegment | null {
       message: toAuditMessage(
         event.id,
         display.content ?? event.label,
-        "Agent"
+        "智能体"
       ),
     };
   }
@@ -91,7 +91,7 @@ function eventToSegment(event: AgentInvocationEvent): TimelineSegment | null {
       message: toAuditMessage(
         event.id,
         display.content ?? event.label,
-        "Agent",
+        "智能体",
         "assistant",
         display.attachments
       ),
@@ -195,7 +195,7 @@ export function ExecutionTimeline({
           return (
             <div key={segment.event.id} className="space-y-2">
               <p className="px-1 text-[12px] text-[#5a6779]">
-                受控委派（子结果回传主 Agent，用户不进入子 Session）
+                受控委派（子结果回传主智能体，用户不进入子 Session）
               </p>
               <ClawSubAgentSummonedEvent
                 agentName={`${name} · 查看执行审计`}

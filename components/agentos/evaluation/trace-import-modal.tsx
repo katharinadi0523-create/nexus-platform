@@ -41,7 +41,7 @@ export function TraceImportModal({
 
   const columns: TableColumnProps<TraceSessionCandidate>[] = [
     {
-      title: "Agent",
+      title: "智能体",
       dataIndex: "agentId",
       width: 150,
       render: (agentId: string) => {
@@ -76,7 +76,7 @@ export function TraceImportModal({
 
   return (
     <Modal
-      title={datasetName ? `从 Trace 加入用例 · ${datasetName}` : "从 Trace 加入用例"}
+      title={datasetName ? `从链路追踪加入用例 · ${datasetName}` : "从链路追踪加入用例"}
       visible={visible}
       onCancel={handleClose}
       style={{ width: 760 }}
