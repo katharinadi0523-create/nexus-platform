@@ -3,65 +3,44 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Form, Input, Modal, Select } from "@arco-design/web-react";
+import { Alert, Button, Form, Modal, Select } from "@arco-design/web-react";
 import { AgentEnvironment } from "@/components/agentos/agents/agent-environment";
+import { BasicFields, DEFAULT_SECURITY_LEVEL, type BasicValues } from "@/components/agentos/agents/basic-fields";
 import { TeamOverview } from "@/components/agentos/agents/team-overview";
-import { AgentModelSelect } from "@/components/agentos/model-connections/model-fields";
 import { AgentNameLink, agentTypeLabel } from "@/components/agentos/shared/agent-fields";
 import { FieldList, type Field } from "@/components/agentos/shared/field-list";
 import { FormDrawer } from "@/components/agentos/shared/form-drawer";
 import { SectionCard } from "@/components/agentos/shared/section-card";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { currentTimestamp, CURRENT_USER, updateAgent, updateAgentDetail, useAgents } from "@/lib/agentos/agent-store";
-import { assignModelRoute } from "@/lib/mock/agentos/model-routes";
-import type { AgentDetail } from "@/lib/mock/agentos/agent-details";
+import { AGENT_KINDS, agentConfigHref } from "@/lib/agentos/agent-kinds";
+import { isUnconfigured, type AgentDetail } from "@/lib/mock/agentos/agent-details";
 import type { AgentRecord } from "@/lib/mock/agentos/agents";
 import { gatewayKeyHref, summarizeGatewayScopes, useAgentGatewayKey } from "@/lib/mock/agentos/resource-gateway";
 
+/** 在平台里新建的，不是纳管进来的。 */
+const isCreatedHere = (agent: AgentRecord) => AGENT_KINDS[agent.kind].entry === "create";
+
 const join = (items: string[]) => (items.length ? items.join("、") : undefined);
 
-interface ConfigValues {
-  name: string;
-  description: string;
-  model?: string;
-  prompt?: string;
-}
-
-function EditConfigDrawer({ agent, detail, visible, onClose }: { agent: AgentRecord; detail: AgentDetail; visible: boolean; onClose: () => void }) {
-  const [form] = Form.useForm<ConfigValues>();
-  const hosted = agent.kind === "hosted";
+function EditBasicsDrawer({ agent, detail, visible, onClose }: { agent: AgentRecord; detail: AgentDetail; visible: boolean; onClose: () => void }) {
+  const [form] = Form.useForm<BasicValues>();
 
   return (
-    <FormDrawer<ConfigValues>
-      title="编辑配置"
+    <FormDrawer<BasicValues>
+      title="编辑基本信息"
       visible={visible}
       form={form}
-      initialValues={{ name: agent.name, description: detail.description, model: detail.model, prompt: detail.prompt }}
+      initialValues={{ name: agent.name, description: detail.description, securityLevel: agent.securityLevel ?? DEFAULT_SECURITY_LEVEL }}
       okText="保存"
       onClose={onClose}
-      onSubmit={(values) => {
-        updateAgent(agent.id, { name: values.name, updatedAt: currentTimestamp(), updatedBy: CURRENT_USER });
-        updateAgentDetail(agent.id, { description: values.description, model: values.model, prompt: values.prompt });
-        if (hosted) assignModelRoute(agent.id, values.model);
+      onSubmit={({ name, description, securityLevel }) => {
+        updateAgent(agent.id, { name: name.trim(), description, ...(securityLevel ? { securityLevel } : {}), updatedAt: currentTimestamp(), updatedBy: CURRENT_USER });
+        updateAgentDetail(agent.id, { description });
         globalMessage.ok("保存");
       }}
     >
-      <Form.Item label="名称" field="name" rules={[{ required: true, message: "请输入名称" }]}>
-        <Input maxLength={30} showWordLimit />
-      </Form.Item>
-      <Form.Item label="描述" field="description" rules={[{ required: true, message: "请输入描述" }]}>
-        <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} />
-      </Form.Item>
-      {hosted ? (
-        <>
-          <Form.Item label="模型" field="model" rules={[{ required: true }]}>
-            <AgentModelSelect />
-          </Form.Item>
-          <Form.Item label="系统提示词" field="prompt" rules={[{ required: true, message: "请输入系统提示词" }]}>
-            <Input.TextArea autoSize={{ minRows: 8, maxRows: 16 }} />
-          </Form.Item>
-        </>
-      ) : null}
+      <BasicFields withLevel={isCreatedHere(agent)} />
     </FormDrawer>
   );
 }
@@ -175,23 +154,32 @@ export function AgentOverviewTab({ agent, detail }: { agent: AgentRecord; detail
     { label: "运行位置", value: agent.location },
     { label: "创建人", value: agent.owner },
     { label: "更新时间", value: `${agent.updatedAt}（${agent.updatedBy}）` },
+    ...(isCreatedHere(agent) ? [{ label: "密级", value: agent.securityLevel }] : []),
     { label: "描述", value: detail.description || undefined, wide: true },
   ];
 
+  const unconfigured = isUnconfigured(detail, agent.kind);
+  const configure = (
+    <Button type="secondary" onClick={() => router.push(agentConfigHref(agent.id))}>
+      修改配置
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-4">
+      {unconfigured ? <Alert type="info" content={detail.team ? "还没有添加成员，配置好以后才能发布。" : "还没有配置能力和执行环境，配置好以后才能发布。"} /> : null}
       <SectionCard
         title="基本信息"
         extra={
-          <Button type="secondary" onClick={() => (detail.team ? router.push(`/agents/create/team?id=${agent.id}`) : setEditing(true))}>
+          <Button type="secondary" onClick={() => setEditing(true)}>
             编辑
           </Button>
         }
       >
         <FieldList fields={basics} />
       </SectionCard>
-      {agent.kind === "hosted" ? (
-        <SectionCard title="能力">
+      {agent.kind === "hosted" && !unconfigured ? (
+        <SectionCard title="能力" extra={configure}>
           <FieldList
             fields={[
               { label: "模型", value: detail.model },
@@ -208,10 +196,10 @@ export function AgentOverviewTab({ agent, detail }: { agent: AgentRecord; detail
         </SectionCard>
       ) : null}
       {runtime ? <AgentEnvironment agent={agent} frameworkVersion={runtime.version} /> : null}
-      {detail.team ? <TeamOverview team={detail.team} /> : null}
+      {detail.team && !unconfigured ? <TeamOverview team={detail.team} extra={configure} /> : null}
       {agent.kind === "local-cli" ? <GatewayAccess agent={agent} /> : null}
       {detail.team ? null : <MemberOf agent={agent} detail={detail} />}
-      <EditConfigDrawer agent={agent} detail={detail} visible={editing} onClose={() => setEditing(false)} />
+      <EditBasicsDrawer agent={agent} detail={detail} visible={editing} onClose={() => setEditing(false)} />
     </div>
   );
 }

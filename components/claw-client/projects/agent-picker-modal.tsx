@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Checkbox, Input, Modal } from "@arco-design/web-react";
 import { LayoutGrid } from "lucide-react";
 import { AgentKindIcon } from "@/components/agentos/shared/agent-fields";
-import { AgentMark } from "@/components/claw-client/work/agent-mark";
+import { AgentMark, WorkAgentSource } from "@/components/claw-client/work/agent-mark";
 import type { WorkAgent } from "@/components/claw-client/work/work-agents";
 import { AGENT_KINDS, type AgentKind } from "@/lib/agentos/agent-kinds";
 import { cn } from "@/lib/utils";
@@ -92,8 +92,9 @@ export function AgentPickerModal({ agents, added, onAdd, onClose }: { agents: Wo
                     <span className="flex min-w-0 items-center gap-2.5">
                       <AgentMark agent={agent} size={32} />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline gap-2">
+                        <span className="flex items-center gap-2">
                           <span className="truncate text-[14px] leading-[22px] text-[#292f42]">{agent.name}</span>
+                          <WorkAgentSource agent={agent} small />
                           <span className="shrink-0 text-[12px] leading-[18px] text-[#646c85]">{agent.note}</span>
                         </span>
                         {agent.description ? <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{agent.description}</span> : null}

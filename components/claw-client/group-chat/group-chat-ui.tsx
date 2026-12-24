@@ -4,19 +4,21 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Bot, Box, Building2, Check, ChevronRight, Flame, Minus, Network, Search, Share2, Star, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { KIND_BADGE_CLASS } from "@/components/agentos/shared/agent-fields";
+import { AgentSourceBadge } from "@/components/agentos/shared/agent-source-badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { AGENT_KINDS, agentSource } from "@/lib/agentos/agent-kinds";
 import { getAgentAvatarSrc } from "@/lib/mock/my-claw/agents";
 import { MY_CLAW_BRAND_ICON_SRC } from "@/lib/mock/my-claw/branding";
 import { cn } from "@/lib/utils";
 import {
   CURRENT_USER_ID,
   PUBLISHED_AGENTS,
-  PUBLISHED_AGENT_KIND_LABEL,
   TENANT_USERS,
   VISIBLE_SCOPES,
   findUserByAccount,
   getUser,
-  getPublishedAgent,
+  publishedAgentKind,
   type PublishedAgent,
   type PublishedAgentKind,
   type TenantUser,
@@ -64,7 +66,7 @@ export function PublishedClawAvatar({ size = 28 }: { size?: number }) {
 
 /** 已发布智能体头像：和智能体广场用同一套插画头像（按 id 稳定分配）。 */
 export function PublishedAgentAvatar({ agentId, kind, size = 28 }: { agentId?: string; kind?: PublishedAgentKind; size?: number }) {
-  const resolved = kind ?? (agentId ? getPublishedAgent(agentId)?.kind : undefined) ?? "claw";
+  const resolved = kind ?? publishedAgentKind(agentId);
   const src = agentId ? getAgentAvatarSrc(agentId) : undefined;
   if (src) {
     return (
@@ -99,15 +101,26 @@ export function PublishedAgentAvatar({ agentId, kind, size = 28 }: { agentId?: s
 
 /** 已发布智能体的类型标签。 */
 export function AgentKindTag({ agentId, kind }: { agentId?: string; kind?: PublishedAgentKind }) {
-  const resolved = kind ?? (agentId ? getPublishedAgent(agentId)?.kind : undefined) ?? "claw";
+  const resolved = kind ?? publishedAgentKind(agentId);
   return (
     <span
       className={cn(
         "inline-flex h-[20px] shrink-0 items-center rounded-[4px] px-1.5 text-[12px] leading-none",
-        resolved === "multi" ? "bg-[#f1edff] text-[#6a4fe8]" : "bg-[#eef3ff] text-[#184ff2]",
+        resolved === "multi" ? "bg-[#f1edff] text-[#6a4fe8]" : resolved === "claw" ? "bg-[#eef3ff] text-[#184ff2]" : KIND_BADGE_CLASS[AGENT_KINDS[resolved].color],
       )}
     >
-      {PUBLISHED_AGENT_KIND_LABEL[resolved]}
+      {AGENT_KINDS[resolved].label}
+    </span>
+  );
+}
+
+/** 已发布智能体的来源和类型。 */
+export function PublishedAgentBadges({ agentId }: { agentId?: string }) {
+  const kind = publishedAgentKind(agentId);
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5">
+      <AgentSourceBadge source={agentSource(kind)} />
+      <AgentKindTag kind={kind} />
     </span>
   );
 }
@@ -488,14 +501,15 @@ export function PeoplePicker({
   );
 }
 
-/* ---------- 选择成员：已发布智能体（Claw + 多智能体，卡片样式复用智能体广场） ---------- */
+/* ---------- 选择成员：已发布智能体（Claw、多智能体和纳管的，卡片样式复用智能体广场） ---------- */
 
-type AgentKindFilter = "all" | PublishedAgentKind;
+type AgentKindFilter = "all" | "claw" | "multi" | "connected";
 
 const AGENT_KIND_TABS: Array<{ id: AgentKindFilter; label: string }> = [
   { id: "all", label: "全部" },
   { id: "claw", label: "Claw" },
   { id: "multi", label: "多智能体" },
+  { id: "connected", label: "纳管智能体" },
 ];
 
 function formatMetric(value?: number) {
@@ -531,7 +545,7 @@ function PublishedAgentCard({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <h3 className="truncate text-[16px] font-semibold leading-6 text-slate-900">{agent.name}</h3>
-            <AgentKindTag kind={agent.kind} />
+            <PublishedAgentBadges agentId={agent.id} />
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-2 text-[12px] leading-4 text-slate-400">
             <span className="truncate">@{agent.author || "平台"}</span>
@@ -636,7 +650,7 @@ export function PublishedAgentPicker({
   const count = Object.keys(selected).length;
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PUBLISHED_AGENTS.filter((agent) => (kind === "all" || agent.kind === kind) && (!q || agent.name.toLowerCase().includes(q)));
+    return PUBLISHED_AGENTS.filter((agent) => (kind === "all" || agent.kind === kind || agentSource(agent.kind) === kind) && (!q || agent.name.toLowerCase().includes(q)));
   }, [kind, query]);
 
   return (

@@ -1,6 +1,7 @@
 import { formatDateTime } from "@/lib/agentos/format";
 import type { ProjectMember } from "@/components/claw-client/projects/project-types";
 import type { WorkFile } from "@/components/claw-client/work/work-types";
+import type { AgentKind } from "@/lib/agentos/agent-kinds";
 import type { LoggedRun } from "@/lib/agentos/run-log";
 import type { AgentRecord } from "@/lib/mock/agentos/agents";
 
@@ -16,6 +17,11 @@ export interface AgentTeam {
   goal: string;
   instructions: string;
   files: WorkFile[];
+}
+
+/** 新建时只填了基础信息，还差这一类必填的配置。 */
+export function isUnconfigured(detail: AgentDetail, kind: AgentKind) {
+  return detail.team ? !detail.team.members.length : kind === "hosted" && !detail.prompt;
 }
 
 export interface CapabilityCheck {

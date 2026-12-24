@@ -6,7 +6,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { ApprovalCard } from "@/components/claw-client/approval/approval-card";
 import { UserMessageEvent } from "@/components/claw-client/conversation-events";
 import type { SidebarFileRequest } from "@/components/claw-client/personal-chat-context";
-import { AgentMark } from "@/components/claw-client/work/agent-mark";
+import { AgentMark, AgentMeta } from "@/components/claw-client/work/agent-mark";
 import { findWorkAgent, nameWithDevice } from "@/components/claw-client/work/work-agents";
 import { formatWorkTime } from "@/components/claw-client/work/work-format";
 import { RunTurn, stepDetail } from "@/components/claw-client/work/work-thread-view";
@@ -48,13 +48,15 @@ export function TaskThread({ project, task, expanded, onExpand, onBack, onOpenFi
 
   return (
     <PanelDetail
-      title={task.title}
-      note={
+      title={
         <span className="flex items-center gap-2">
-          <span className="truncate">{nameWithDevice(agent)}</span>
-          <StatusLabel label={taskLabel(task)} />
+          <span className="truncate">{task.title}</span>
+          <span className="font-normal">
+            <StatusLabel label={taskLabel(task)} />
+          </span>
         </span>
       }
+      note={<AgentMeta agent={agent}>{nameWithDevice(agent)}</AgentMeta>}
       icon={<AgentMark agent={agent} size={28} />}
       onBack={onBack}
       extra={

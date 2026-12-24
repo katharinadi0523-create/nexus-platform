@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { AgentMark } from "./agent-mark";
+import { AgentMark, AgentMeta } from "./agent-mark";
 import { findWorkAgent, type WorkAgent } from "./work-agents";
 
 /** 新对话里选和谁聊。发出第一条消息后就固定了。 */
@@ -40,7 +40,7 @@ export function AgentPicker({ agents, value, onChange }: { agents: WorkAgent[]; 
               <AgentMark agent={agent} size={24} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] leading-[22px] text-[#292f42]">{agent.name}</span>
-                <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{agent.kind === "personal" ? agent.description : agent.note}</span>
+                <AgentMeta agent={agent}>{agent.kind === "personal" ? agent.description : agent.note}</AgentMeta>
               </span>
               {agent.id === value ? <Check className="h-4 w-4 shrink-0 text-[#184ff2]" /> : null}
             </button>

@@ -175,7 +175,7 @@ export default function MultiAgentListPage() {
               asChild
               className="h-8 rounded-[4px] bg-blue-600 px-4 text-sm font-medium text-white shadow-none hover:bg-blue-700"
             >
-              <Link href="/multi-agent/create">
+              <Link href="/agents?create=multi">
                 <Plus className="h-4 w-4" />
                 新建多智能体
               </Link>

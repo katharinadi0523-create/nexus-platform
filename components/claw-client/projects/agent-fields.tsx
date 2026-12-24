@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Input } from "@arco-design/web-react";
 import { Check, ChevronDown, Plus, X } from "lucide-react";
-import { AgentMark } from "@/components/claw-client/work/agent-mark";
+import { AgentMark, AgentMeta } from "@/components/claw-client/work/agent-mark";
 import { findWorkAgent, type WorkAgent } from "@/components/claw-client/work/work-agents";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { defaultDuty, readsProject } from "@/lib/mock/claw-client/project-scripts";
@@ -34,7 +34,7 @@ export function AgentMenu({ label, agents, value, align = "end", onPick, childre
             <AgentMark agent={agent} size={24} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] leading-[22px] text-[#292f42]">{agent.name}</span>
-              <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{agent.note}</span>
+              <AgentMeta agent={agent}>{agent.note}</AgentMeta>
             </span>
             {agent.id === value ? <Check className="h-4 w-4 shrink-0 text-[#184ff2]" /> : null}
           </button>
@@ -55,7 +55,7 @@ export function LeadField({ agents, value, onChange }: { agents: WorkAgent[]; va
             <AgentMark agent={lead} size={28} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] leading-[22px] text-[#292f42]">{lead.name}</span>
-              <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{lead.note}</span>
+              <AgentMeta agent={lead}>{lead.note}</AgentMeta>
             </span>
           </>
         ) : (
@@ -86,9 +86,9 @@ export function MemberFields({ agents, leadId, value, onChange, onRemove }: { ag
             return (
               <li key={agent.id} className="flex items-center gap-2.5 px-3 py-2.5">
                 <AgentMark agent={agent} size={28} />
-                <span className="w-[168px] shrink-0">
+                <span className="w-[208px] shrink-0">
                   <span className="block truncate text-[14px] leading-[22px] text-[#292f42]">{agent.name}</span>
-                  <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{agent.note}</span>
+                  <AgentMeta agent={agent}>{agent.note}</AgentMeta>
                 </span>
                 <span className="min-w-0 flex-1">
                   <Input value={member.duty} maxLength={DUTY_MAX} placeholder="负责什么，选填" aria-label={`${agent.name} 的分工`} onChange={(duty) => onChange(value.map((item) => (item.agentId === agent.id ? { ...item, duty } : item)))} />

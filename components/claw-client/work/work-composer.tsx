@@ -5,7 +5,7 @@ import { ApprovalModePicker } from "@/components/claw-client/approval/approval-m
 import { ComposerWithAgents } from "@/components/my-claw/chat/composer-with-agents";
 import { getPersonalClawDetail } from "@/lib/mock/my-claw/personal-claw";
 import type { ApprovalMode } from "@/lib/agentos/permission-rules";
-import { AgentMark } from "./agent-mark";
+import { AgentMark, WorkAgentSource } from "./agent-mark";
 import type { MentionItem } from "./mention-menu";
 import type { WorkAgent } from "./work-agents";
 
@@ -38,8 +38,9 @@ export function WorkComposer({
         id: agent.id,
         label: agent.name,
         section: agent.group,
-        note: [agent.kind === "personal" ? "" : agent.location, agent.online ? "" : "离线"].filter(Boolean).join(" · ") || undefined,
+        note: [agent.location === "平台" ? "" : agent.location, agent.online ? "" : "离线"].filter(Boolean).join(" · ") || undefined,
         icon: <AgentMark agent={agent} size={22} />,
+        badge: <WorkAgentSource agent={agent} small />,
       })),
     [members],
   );
