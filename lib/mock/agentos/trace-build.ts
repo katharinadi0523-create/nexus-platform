@@ -112,7 +112,7 @@ export function model(
   output: string,
   inputTokens: number,
   outputTokens: number,
-  modelName = "qwen-max",
+  modelName = "qwen3.8-27b",
   startMs?: number
 ): DraftStep {
   return { kind: "model", name, durationMs, startMs, input, output, model: modelName, inputTokens, outputTokens };
