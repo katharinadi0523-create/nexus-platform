@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Input, Modal, Select, Switch, TimePicker } from "@arco-design/web-react";
 import { Pencil, Trash2 } from "lucide-react";
 import { uid } from "@/components/claw-client/work/run-engine";
+import { ORCHESTRATOR } from "@/components/claw-client/work/work-agents";
 import { formatWorkTime } from "@/components/claw-client/work/work-format";
 import { cn } from "@/lib/utils";
 import { LeadField, MemberFields } from "./agent-fields";
@@ -79,11 +80,17 @@ function AgentPage({ project }: { project: Project }) {
   const { agents, updateProject, setLead } = useProjects();
   return (
     <div className="space-y-6">
-      <PanelSection title="主智能体" hint="只有一个，只能是 Claw。你和它说话，它开任务、派给成员，再把结果告诉你。">
-        <div className="mt-2">
-          <LeadField agents={agents} value={project.leadId} onChange={(id) => setLead(project.id, id)} />
-        </div>
-      </PanelSection>
+      {project.leadId === ORCHESTRATOR.id ? (
+        <PanelSection title="主智能体" hint="由平台默认提供，不用配置。你和它说话，它开任务、派给成员，再把结果告诉你。">
+          {null}
+        </PanelSection>
+      ) : (
+        <PanelSection title="主智能体" hint="只有一个，只能是 Claw。你和它说话，它开任务、派给成员，再把结果告诉你。">
+          <div className="mt-2">
+            <LeadField agents={agents} value={project.leadId} onChange={(id) => setLead(project.id, id)} />
+          </div>
+        </PanelSection>
+      )}
       <PanelSection title={`成员智能体 ${project.members.length}`} hint="主智能体按分工派任务。没有合适的成员时，它自己做。">
         <MemberFields
           agents={agents}

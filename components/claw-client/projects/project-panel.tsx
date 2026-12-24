@@ -3,9 +3,12 @@
 import { Tabs } from "@arco-design/web-react";
 import { AttachmentFileBadge } from "@/components/claw-client/conversation-events";
 import type { SidebarFileRequest } from "@/components/claw-client/personal-chat-context";
+import { mergeFiles } from "@/components/claw-client/work/run-engine";
+import { findWorkAgent } from "@/components/claw-client/work/work-agents";
 import { FilesTab } from "./files-tab";
-import { PanelDetail } from "./panel-parts";
-import type { Project } from "./project-types";
+import { PanelDetail, TEXT_BUTTON } from "./panel-parts";
+import { useProjects } from "./project-store";
+import { taskFiles, type Project } from "./project-types";
 import { TaskThread } from "./task-thread";
 import { TasksTab } from "./tasks-tab";
 
@@ -20,6 +23,20 @@ export interface PanelView {
   expanded?: boolean;
 }
 
+/** 打开的是任务的产物时，可以加入资料给别的任务用。 */
+function AddToFiles({ project, file }: { project: Project; file: SidebarFileRequest }) {
+  const { agents, updateProject } = useProjects();
+  const same = (item: SidebarFileRequest) => item.name === file.name && item.content === file.content;
+  const output = project.tasks.flatMap((task) => taskFiles(task, findWorkAgent(agents, task.agentId).name)).find(same);
+  if (!output) return null;
+  if (project.files.some(same)) return <span className="shrink-0 px-1.5 text-[12px] text-[#646c85]">已在资料里</span>;
+  return (
+    <button type="button" className={TEXT_BUTTON} onClick={() => updateProject(project.id, { files: mergeFiles(project.files, [output]) })}>
+      加入资料
+    </button>
+  );
+}
+
 /** 项目右侧：任务和资料。点开任务或文件时换成详情。 */
 export function ProjectPanel({ project, view, onChange }: { project: Project; view: PanelView; onChange: (view: PanelView) => void }) {
   const task = project.tasks.find((item) => item.id === view.taskId);
@@ -27,7 +44,7 @@ export function ProjectPanel({ project, view, onChange }: { project: Project; vi
 
   if (view.file) {
     return (
-      <PanelDetail title={view.file.name} icon={<AttachmentFileBadge name={view.file.name} />} onBack={() => onChange({ ...view, file: undefined })}>
+      <PanelDetail title={view.file.name} icon={<AttachmentFileBadge name={view.file.name} />} extra={view.tab === "tasks" ? <AddToFiles project={project} file={view.file} /> : null} onBack={() => onChange({ ...view, file: undefined })}>
         <pre className="min-h-0 flex-1 overflow-auto px-4 py-4 font-mono text-[13px] leading-6 whitespace-pre-wrap text-[#292f42]">{view.file.content || "这个文件不能在这里预览"}</pre>
       </PanelDetail>
     );

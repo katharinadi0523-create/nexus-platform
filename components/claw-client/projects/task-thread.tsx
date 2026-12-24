@@ -29,7 +29,7 @@ export function TaskThread({ project, task, expanded, onExpand, onBack, onOpenFi
   const { run } = currentTurn(task);
   const approval = projectApprovals(project).find((item) => item.task.id === task.id);
   const resting = state === "ready" || state === "idle" || state === "stopped" || state === "offline";
-  const others = agents.filter((item) => item.id !== task.agentId && item.online && (item.id === project.leadId || project.members.some((member) => member.agentId === item.id)));
+  const others = [lead, ...agents.filter((item) => project.members.some((member) => member.agentId === item.id))].filter((item) => item.id !== task.agentId && item.online);
   const column = cn("w-full", expanded && "mx-auto max-w-[800px]");
 
   useEffect(() => {

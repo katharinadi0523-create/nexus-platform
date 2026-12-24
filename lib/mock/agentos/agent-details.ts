@@ -9,12 +9,12 @@ export interface AgentRuntime {
   version: string;
 }
 
-/** Team Agent 的配置，和使用端的项目是同一套。用它新建项目时，这些内容会带进去。 */
+/** Team Agent 的配置。主智能体由平台默认提供，不在这里配。 */
 export interface AgentTeam {
+  members: ProjectMember[];
+  /** 以下是项目上下文，都可以不填 */
   goal: string;
   instructions: string;
-  leadId: string;
-  members: ProjectMember[];
   files: WorkFile[];
 }
 
@@ -69,7 +69,6 @@ export const agentDetails: Record<string, AgentDetail> = {
     team: {
       goal: "在截止时间前交出能通过资格审查的投标文件",
       instructions: "金额一律写含税价。\n对外发出去的内容先给我看。\n资格证明材料以资料里的最新版本为准。",
-      leadId: "claw-office-assist",
       members: [
         { agentId: "hosted-tender", duty: "核对标书的资格条款和格式" },
         { agentId: "a2a-supplier", duty: "向供应商询价、收集报价" },

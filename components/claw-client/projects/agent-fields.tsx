@@ -7,6 +7,7 @@ import { AgentMark } from "@/components/claw-client/work/agent-mark";
 import { findWorkAgent, type WorkAgent } from "@/components/claw-client/work/work-agents";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { defaultDuty, readsProject } from "@/lib/mock/claw-client/project-scripts";
+import { AgentPickerModal } from "./agent-picker-modal";
 import { ICON_BUTTON, LIST } from "./panel-parts";
 import type { ProjectMember } from "./project-types";
 
@@ -66,9 +67,15 @@ export function LeadField({ agents, value, onChange }: { agents: WorkAgent[]; va
   );
 }
 
+const DUTY_MAX = 40;
+
+/** 加进来时先填好分工：有默认的用默认的，没有就用它的描述。 */
+const dutyFor = (agent: WorkAgent) => defaultDuty(agent.id) || (agent.description ?? "").slice(0, DUTY_MAX);
+
 /** 成员名单：加谁、负责什么。 */
-export function MemberFields({ agents, leadId, value, onChange, onRemove }: { agents: WorkAgent[]; leadId: string; value: ProjectMember[]; onChange: (members: ProjectMember[]) => void; onRemove?: (agent: WorkAgent, remove: () => void) => void }) {
-  const others = agents.filter((agent) => agent.id !== leadId && !value.some((member) => member.agentId === agent.id));
+export function MemberFields({ agents, leadId, value, onChange, onRemove }: { agents: WorkAgent[]; leadId?: string; value: ProjectMember[]; onChange: (members: ProjectMember[]) => void; onRemove?: (agent: WorkAgent, remove: () => void) => void }) {
+  const [picking, setPicking] = useState(false);
+  const add = (ids: string[]) => onChange([...value, ...ids.map((agentId) => ({ agentId, duty: dutyFor(findWorkAgent(agents, agentId)) }))]);
   return (
     <div>
       {value.length ? (
@@ -84,7 +91,7 @@ export function MemberFields({ agents, leadId, value, onChange, onRemove }: { ag
                   <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">{agent.note}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <Input value={member.duty} maxLength={40} placeholder="负责什么" aria-label={`${agent.name} 的分工`} onChange={(duty) => onChange(value.map((item) => (item.agentId === agent.id ? { ...item, duty } : item)))} />
+                  <Input value={member.duty} maxLength={DUTY_MAX} placeholder="负责什么，选填" aria-label={`${agent.name} 的分工`} onChange={(duty) => onChange(value.map((item) => (item.agentId === agent.id ? { ...item, duty } : item)))} />
                   {!readsProject(agent) ? <span className="mt-0.5 block text-[12px] leading-[18px] text-[#646c85]">只拿到说明和点到的文件，读不到记忆</span> : null}
                 </span>
                 <button type="button" aria-label={`移除 ${agent.name}`} className={ICON_BUTTON} onClick={() => (onRemove ? onRemove(agent, remove) : remove())}>
@@ -95,12 +102,11 @@ export function MemberFields({ agents, leadId, value, onChange, onRemove }: { ag
           })}
         </ul>
       ) : null}
-      <AgentMenu label="添加成员智能体" align="start" agents={others} onPick={(agentId) => onChange([...value, { agentId, duty: defaultDuty(agentId) }])}>
-        <button type="button" className="mt-2 -ml-2 inline-flex h-8 items-center gap-1 rounded-[8px] px-2 text-[14px] text-[#184ff2] hover:bg-[#f5f7fc]">
-          <Plus className="h-4 w-4" />
-          添加成员智能体
-        </button>
-      </AgentMenu>
+      <button type="button" onClick={() => setPicking(true)} className="mt-2 -ml-2 inline-flex h-8 items-center gap-1 rounded-[8px] px-2 text-[14px] text-[#184ff2] hover:bg-[#f5f7fc]">
+        <Plus className="h-4 w-4" />
+        添加成员智能体
+      </button>
+      {picking ? <AgentPickerModal agents={agents.filter((agent) => agent.id !== leadId)} added={value.map((member) => member.agentId)} onAdd={add} onClose={() => setPicking(false)} /> : null}
     </div>
   );
 }

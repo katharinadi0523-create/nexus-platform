@@ -1,11 +1,13 @@
 "use client";
 
 import type { CSSProperties, ReactElement } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Select, Tag } from "@arco-design/web-react";
+import { Bot, Braces, CloudCog, Link2, Network, SquareTerminal, UsersRound, Workflow, type LucideIcon } from "lucide-react";
 import { ListTableStatusDot, STATUS_DOT_COLOR } from "@/components/aiux/components/ListTableStatusDot";
 import { LIST_TABLE_NAME_LINK_CLASSNAME } from "@/components/aiux/patterns/listTableNameLink";
-import { AGENT_KINDS, frameworkLabel, type AgentKindMeta } from "@/lib/agentos/agent-kinds";
+import { AGENT_KINDS, frameworkLabel, type AgentKind, type AgentKindMeta } from "@/lib/agentos/agent-kinds";
 import { cn } from "@/lib/utils";
 import {
   AGENT_HEALTH_LABEL,
@@ -15,6 +17,7 @@ import {
   type AgentPublishState,
   type AgentRecord,
 } from "@/lib/mock/agentos/agents";
+import { MY_CLAW_BRAND_ICON_SRC } from "@/lib/mock/my-claw/branding";
 
 const HEALTH_COLOR: Record<AgentHealth, string> = {
   running: STATUS_DOT_COLOR.running,
@@ -53,6 +56,33 @@ const KIND_BADGE_CLASS: Record<AgentKindMeta["color"], string> = {
   orange: "bg-[#ffece0] text-[#a33d00]",
   gray: "bg-[color:var(--color-fill-2)] text-[#5b6478]",
 };
+
+/** Claw 用品牌图标，其他类别各用一个线性图标。 */
+const KIND_ICON: Record<Exclude<AgentKind, "claw">, LucideIcon> = {
+  team: UsersRound,
+  multi: Network,
+  workflow: Workflow,
+  hosted: CloudCog,
+  "local-cli": SquareTerminal,
+  a2a: Link2,
+  api: Braces,
+  legacy: Bot,
+};
+
+/** 类别图标，底色和类型徽标一致。 */
+export function AgentKindIcon({ kind, size = 40 }: { kind: AgentKind; size?: number }) {
+  const Icon = kind === "claw" ? undefined : KIND_ICON[kind];
+  const inner = Math.round(size * (Icon ? 0.55 : 0.75));
+  return (
+    <span
+      aria-hidden
+      className={cn("flex shrink-0 items-center justify-center", KIND_BADGE_CLASS[AGENT_KINDS[kind].color])}
+      style={{ width: size, height: size, borderRadius: Math.max(4, Math.round(size * 0.2)) }}
+    >
+      {Icon ? <Icon size={inner} strokeWidth={1.75} /> : <Image src={MY_CLAW_BRAND_ICON_SRC} alt="" width={inner} height={inner} loading="eager" className="object-contain" />}
+    </span>
+  );
+}
 
 /** 类型徽标：颜色分类别，框架写在后面。 */
 export function AgentKindBadge({ agent }: { agent: Pick<AgentRecord, "kind" | "framework"> }) {

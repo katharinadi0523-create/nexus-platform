@@ -7,7 +7,7 @@ import { FormPage, FormSection } from "@/components/agentos/shared/form-page";
 import { FORM_PAGE_ARCO_CLASS, FORM_PAGE_FORM_STYLE } from "@/components/aiux/patterns/formPageLayout";
 import { globalMessage } from "@/components/aiux/patterns/globalMessage";
 import { AttachmentFileBadge } from "@/components/claw-client/conversation-events";
-import { LeadField, MemberFields } from "@/components/claw-client/projects/agent-fields";
+import { MemberFields } from "@/components/claw-client/projects/agent-fields";
 import { UploadButton } from "@/components/claw-client/projects/files-tab";
 import { ICON_BUTTON, LIST } from "@/components/claw-client/projects/panel-parts";
 import type { ProjectMember } from "@/components/claw-client/projects/project-types";
@@ -27,12 +27,8 @@ function usePublishedAgents() {
   return useWorkAgents().filter((agent) => agent.group === "已发布");
 }
 
-function LeadPicker({ value, onChange }: { value?: string; onChange?: (id: string) => void }) {
-  return <LeadField agents={usePublishedAgents()} value={value ?? ""} onChange={(id) => onChange?.(id)} />;
-}
-
-function MemberPicker({ leadId, value = [], onChange }: { leadId: string; value?: ProjectMember[]; onChange?: (members: ProjectMember[]) => void }) {
-  return <MemberFields agents={usePublishedAgents()} leadId={leadId} value={value} onChange={(members) => onChange?.(members)} />;
+function MemberPicker({ value = [], onChange }: { value?: ProjectMember[]; onChange?: (members: ProjectMember[]) => void }) {
+  return <MemberFields agents={usePublishedAgents()} value={value} onChange={(members) => onChange?.(members)} />;
 }
 
 function FilePicker({ value = [], onChange }: { value?: WorkFile[]; onChange?: (files: WorkFile[]) => void }) {
@@ -68,8 +64,6 @@ export function TeamAgentForm() {
 
 function TeamForm({ router, id: editingId, initial }: { router: ReturnType<typeof useRouter>; id?: string; initial?: TeamValues }) {
   const [form] = Form.useForm<TeamValues>();
-  const agents = usePublishedAgents();
-  const leadId: string = Form.useWatch("leadId", form) ?? initial?.leadId ?? "";
   const backHref = editingId ? `/agents/${editingId}` : "/agents";
 
   const submit = async () => {
@@ -82,7 +76,7 @@ function TeamForm({ router, id: editingId, initial }: { router: ReturnType<typeo
     const updatedAt = currentTimestamp();
     const name = values.name.trim();
     const { description } = values;
-    const team: AgentTeam = { goal: values.goal.trim(), instructions: values.instructions?.trim() ?? "", leadId: values.leadId, members: values.members ?? [], files: values.files ?? [] };
+    const team: AgentTeam = { members: values.members ?? [], goal: values.goal?.trim() ?? "", instructions: values.instructions?.trim() ?? "", files: values.files ?? [] };
     if (editingId) {
       updateAgent(editingId, { name, updatedAt, updatedBy: CURRENT_USER });
       updateAgentDetail(editingId, { description, team });
@@ -117,30 +111,17 @@ function TeamForm({ router, id: editingId, initial }: { router: ReturnType<typeo
             <Input.TextArea placeholder="它负责什么、给谁用" autoSize={{ minRows: 2, maxRows: 4 }} />
           </Form.Item>
         </FormSection>
-        <FormSection title="团队" description="和使用端的项目一样：使用者只和主智能体说话，它开任务、派给成员，再汇总结果。">
-          <Form.Item label="主智能体" field="leadId" extra="只有一个，只能是已发布的 Claw" rules={[{ required: true, message: "请选择主智能体" }]}>
-            <LeadPicker />
-          </Form.Item>
+        <FormSection title="成员智能体" description="主智能体由平台默认提供，不用配置。使用者只和它说话，它按分工把任务派给成员，再汇总结果。">
           <Form.Item
             label="成员"
             field="members"
-            rules={[
-              {
-                required: true,
-                validator: (value: ProjectMember[] | undefined, callback) => {
-                  const empty = value?.find((member) => !member.duty.trim());
-                  if (!value?.length) callback("请至少添加一个成员");
-                  else if (empty) callback(`请写明「${agents.find((agent) => agent.id === empty.agentId)?.name ?? "成员"}」的分工，主智能体按分工派任务`);
-                  else callback();
-                },
-              },
-            ]}
+            rules={[{ required: true, type: "array", minLength: 1, message: "请至少添加一个成员" }]}
           >
-            <MemberPicker leadId={leadId} />
+            <MemberPicker />
           </Form.Item>
         </FormSection>
-        <FormSection title="带进项目的内容" description="使用者用它新建项目时会自动填好，还可以改。">
-          <Form.Item label="目标" field="goal" rules={[{ required: true, message: "请输入目标" }]}>
+        <FormSection title="项目上下文" description="选填。填了以后，使用者用这个 Team Agent 开项目时会自动带上，还可以改。">
+          <Form.Item label="目标" field="goal">
             <Input.TextArea placeholder="做到什么算完成，例如：在截止时间前交出能通过资格审查的投标文件" maxLength={200} showWordLimit autoSize={{ minRows: 2, maxRows: 4 }} />
           </Form.Item>
           <Form.Item label="说明" field="instructions" extra="每个智能体开工前都会读">

@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface OptionCard {
   value: string;
   title: string;
   description?: string;
+  /** 放在标题上方，用来区分选项 */
+  icon?: ReactNode;
   disabled?: boolean;
   /** 置灰时右上角的说明，如“后续支持” */
   badge?: string;
@@ -43,7 +46,7 @@ export function OptionCards({
             disabled={option.disabled}
             onClick={() => onChange?.(option.value)}
             className={cn(
-              "min-w-0 rounded-[4px] border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:rgb(var(--primary-6))]",
+              "flex min-w-0 flex-col rounded-[4px] border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:rgb(var(--primary-6))]",
               selected
                 ? "border-[color:rgb(var(--primary-6))] bg-[color:rgb(var(--primary-1))]"
                 : "border-[color:var(--yb-border-2)] bg-[color:var(--color-bg-2)]",
@@ -52,6 +55,7 @@ export function OptionCards({
                 : !selected && "hover:border-[color:rgb(var(--primary-4))]"
             )}
           >
+            {option.icon ? <span className={cn("mb-3 block", option.disabled && "opacity-50")}>{option.icon}</span> : null}
             <span className="flex items-center justify-between gap-2">
               <span
                 className={cn(

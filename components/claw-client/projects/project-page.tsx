@@ -7,6 +7,7 @@ import { ProjectConversation } from "./project-conversation";
 import { ProjectPanel, type PanelView } from "./project-panel";
 import { ProjectSettings } from "./project-settings";
 import { useProjects } from "./project-store";
+import { SplitPane } from "./split-pane";
 
 const HEADER_BUTTON = "flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[#292f42] hover:bg-[rgba(15,19,31,0.05)]";
 
@@ -46,16 +47,14 @@ export function ProjectPage({ projectId, initialTaskId }: { projectId: string | 
           <PanelRight className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </header>
-      <div className="flex min-h-0 flex-1">
-        <div className={cn("min-w-0 flex-1", full && "hidden")}>
-          <ProjectConversation project={project} onOpenTask={(taskId) => show({ tab: "tasks", taskId })} onOpenFile={(file) => show({ ...view, expanded: false, file })} onOpenFiles={() => show({ tab: "files" })} />
-        </div>
-        {panelOpen ? (
-          <aside className={cn("h-full bg-white", full ? "min-w-0 flex-1" : "w-[400px] shrink-0 border-l border-[#ebeef5]")} aria-label="任务和资料">
-            <ProjectPanel project={project} view={view} onChange={setView} />
-          </aside>
-        ) : null}
-      </div>
+      <SplitPane
+        side={panelOpen ? <ProjectPanel project={project} view={view} onChange={setView} /> : null}
+        sideLabel="任务和资料"
+        defaultWidth={400}
+        full={full}
+      >
+        <ProjectConversation project={project} onOpenTask={(taskId) => show({ tab: "tasks", taskId })} onOpenFile={(file) => show({ ...view, expanded: false, file })} onOpenFiles={() => show({ tab: "files" })} />
+      </SplitPane>
       {settingsOpen ? <ProjectSettings project={project} onClose={() => setSettingsOpen(false)} /> : null}
     </div>
   );
