@@ -178,29 +178,12 @@ export default function AgentPage() {
               <RefreshCw className="h-4 w-4" />
             </Button>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button className="h-8 rounded-[4px] bg-blue-600 px-4 text-sm font-medium text-white shadow-none hover:bg-blue-700">
-                  <Plus className="h-4 w-4" />
-                  创建智能体
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 rounded-[6px] border-slate-200 p-1">
-                <DropdownMenuItem asChild className="rounded-[4px] px-3 py-2">
-                  <Link href="/agent-editor" className="flex cursor-pointer items-center gap-2">
-                    <Bot className="h-4 w-4 text-slate-500" />
-                    自主规划智能体
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push("/agent/flow-01")}
-                  className="rounded-[4px] px-3 py-2"
-                >
-                  <Workflow className="h-4 w-4 text-slate-500" />
-                  工作流智能体
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button asChild className="h-8 rounded-[4px] bg-blue-600 px-4 text-sm font-medium text-white shadow-none hover:bg-blue-700">
+              <Link href="/agents?create=1">
+                <Plus className="h-4 w-4" />
+                新建智能体
+              </Link>
+            </Button>
           </div>
         </div>
       </div>

@@ -12,8 +12,9 @@ import { AgentHealthDot } from "@/components/agentos/shared/agent-fields";
 import { AgentSecurityPanel } from "@/components/agentos/security/agent-security-panel";
 import { PageHeader } from "@/components/agentos/shared/page-header";
 import { PageLevelEmpty } from "@/components/aiux/components/PageLevelEmpty";
-import { AGENT_KINDS } from "@/lib/agentos/agent-kinds";
+import { AGENT_KINDS, agentConfigHref } from "@/lib/agentos/agent-kinds";
 import { useAgent } from "@/lib/agentos/agent-store";
+import { isUnconfigured } from "@/lib/mock/agentos/agent-details";
 
 const LIST_PATH = "/agents";
 
@@ -56,7 +57,11 @@ export function AgentDetailPage({ id }: { id: string }) {
             <Button type="secondary" onClick={() => confirmRemove(agent, () => router.push(LIST_PATH))}>
               {connected ? "解除纳管" : "删除"}
             </Button>
-            {agent.publish === "published" ? (
+            {isUnconfigured(detail, agent.kind) ? (
+              <Button type="primary" onClick={() => router.push(agentConfigHref(agent.id))}>
+                去配置
+              </Button>
+            ) : agent.publish === "published" ? (
               <Button type="secondary" onClick={() => router.push(releaseHref(agent))}>
                 版本与发布
               </Button>

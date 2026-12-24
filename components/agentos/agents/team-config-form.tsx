@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Form, Input } from "@arco-design/web-react";
 import { X } from "lucide-react";
 import { FormPage, FormSection } from "@/components/agentos/shared/form-page";
@@ -14,13 +14,9 @@ import type { ProjectMember } from "@/components/claw-client/projects/project-ty
 import { mergeFiles } from "@/components/claw-client/work/run-engine";
 import { useWorkAgents } from "@/components/claw-client/work/work-agents";
 import type { WorkFile } from "@/components/claw-client/work/work-types";
-import { addAgent, currentTimestamp, CURRENT_USER, updateAgent, updateAgentDetail, useAgent } from "@/lib/agentos/agent-store";
+import { currentTimestamp, CURRENT_USER, updateAgent, updateAgentDetail } from "@/lib/agentos/agent-store";
 import type { AgentTeam } from "@/lib/mock/agentos/agent-details";
-
-interface TeamValues extends AgentTeam {
-  name: string;
-  description: string;
-}
+import type { AgentRecord } from "@/lib/mock/agentos/agents";
 
 /** 别人用不了某个人电脑上的智能体，所以只能选空间里已发布的。 */
 function usePublishedAgents() {
@@ -53,64 +49,30 @@ function FilePicker({ value = [], onChange }: { value?: WorkFile[]; onChange?: (
   );
 }
 
-/** 新建和编辑 Team Agent。 */
-export function TeamAgentForm() {
+/** 配置 Team Agent：成员和项目上下文。 */
+export function TeamConfigForm({ agent, team }: { agent: AgentRecord; team: AgentTeam }) {
   const router = useRouter();
-  const editingId = useSearchParams().get("id");
-  const { agent, detail } = useAgent(editingId ?? "");
-  // 刷新页面时要等本地数据读出来，用 key 重新填一次
-  return <TeamForm key={agent?.id ?? "new"} router={router} id={agent?.id} initial={agent && detail?.team ? { name: agent.name, description: detail.description, ...detail.team } : undefined} />;
-}
-
-function TeamForm({ router, id: editingId, initial }: { router: ReturnType<typeof useRouter>; id?: string; initial?: TeamValues }) {
-  const [form] = Form.useForm<TeamValues>();
-  const backHref = editingId ? `/agents/${editingId}` : "/agents";
+  const [form] = Form.useForm<AgentTeam>();
+  const backHref = `/agents/${agent.id}`;
 
   const submit = async () => {
-    let values: TeamValues;
+    let values: AgentTeam;
     try {
       values = await form.validate();
     } catch {
       return;
     }
-    const updatedAt = currentTimestamp();
-    const name = values.name.trim();
-    const { description } = values;
-    const team: AgentTeam = { members: values.members ?? [], goal: values.goal?.trim() ?? "", instructions: values.instructions?.trim() ?? "", files: values.files ?? [] };
-    if (editingId) {
-      updateAgent(editingId, { name, updatedAt, updatedBy: CURRENT_USER });
-      updateAgentDetail(editingId, { description, team });
-      globalMessage.ok("保存");
-      router.push(backHref);
-      return;
-    }
-    const id = `team-${Date.now()}`;
-    addAgent(
-      { id, name, kind: "team", location: "平台", health: "running", publish: "draft", owner: CURRENT_USER, updatedAt, updatedBy: CURRENT_USER, href: `/agents/${id}` },
-      { description, skills: [], connectors: [], credentials: [], team, memberOf: [] }
-    );
-    globalMessage.ok("创建");
-    router.push(`/agents/${id}`);
+    updateAgent(agent.id, { health: agent.health === "stopped" ? "running" : agent.health, updatedAt: currentTimestamp(), updatedBy: CURRENT_USER });
+    updateAgentDetail(agent.id, {
+      team: { members: values.members ?? [], goal: values.goal?.trim() ?? "", instructions: values.instructions?.trim() ?? "", files: values.files ?? [] },
+    });
+    globalMessage.ok("保存");
+    router.push(backHref);
   };
 
   return (
-    <FormPage title={editingId ? "编辑 Team Agent" : "新建 Team Agent"} backHref={backHref} okText={editingId ? "保存" : "创建"} onOk={() => void submit()} onCancel={() => router.push(backHref)}>
-      <Form<TeamValues>
-        form={form}
-        layout="vertical"
-        className={FORM_PAGE_ARCO_CLASS}
-        style={FORM_PAGE_FORM_STYLE}
-        requiredSymbol
-        initialValues={initial ?? { members: [], files: [] }}
-      >
-        <FormSection title="基本信息">
-          <Form.Item label="名称" field="name" rules={[{ required: true, message: "请输入名称" }]}>
-            <Input placeholder="例如：投标 Team Agent" maxLength={30} showWordLimit />
-          </Form.Item>
-          <Form.Item label="描述" field="description" rules={[{ required: true, message: "请输入描述" }]}>
-            <Input.TextArea placeholder="它负责什么、给谁用" autoSize={{ minRows: 2, maxRows: 4 }} />
-          </Form.Item>
-        </FormSection>
+    <FormPage title={`配置「${agent.name}」`} backHref={backHref} okText="保存" onOk={() => void submit()} onCancel={() => router.push(backHref)}>
+      <Form<AgentTeam> form={form} layout="vertical" className={FORM_PAGE_ARCO_CLASS} style={FORM_PAGE_FORM_STYLE} requiredSymbol initialValues={team}>
         <FormSection title="成员智能体" description="主智能体由平台默认提供，不用配置。使用者只和它说话，它按分工把任务派给成员，再汇总结果。">
           <Form.Item
             label="成员"

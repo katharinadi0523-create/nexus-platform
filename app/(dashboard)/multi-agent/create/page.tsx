@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { redirect, useSearchParams } from "next/navigation";
 import { MultiAgentDetailWorkbench } from "@/components/agent/multi-agent-detail-workbench";
 import {
   getMultiAgentBlankCreateDetail,
@@ -11,23 +11,7 @@ import { getPublishedMultiAgentById } from "@/lib/published-multi-agents";
 import { getAgent } from "@/lib/agentos/agent-store";
 import type { ClawDetailData } from "@/lib/mock/claw-hub-next";
 
-function buildMultiAgentDetail(id: string | null): ClawDetailData {
-  // 新建：空白初始态（无子智能体、主智能体提示词为空）
-  if (!id) {
-    const blank = getMultiAgentBlankCreateDetail();
-    return {
-      ...blank,
-      overview: {
-        ...blank.overview,
-        id: `multi-agent-${Date.now()}`,
-        name: "未命名多智能体",
-        publishStatus: "未发布",
-        securityLevel: "公开",
-        approvalStatus: "none",
-      },
-    };
-  }
-
+function buildMultiAgentDetail(id: string): ClawDetailData {
   // 在「新建 Agent」里建的从空白开始，内置示例保留科研模板中的子智能体与配置
   const record = getAgent(id);
   const created = record?.description !== undefined;
@@ -70,8 +54,11 @@ function MultiAgentCreatePageContent() {
   const [detail, setDetail] = useState<ClawDetailData | null>(null);
 
   useEffect(() => {
-    setDetail(buildMultiAgentDetail(agentId));
+    if (agentId) setDetail(buildMultiAgentDetail(agentId));
   }, [agentId]);
+
+  // 新建统一从智能体页的弹窗开始
+  if (!agentId) redirect("/agents?create=multi");
 
   const workbenchKey = useMemo(
     () => detail?.overview.id ?? agentId ?? "multi-agent-new",
@@ -90,8 +77,8 @@ function MultiAgentCreatePageContent() {
 }
 
 /**
- * 多智能体创建 / 配置页
- * - 新建：/multi-agent/create
+ * 多智能体配置页
+ * - 没有 id 时回到智能体页的新建弹窗
  * - 从列表进入已发布项：/multi-agent/create?id=xxx
  */
 export default function MultiAgentCreatePage() {
