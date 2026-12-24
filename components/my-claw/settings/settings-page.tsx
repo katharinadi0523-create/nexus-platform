@@ -6,7 +6,7 @@ import { type ModelParams } from "@/components/agent-editor/ModelSelector";
 import { ClawCoreConfigSection } from "@/components/claw-hub-next/detail/core-config-section";
 import { WorkbenchEntityProvider } from "@/components/claw-hub-next/workbench-entity-context";
 import { getPersonalClawDetail } from "@/lib/mock/my-claw";
-import { getDefaultModelParams, PRESET_MODEL_IDS, type ModelParamKey } from "@/lib/model-schemas";
+import { DEFAULT_MODEL_ID, DEFAULT_FALLBACK_MODEL_ID, getDefaultModelParams, PRESET_MODEL_IDS, type ModelParamKey } from "@/lib/model-schemas";
 
 const CLAW_MODEL_SELECTOR_HIDDEN_KEYS: readonly ModelParamKey[] = ["context_turns", "current_time"];
 
@@ -18,7 +18,7 @@ type FallbackModelRow = {
 
 function pickDefaultFallbackModel(primaryModel: string): string {
   const different = PRESET_MODEL_IDS.find((id) => id !== primaryModel);
-  return different ?? PRESET_MODEL_IDS[0] ?? "Qwen3-8B";
+  return different ?? PRESET_MODEL_IDS[0] ?? DEFAULT_FALLBACK_MODEL_ID;
 }
 
 function isFallbackModelDuplicate(
@@ -47,7 +47,7 @@ function isFallbackModelDuplicate(
  */
 export function MyClawSettingsPage() {
   const detail = useMemo(() => getPersonalClawDetail(), []);
-  const initialModel = detail.overview.model || "Qwen3-32B";
+  const initialModel = detail.overview.model || DEFAULT_MODEL_ID;
 
   const [agentMdContent, setAgentMdContent] = useState(
     () => detail.coreFiles.find((file) => file.key === "agent")?.content ?? ""

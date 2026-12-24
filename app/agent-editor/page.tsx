@@ -37,6 +37,7 @@ import { useModelCompatibility } from "@/lib/useModelCompatibility";
 import { CompatibilityIndicator } from "@/components/agent-editor/CompatibilityIndicator";
 import { TraceView } from "@/components/agent/trace-view";
 import type { ExecutionStep } from "@/lib/agent-data";
+import { DEFAULT_MODEL_ID } from "@/lib/model-schemas";
 
 // Mock 预览与调试日志数据（模拟用户在创建过程中进行的对话测试）
 const MOCK_PREVIEW_LOGS: LogEntry[] = [
@@ -122,7 +123,7 @@ export default function AgentEditorPage() {
     scoreThreshold: 0.1,
     autoTagFilterEnabled: false,
   });
-  const [selectedModel, setSelectedModel] = useState("Qwen3-32B");
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL_ID);
   const [modelParams, setModelParams] = useState<ModelParams>({
     temperature: 0.01,
     top_p: 0.01,

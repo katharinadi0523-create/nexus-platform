@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
+  DEFAULT_MODEL_ID,
   EXCLUSIVE_MODEL_IDS,
   MULTIMODAL_MODEL_IDS,
   PRESET_MODEL_IDS,
@@ -115,32 +116,20 @@ const TOOLTIP_CONTENT: Partial<Record<ModelParamKey, string>> = {
   sp_anti_leak: "开启后将会加固提示词，显著降低提示词泄露情况的出现概率。",
 };
 
+const MODEL_ICONS = [
+  { keyword: "deepseek", src: "/icons/deepseek.png", alt: "DeepSeek" },
+  { keyword: "qwen", src: "/icons/qwen.png", alt: "Qwen" },
+  { keyword: "glm", src: "/icons/zhipu.png", alt: "智谱" },
+  { keyword: "kimi", src: "/icons/moonshot.png", alt: "Kimi" },
+  { keyword: "minimax", src: "/icons/minimax.png", alt: "MiniMax" },
+];
+
 // 获取模型图标
 const getModelIcon = (modelName: string) => {
   const normalizedName = modelName.toLowerCase();
-  if (normalizedName.includes("deepseek")) {
-    return (
-      <Image
-        src="/icons/deepseek.png"
-        alt="DeepSeek"
-        width={20}
-        height={20}
-        className="object-contain"
-      />
-    );
-  }
-  if (normalizedName.includes("qwen")) {
-    return (
-      <Image
-        src="/icons/qwen.png"
-        alt="Qwen"
-        width={20}
-        height={20}
-        className="object-contain"
-      />
-    );
-  }
-  return <Box className="w-5 h-5 text-slate-500" />;
+  const icon = MODEL_ICONS.find((item) => normalizedName.includes(item.keyword));
+  if (!icon) return <Box className="w-5 h-5 text-slate-500" />;
+  return <Image src={icon.src} alt={icon.alt} width={20} height={20} className="object-contain" />;
 };
 
 export function ModelSelector({
@@ -173,7 +162,7 @@ export function ModelSelector({
     () => new Set<ModelParamKey>(hiddenParamKeys ?? []),
     [hiddenParamKeys]
   );
-  const initialModel = selectedModel ?? "Qwen3-32B";
+  const initialModel = selectedModel ?? DEFAULT_MODEL_ID;
   const isModelControlled = selectedModel !== undefined;
   const isParamsControlled = modelParams !== undefined;
   const [internalOpen, setInternalOpen] = useState(false);
@@ -288,17 +277,17 @@ export function ModelSelector({
   const handleParamChange = (key: ModelParamKey, value: number | boolean) => {
     let newParams = { ...params, [key]: value };
 
-    // Qwen3 deep_thinking linkage (authoritative recommended presets)
-    // - deep_thinking=true  => temperature=0.6, top_p=0.95, top_k=20
+    // Qwen deep_thinking linkage (authoritative recommended presets)
+    // - deep_thinking=true  => temperature=1.0, top_p=0.95, top_k=20
     // - deep_thinking=false => temperature=0.7, top_p=0.8,  top_k=20
     if (
-      (currentModel === "Qwen3-32B" || currentModel === "Qwen3-8B") &&
+      currentModel.startsWith("Qwen") &&
       key === "deep_thinking"
     ) {
       const enabled = Boolean(value);
       newParams = {
         ...newParams,
-        temperature: enabled ? 0.6 : 0.7,
+        temperature: enabled ? 1 : 0.7,
         top_p: enabled ? 0.95 : 0.8,
         top_k: 20,
       };
@@ -564,7 +553,7 @@ export function ModelSelector({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-80 p-0 max-h-[60vh] overflow-y-auto"
+        className="w-80 p-0 max-h-[min(60vh,var(--radix-popover-content-available-height))] overflow-y-auto"
         align="start"
         side="top"
         sideOffset={8}
@@ -584,7 +573,7 @@ export function ModelSelector({
                 {presetModelType === "language" && (onAddPersonalModel || onManagePersonalModels) ? (
                   <div className="mt-3 border-t border-slate-100 pt-3">
                     <div className="mb-1.5 px-2 text-xs font-medium text-slate-700">自定义</div>
-                    {personalModelOptions.length ? <div className="space-y-0.5">{personalModelOptions.map((item) => { const platformConfirmed = isPlatformConfirmedImageModel(item.providerId, item.modelId); return <button key={item.id} type="button" disabled={!item.enabled} onClick={() => { handleModelSelect(item.id); setInternalOpen(false); onOpenChange?.(false); }} className={cn("flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-sm", item.enabled ? "text-slate-900 hover:bg-slate-50" : "cursor-not-allowed text-slate-400", currentModel === item.id && "bg-blue-50")}><span className="flex min-w-0 items-baseline gap-1.5"><span className="truncate">{item.name}</span><span className="shrink-0 truncate text-[11px] text-slate-400">{item.providerName}{item.enabled ? "" : " · 已停用"}</span></span><span className="flex shrink-0 items-center gap-1.5">{platformConfirmed ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700" title="平台已确认支持图片理解">图片理解</span> : null}{currentModel === item.id ? <Check className="h-4 w-4 text-blue-600" /> : null}</span></button>; })}</div> : <p className="px-3 py-2 text-xs text-slate-400">暂无自定义模型</p>}
+                    {personalModelOptions.length ? <div className="space-y-0.5">{personalModelOptions.map((item) => { const platformConfirmed = isPlatformConfirmedImageModel(item.providerId, item.modelId); return <button key={item.id} type="button" disabled={!item.enabled} onClick={() => { handleModelSelect(item.id); setInternalOpen(false); onOpenChange?.(false); }} className={cn("flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-sm", item.enabled ? "text-slate-900 hover:bg-slate-50" : "cursor-not-allowed text-slate-400", currentModel === item.id && "bg-blue-50")}><span className="flex min-w-0 items-baseline gap-1.5"><span className="max-w-[75%] shrink-0 truncate">{item.name}</span><span className="min-w-0 truncate text-[11px] text-slate-400">{item.providerName}{item.enabled ? "" : " · 已停用"}</span></span><span className="flex shrink-0 items-center gap-1.5">{platformConfirmed ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700" title="平台已确认支持图片理解">图片理解</span> : null}{currentModel === item.id ? <Check className="h-4 w-4 text-blue-600" /> : null}</span></button>; })}</div> : <p className="px-3 py-2 text-xs text-slate-400">暂无自定义模型</p>}
                     <div className="mt-1 flex items-center gap-1 border-t border-slate-100 pt-2">
                       {onAddPersonalModel ? <button type="button" onClick={() => { setInternalOpen(false); onOpenChange?.(false); onAddPersonalModel(); }} className="flex flex-1 items-center gap-1.5 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50"><Plus className="h-3.5 w-3.5" />自定义模型</button> : null}
                       {onManagePersonalModels ? <button type="button" aria-label="管理模型" title="管理模型" onClick={() => { setInternalOpen(false); onOpenChange?.(false); onManagePersonalModels(); }} className="rounded-md p-2 text-slate-500 hover:bg-slate-100"><Settings2 className="h-4 w-4" /></button> : null}

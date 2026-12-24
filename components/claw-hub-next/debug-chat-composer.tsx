@@ -38,7 +38,7 @@ import {
   AttachmentFileBadge,
   getAttachmentFileVisual,
 } from "@/components/claw-client/conversation-events";
-import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
+import { DEFAULT_FALLBACK_MODEL_ID, PRESET_MODEL_IDS } from "@/lib/model-schemas";
 import { getImageInputCapability } from "@/components/claw-client/model-image-capabilities";
 import { detectMention, filterMentions, MentionMenu, type MentionItem } from "@/components/claw-client/work/mention-menu";
 
@@ -85,14 +85,12 @@ type FlatWorkspaceFile = {
   updatedAt?: string;
 };
 
-const DEMO_ORIGINAL_MODEL_ID = "Qwen3-8B";
+const DEMO_ORIGINAL_MODEL_ID = DEFAULT_FALLBACK_MODEL_ID;
 const DEMO_UNAVAILABLE_MODEL_IDS = [DEMO_ORIGINAL_MODEL_ID] as const;
 const DEMO_RETIRED_MODEL_OPTIONS = PRESET_MODEL_IDS.filter(
   (modelId) => modelId !== DEMO_ORIGINAL_MODEL_ID && modelId !== "NeoRoleplay-7B-Instruct"
 );
-const PERSONAL_VISIBLE_MODEL_OPTIONS = PRESET_MODEL_IDS
-  .filter((modelId) => modelId !== "NeoRoleplay-7B-Instruct" && modelId !== "qwen3.8-max")
-  .map((modelId) => modelId === "Qwen3-8B" ? "qwen3.8-max" : modelId);
+const PERSONAL_VISIBLE_MODEL_OPTIONS = PRESET_MODEL_IDS.filter((modelId) => modelId !== "NeoRoleplay-7B-Instruct");
 
 function formatFileSize(size: number) {
   if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;

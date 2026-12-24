@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import type { KnowledgeBaseRetrievalSnapshot } from "@/lib/mock/knowledge-base-list";
 import type { StrategyBusinessNode } from "@/components/knowledge-base/HybridStrategyStep";
+import { DEFAULT_MODEL_ID } from "@/lib/model-schemas";
 
 const labels: Record<string, string> = {
   model: "模型", modelParams: "模型参数", synonymTermBanks: "同义词术语库",
@@ -42,7 +43,7 @@ function Fields({ data, names = {} }: { data: Record<string, unknown>; names?: R
 function NodeConfig({ node, names }: { node: StrategyBusinessNode; names: Record<string, string> }) {
   if (node.kind === "ranker") {
     const mode = node.config.rankMode ?? "reranker";
-    return <><Row label="排序模式">{values[mode]}</Row>{mode === "weighted" ? <p className="py-2 text-sm leading-6 text-slate-500">加权模式将综合考虑多个重排序策略的结果，通过权重计算得出最终排序</p> : <><Row label="模型">{mode === "reasoning" ? node.config.rankReasoningModel ?? "Qwen3-32B" : node.config.rankModel ?? "bge-reranker-v2"}</Row>{mode === "reasoning" && <Row label="用户提示词">{node.config.rankUserPrompt || "未配置"}</Row>}</>}</>;
+    return <><Row label="排序模式">{values[mode]}</Row>{mode === "weighted" ? <p className="py-2 text-sm leading-6 text-slate-500">加权模式将综合考虑多个重排序策略的结果，通过权重计算得出最终排序</p> : <><Row label="模型">{mode === "reasoning" ? node.config.rankReasoningModel ?? DEFAULT_MODEL_ID : node.config.rankModel ?? "bge-reranker-v2"}</Row>{mode === "reasoning" && <Row label="用户提示词">{node.config.rankUserPrompt || "未配置"}</Row>}</>}</>;
   }
   return <Fields data={node.config} names={names} />;
 }

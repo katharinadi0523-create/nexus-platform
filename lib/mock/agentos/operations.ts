@@ -49,17 +49,17 @@ export function rangeWindows(range: OperationsRange): { current: DayWindow; prev
 // ---- 维度 ----
 
 /** 知识库和记忆库检索用的向量模型，只占显卡，不计入 Token 用量 */
-const RETRIEVAL_MODEL = "embedding-3";
-export const MODEL_IDS = ["qwen-plus", "deepseek-chat", "qwen-max", "moonshot-v1-128k", "abab6.5s-chat", RETRIEVAL_MODEL];
+const RETRIEVAL_MODEL = "bge-m3";
+export const MODEL_IDS = ["qwen4-35b-a3b", "deepseek-flash", "qwen3.8-27b", "kimi-k3.1-pro", "MiniMax-M3.1-Flash", RETRIEVAL_MODEL];
 
 // ---- 硬件，示例规格 ----
 
 /** 部署在本地的模型：占几张卡，单卡每秒处理多少 Token。不在表里的模型走外部接口，不占本地显卡。 */
 const MODEL_DEPLOYMENTS: Record<string, { cards: number; inputPerSecond: number; outputPerSecond: number }> = {
-  "qwen-plus": { cards: 1, inputPerSecond: 800, outputPerSecond: 26 },
-  "deepseek-chat": { cards: 2, inputPerSecond: 400, outputPerSecond: 14 },
-  "qwen-max": { cards: 1, inputPerSecond: 480, outputPerSecond: 17 },
-  "abab6.5s-chat": { cards: 1, inputPerSecond: 650, outputPerSecond: 24 },
+  "qwen4-35b-a3b": { cards: 1, inputPerSecond: 800, outputPerSecond: 26 },
+  "deepseek-flash": { cards: 2, inputPerSecond: 400, outputPerSecond: 14 },
+  "qwen3.8-27b": { cards: 1, inputPerSecond: 480, outputPerSecond: 17 },
+  "MiniMax-M3.1-Flash": { cards: 1, inputPerSecond: 650, outputPerSecond: 24 },
 };
 const RETRIEVAL_CARDS = 1;
 /** 向量检索服务常驻的核数 */
@@ -126,17 +126,17 @@ interface AgentProfile extends Quality {
 const [DI, LEI, ZHOU, ZHAO, ROWAN, CHEN, LIU, SUN] = SPACE_USERS;
 
 const PROFILES: AgentProfile[] = [
-  { id: "claw-office-assist", share: 0.27, tokenRate: 0.62, users: [...SPACE_USERS], models: { "abab6.5s-chat": 0.55, "qwen-plus": 0.45 }, sandboxMinutes: 2.4, storageGb: 46, failed: 0.011, resolved: 0.88, handoff: 0.05, good: 0.93, seconds: 34 },
-  { id: "claw-ops-watch", share: 0.18, tokenRate: 0.95, users: [DI, LIU, ZHOU], keys: { "apikey-4": 0.42 }, models: { "qwen-plus": 0.7, "deepseek-chat": 0.3 }, sandboxMinutes: 5.2, storageGb: 38, failed: 0.016, resolved: 0.86, handoff: 0.09, good: 0.9, seconds: 78 },
-  { id: "claw-research-pm", share: 0.13, tokenRate: 1.6, users: [ZHOU, ROWAN, CHEN, SUN], models: { "deepseek-chat": 0.62, "qwen-max": 0.38 }, sandboxMinutes: 7.5, storageGb: 64, failed: 0.021, resolved: 0.83, handoff: 0.11, good: 0.88, seconds: 142, shift: { from: 53, over: 1, to: {}, tokens: 1.42 } },
-  { id: "claw-risk-review", share: 0.07, tokenRate: 1.18, users: [ZHAO, LIU], keys: { "apikey-4": 0.35 }, models: { "qwen-max": 0.8, "deepseek-chat": 0.2 }, sandboxMinutes: 4.1, storageGb: 22, failed: 0.034, resolved: 0.84, handoff: 0.12, good: 0.89, seconds: 96, shift: { from: 53, over: 1, to: { failed: 0.184, resolved: 0.69, handoff: 0.27, good: 0.74, seconds: 151 } } },
-  { id: "hosted-tender", share: 0.06, tokenRate: 2.4, users: [ZHAO, SUN, CHEN], models: { "moonshot-v1-128k": 0.45, "qwen-max": 0.55 }, sandboxMinutes: 11, storageGb: 58, failed: 0.024, resolved: 0.85, handoff: 0.1, good: 0.9, seconds: 236, shift: { from: 49, over: 6, to: { resolved: 0.765, handoff: 0.17, good: 0.85 } } },
-  { id: "claw-scientific-research", share: 0.06, tokenRate: 1.55, users: [LEI, CHEN], models: { "deepseek-chat": 0.75, "moonshot-v1-128k": 0.25 }, sandboxMinutes: 9.2, storageGb: 71, failed: 0.019, resolved: 0.82, handoff: 0.1, good: 0.91, seconds: 188 },
-  { id: "hosted-test", share: 0.05, tokenRate: 1.3, users: [ZHOU, ROWAN], keys: { "apikey-1": 0.55, "apikey-2": 0.15 }, models: { "deepseek-chat": 1 }, sandboxMinutes: 13, storageGb: 27, failed: 0.031, resolved: 0.87, handoff: 0.08, good: 0.87, seconds: 264 },
-  { id: "api-ticket", share: 0.09, tokenRate: 0.21, users: [DI], keys: { "apikey-4": 0.94 }, models: { "qwen-plus": 1 }, failed: 0.008, resolved: 0.94, handoff: 0.03, good: 0.95, seconds: 6 },
-  { id: "a2a-supplier", share: 0.04, tokenRate: 0.35, users: [ROWAN, SUN], keys: { "apikey-5": 0.4 }, models: { "qwen-plus": 1 }, failed: 0.027, resolved: 0.81, handoff: 0.13, good: 0.86, seconds: 52 },
-  { id: "cli-deploy", share: 0.03, tokenRate: 1.6, users: [DI, LIU], keys: { "apikey-1": 0.3 }, models: { "deepseek-chat": 1 }, failed: 0.022, resolved: 0.9, handoff: 0.07, good: 0.92, seconds: 118 },
-  { id: "cli-code", share: 0.02, tokenRate: 1.9, users: [ZHOU], models: { "deepseek-chat": 1 }, failed: 0.035, resolved: 0.84, handoff: 0.09, good: 0.9, seconds: 164, shift: { from: 56, over: 1, to: {}, sessions: 0.12 } },
+  { id: "claw-office-assist", share: 0.27, tokenRate: 0.62, users: [...SPACE_USERS], models: { "MiniMax-M3.1-Flash": 0.55, "qwen4-35b-a3b": 0.45 }, sandboxMinutes: 2.4, storageGb: 46, failed: 0.011, resolved: 0.88, handoff: 0.05, good: 0.93, seconds: 34 },
+  { id: "claw-ops-watch", share: 0.18, tokenRate: 0.95, users: [DI, LIU, ZHOU], keys: { "apikey-4": 0.42 }, models: { "qwen4-35b-a3b": 0.7, "deepseek-flash": 0.3 }, sandboxMinutes: 5.2, storageGb: 38, failed: 0.016, resolved: 0.86, handoff: 0.09, good: 0.9, seconds: 78 },
+  { id: "claw-research-pm", share: 0.13, tokenRate: 1.6, users: [ZHOU, ROWAN, CHEN, SUN], models: { "deepseek-flash": 0.62, "qwen3.8-27b": 0.38 }, sandboxMinutes: 7.5, storageGb: 64, failed: 0.021, resolved: 0.83, handoff: 0.11, good: 0.88, seconds: 142, shift: { from: 53, over: 1, to: {}, tokens: 1.42 } },
+  { id: "claw-risk-review", share: 0.07, tokenRate: 1.18, users: [ZHAO, LIU], keys: { "apikey-4": 0.35 }, models: { "qwen3.8-27b": 0.8, "deepseek-flash": 0.2 }, sandboxMinutes: 4.1, storageGb: 22, failed: 0.034, resolved: 0.84, handoff: 0.12, good: 0.89, seconds: 96, shift: { from: 53, over: 1, to: { failed: 0.184, resolved: 0.69, handoff: 0.27, good: 0.74, seconds: 151 } } },
+  { id: "hosted-tender", share: 0.06, tokenRate: 2.4, users: [ZHAO, SUN, CHEN], models: { "kimi-k3.1-pro": 0.45, "qwen3.8-27b": 0.55 }, sandboxMinutes: 11, storageGb: 58, failed: 0.024, resolved: 0.85, handoff: 0.1, good: 0.9, seconds: 236, shift: { from: 49, over: 6, to: { resolved: 0.765, handoff: 0.17, good: 0.85 } } },
+  { id: "claw-scientific-research", share: 0.06, tokenRate: 1.55, users: [LEI, CHEN], models: { "deepseek-flash": 0.75, "kimi-k3.1-pro": 0.25 }, sandboxMinutes: 9.2, storageGb: 71, failed: 0.019, resolved: 0.82, handoff: 0.1, good: 0.91, seconds: 188 },
+  { id: "hosted-test", share: 0.05, tokenRate: 1.3, users: [ZHOU, ROWAN], keys: { "apikey-1": 0.55, "apikey-2": 0.15 }, models: { "deepseek-flash": 1 }, sandboxMinutes: 13, storageGb: 27, failed: 0.031, resolved: 0.87, handoff: 0.08, good: 0.87, seconds: 264 },
+  { id: "api-ticket", share: 0.09, tokenRate: 0.21, users: [DI], keys: { "apikey-4": 0.94 }, models: { "qwen4-35b-a3b": 1 }, failed: 0.008, resolved: 0.94, handoff: 0.03, good: 0.95, seconds: 6 },
+  { id: "a2a-supplier", share: 0.04, tokenRate: 0.35, users: [ROWAN, SUN], keys: { "apikey-5": 0.4 }, models: { "qwen4-35b-a3b": 1 }, failed: 0.027, resolved: 0.81, handoff: 0.13, good: 0.86, seconds: 52 },
+  { id: "cli-deploy", share: 0.03, tokenRate: 1.6, users: [DI, LIU], keys: { "apikey-1": 0.3 }, models: { "deepseek-flash": 1 }, failed: 0.022, resolved: 0.9, handoff: 0.07, good: 0.92, seconds: 118 },
+  { id: "cli-code", share: 0.02, tokenRate: 1.9, users: [ZHOU], models: { "deepseek-flash": 1 }, failed: 0.035, resolved: 0.84, handoff: 0.09, good: 0.9, seconds: 164, shift: { from: 56, over: 1, to: {}, sessions: 0.12 } },
 ];
 
 // ---- 事件计数 ----
@@ -480,18 +480,18 @@ export interface HeavyTask {
 }
 
 const TASK_SPECS: [agentId: string, title: string, model: string, day: number, clock: string, millions: number, source?: string][] = [
-  ["hosted-tender", "审查智慧园区项目投标文件（3 卷，412 页）", "moonshot-v1-128k", 58, "15:26", 1.84],
-  ["hosted-tender", "比对数据中心扩容标书和招标要求", "moonshot-v1-128k", 55, "10:08", 1.52],
-  ["claw-scientific-research", "整理固态电池近三年综述并生成对比表", "moonshot-v1-128k", 57, "16:42", 1.31],
-  ["claw-research-pm", "把 12 月需求池拆成迭代计划", "qwen-max", 57, "11:19", 1.46],
-  ["claw-research-pm", "汇总四个项目的周报并标出延期风险", "qwen-max", 54, "17:35", 1.12],
-  ["claw-risk-review", "复核 12 月第二批供应商准入材料", "qwen-max", 58, "09:52", 0.94, "apikey-4"],
-  ["hosted-test", "全量回归：支付与结算模块", "deepseek-chat", 56, "22:04", 1.28, "apikey-1"],
-  ["claw-ops-watch", "排查订单库慢查询并给出索引建议", "deepseek-chat", 53, "02:17", 0.88, "apikey-4"],
-  ["cli-deploy", "灰度发布 7 个服务并核对配置", "deepseek-chat", 51, "20:31", 0.76],
-  ["claw-scientific-research", "复现论文实验并整理参数差异", "deepseek-chat", 48, "14:10", 1.05],
-  ["hosted-tender", "审查政务云运维服务标书", "qwen-max", 44, "09:47", 1.37],
-  ["hosted-test", "全量回归：账号与权限模块", "deepseek-chat", 40, "23:12", 1.19, "apikey-1"],
+  ["hosted-tender", "审查智慧园区项目投标文件（3 卷，412 页）", "kimi-k3.1-pro", 58, "15:26", 1.84],
+  ["hosted-tender", "比对数据中心扩容标书和招标要求", "kimi-k3.1-pro", 55, "10:08", 1.52],
+  ["claw-scientific-research", "整理固态电池近三年综述并生成对比表", "kimi-k3.1-pro", 57, "16:42", 1.31],
+  ["claw-research-pm", "把 12 月需求池拆成迭代计划", "qwen3.8-27b", 57, "11:19", 1.46],
+  ["claw-research-pm", "汇总四个项目的周报并标出延期风险", "qwen3.8-27b", 54, "17:35", 1.12],
+  ["claw-risk-review", "复核 12 月第二批供应商准入材料", "qwen3.8-27b", 58, "09:52", 0.94, "apikey-4"],
+  ["hosted-test", "全量回归：支付与结算模块", "deepseek-flash", 56, "22:04", 1.28, "apikey-1"],
+  ["claw-ops-watch", "排查订单库慢查询并给出索引建议", "deepseek-flash", 53, "02:17", 0.88, "apikey-4"],
+  ["cli-deploy", "灰度发布 7 个服务并核对配置", "deepseek-flash", 51, "20:31", 0.76],
+  ["claw-scientific-research", "复现论文实验并整理参数差异", "deepseek-flash", 48, "14:10", 1.05],
+  ["hosted-tender", "审查政务云运维服务标书", "qwen3.8-27b", 44, "09:47", 1.37],
+  ["hosted-test", "全量回归：账号与权限模块", "deepseek-flash", 40, "23:12", 1.19, "apikey-1"],
 ];
 
 export const heavyTasks: HeavyTask[] = TASK_SPECS.map(([agentId, title, model, day, clock, millions, source], index) => {

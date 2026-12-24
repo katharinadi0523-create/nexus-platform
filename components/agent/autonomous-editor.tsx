@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { MemoryVariable } from "@/lib/types/agent";
 import { cn } from "@/lib/utils";
+import { DEFAULT_MODEL_ID } from "@/lib/model-schemas";
 
 // 定义详细数据源
 interface AgentDetailData {
@@ -566,7 +567,7 @@ export function AutonomousEditor({
     scoreThreshold: 0.1,
     autoTagFilterEnabled: false,
   });
-  const [selectedModel, setSelectedModel] = useState("Qwen3-32B");
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL_ID);
   const [modelParams, setModelParams] = useState<ModelParams>({
     temperature: 0.01,
     top_p: 0.01,

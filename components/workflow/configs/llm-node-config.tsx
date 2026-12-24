@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { ModelSelector, type ModelParams } from "@/components/agent-editor/ModelSelector";
 import { Node, Edge } from "reactflow";
 import { VariableSelector } from "../variable-selector";
+import { DEFAULT_MODEL_ID } from "@/lib/model-schemas";
 
 interface LLMNodeData {
   description?: string;
@@ -47,7 +48,7 @@ export function LLMNodeConfig({
   edges = [],
 }: LLMNodeConfigProps) {
   const [description, setDescription] = useState(nodeData?.description || "");
-  const [model, setModel] = useState(nodeData?.model || "Qwen3-32B");
+  const [model, setModel] = useState(nodeData?.model || DEFAULT_MODEL_ID);
   const [modelParams, setModelParams] = useState<ModelParams>(
     nodeData?.modelParams || {}
   );

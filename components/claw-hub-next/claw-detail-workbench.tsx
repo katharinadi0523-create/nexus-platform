@@ -142,7 +142,7 @@ import {
 import { getApprovalActionState } from "@/lib/security-level";
 import { ModelSelector, type ModelParams } from "@/components/agent-editor/ModelSelector";
 import { currentTimestamp, updateAgent } from "@/lib/agentos/agent-store";
-import { PRESET_MODEL_IDS, getDefaultModelParams, type ModelParamKey } from "@/lib/model-schemas";
+import { DEFAULT_MODEL_ID, DEFAULT_FALLBACK_MODEL_ID, PRESET_MODEL_IDS, getDefaultModelParams, type ModelParamKey } from "@/lib/model-schemas";
 import {
   formatMultiAgentUpdatedAt,
   getShelvedMultiAgentById,
@@ -239,7 +239,7 @@ type ClawFallbackModelRow = { id: string; model: string; params: ModelParams };
 
 function pickDefaultFallbackModel(primaryModel: string): string {
   const different = PRESET_MODEL_IDS.find((id) => id !== primaryModel);
-  return different ?? PRESET_MODEL_IDS[0] ?? "Qwen3-8B";
+  return different ?? PRESET_MODEL_IDS[0] ?? DEFAULT_FALLBACK_MODEL_ID;
 }
 
 /** 当前 Fallback 行是否与主力或更早的 Fallback 选了同一模型（重复项） */
@@ -675,9 +675,9 @@ export function ClawDetailWorkbench({
     () => detail.coreFiles.find((file) => file.key === "agent")?.content ?? ""
   );
   const [capabilityConfig, setCapabilityConfig] = useState(detail.capabilityConfig);
-  const [clawPrimaryModel, setClawPrimaryModel] = useState("Qwen3-32B");
+  const [clawPrimaryModel, setClawPrimaryModel] = useState(DEFAULT_MODEL_ID);
   const [clawPrimaryModelParams, setClawPrimaryModelParams] = useState<ModelParams>(() =>
-    getDefaultModelParams("Qwen3-32B")
+    getDefaultModelParams(DEFAULT_MODEL_ID)
   );
   const [clawFallbackModels, setClawFallbackModels] = useState<ClawFallbackModelRow[]>([]);
   const [distributionChannels, setDistributionChannels] = useState<EditableDistributionChannel[]>(() =>

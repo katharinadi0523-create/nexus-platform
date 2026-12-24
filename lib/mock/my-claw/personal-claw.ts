@@ -54,7 +54,7 @@ export function getPersonalClawDetail(): ClawDetailData {
       owner: "个人",
       status: "运行中",
       publishStatus: "已发布",
-      model: "Qwen3-32B",
+      model: "Qwen4-35B-A3B",
       summary: "个人 Claw 工作台：会话、智能体召唤、技能/插件与自动化任务。",
       updatedAt: "2026-07-26 09:00",
       updatedBy: "我",

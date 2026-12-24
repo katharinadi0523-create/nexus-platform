@@ -278,12 +278,12 @@ const AGENT_MONTH_USAGE = distributeByWeight(
 );
 
 const MODEL_SPECS: { id: string; name: string; subtitle: string; weight: number }[] = [
-  { id: "qwen-plus", name: "qwen-plus", subtitle: "通义对话服务", weight: 34 },
-  { id: "deepseek-chat", name: "deepseek-chat", subtitle: "DeepSeek 推理", weight: 24 },
-  { id: "qwen-max", name: "qwen-max", subtitle: "通义对话服务", weight: 18 },
-  { id: "moonshot-v1-128k", name: "moonshot-v1-128k", subtitle: "Kimi 长文本", weight: 11 },
-  { id: "abab6.5s-chat", name: "abab6.5s-chat", subtitle: "MiniMax 办公模型", weight: 8 },
-  { id: "embedding-3", name: "embedding-3", subtitle: "检索向量服务", weight: 5 },
+  { id: "qwen4-35b-a3b", name: "qwen4-35b-a3b", subtitle: "通义对话服务", weight: 34 },
+  { id: "deepseek-flash", name: "deepseek-flash", subtitle: "DeepSeek 推理", weight: 24 },
+  { id: "qwen3.8-27b", name: "qwen3.8-27b", subtitle: "通义对话服务", weight: 18 },
+  { id: "kimi-k3.1-pro", name: "kimi-k3.1-pro", subtitle: "Kimi 长文本", weight: 11 },
+  { id: "MiniMax-M3.1-Flash", name: "MiniMax-M3.1-Flash", subtitle: "MiniMax 办公模型", weight: 8 },
+  { id: "bge-m3", name: "bge-m3", subtitle: "检索向量服务", weight: 5 },
 ];
 
 const MODEL_MONTH_USAGE = distributeByWeight(MODEL_SPECS, monthTotals.inputTokens, monthTotals.outputTokens);

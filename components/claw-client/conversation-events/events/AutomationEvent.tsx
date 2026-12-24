@@ -117,7 +117,7 @@ export function AutomationTaskDetailModal({
             </span>
             <span className="inline-flex items-center gap-1.5 text-[#646c85]">
               <Cpu className="h-3.5 w-3.5" />
-              <span>{task.claw_id ? "Qwen36-35b" : "Qwen3.8-27B"}</span>
+              <span>{task.claw_id ? "Qwen4-35B-A3B" : "Qwen3.8-27B"}</span>
               <span className="text-[#9ca3b8]">执行</span>
             </span>
           </div>

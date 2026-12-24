@@ -27,7 +27,7 @@ import {
   type ClawSecurityLevel,
 } from "@/lib/mock/claw-hub-next";
 import { getApprovalActionState } from "@/lib/security-level";
-import { PRESET_MODEL_IDS } from "@/lib/model-schemas";
+import { DEFAULT_MODEL_ID, PRESET_MODEL_IDS } from "@/lib/model-schemas";
 import { cn } from "@/lib/utils";
 
 const CURRENT_OPERATOR = "Rowan";
@@ -121,7 +121,7 @@ function buildClawDetailUrl(item: ClawHubListItem) {
 const EMPTY_CREATE_DRAFT: CreateClawDraft = {
   name: "",
   description: "",
-  primaryModel: PRESET_MODEL_IDS[0] ?? "Qwen3-32B",
+  primaryModel: PRESET_MODEL_IDS[0] ?? DEFAULT_MODEL_ID,
   storageVolume: "",
   securityLevel: "公开",
 };
@@ -253,7 +253,7 @@ export function ClawHubNextWorkbench() {
   function handleOpenCreateDialog() {
     setCreateDraft({
       ...EMPTY_CREATE_DRAFT,
-      primaryModel: PRESET_MODEL_IDS[0] ?? "Qwen3-32B",
+      primaryModel: PRESET_MODEL_IDS[0] ?? DEFAULT_MODEL_ID,
     });
     setCreateDialogOpen(true);
   }

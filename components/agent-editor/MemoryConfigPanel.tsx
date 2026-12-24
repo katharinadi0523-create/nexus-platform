@@ -7,6 +7,7 @@ import type { MemoryVariable } from "@/lib/types/agent";
 import { Badge } from "@/components/ui/badge";
 import { useModelCompatibility } from "@/lib/useModelCompatibility";
 import { CompatibilityIndicator } from "./CompatibilityIndicator";
+import { DEFAULT_MODEL_ID } from "@/lib/model-schemas";
 
 interface MemoryConfigPanelProps {
   variables: MemoryVariable[];
@@ -17,7 +18,7 @@ interface MemoryConfigPanelProps {
 export function MemoryConfigPanel({
   variables,
   onVariablesChange,
-  selectedModel = "Qwen3-32B",
+  selectedModel = DEFAULT_MODEL_ID,
 }: MemoryConfigPanelProps) {
   const [expanded, setExpanded] = useState(() => variables.length > 0);
   const [modalOpen, setModalOpen] = useState(false);

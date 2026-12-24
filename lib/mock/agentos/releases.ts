@@ -218,14 +218,14 @@ export function configFromDetail(detail: (typeof agentDetails)[string] | undefin
 
 const CLAW_CONFIG: Record<string, LabeledValue[]> = {
   "claw-ops-watch": [
-    { label: "模型", value: "DeepSeek V3" },
+    { label: "模型", value: "DeepSeek-V4.1-Flash" },
     { label: "提示词", value: "你负责运维值守。收到告警后先判断级别，再查日志定位原因，高风险操作先请示值班人。" },
     { label: "技能", value: "日志检索、告警归并、值班通知" },
     { label: "连接器", value: "监控平台、工单系统" },
     { label: "成员", value: "部署助手、工单分类智能体" },
   ],
   "claw-office-assist": [
-    { label: "模型", value: "Qwen 2.5 72B" },
+    { label: "模型", value: "Qwen4-35B-A3B" },
     { label: "提示词", value: "你负责日常办公事务。起草通知前先确认收件范围，涉及制度时引用原文。" },
     { label: "技能", value: "公文写作、会议纪要、表格整理" },
     { label: "连接器", value: "日历、邮件" },
@@ -234,7 +234,7 @@ const CLAW_CONFIG: Record<string, LabeledValue[]> = {
 };
 
 const DEFAULT_CLAW_CONFIG: LabeledValue[] = [
-  { label: "模型", value: "DeepSeek V3" },
+  { label: "模型", value: "DeepSeek-V4.1-Flash" },
   { label: "提示词", value: "按用户的目标拆分任务，逐步执行并说明依据。" },
   { label: "技能", value: "文档解析、资料检索" },
   { label: "连接器", value: "无" },

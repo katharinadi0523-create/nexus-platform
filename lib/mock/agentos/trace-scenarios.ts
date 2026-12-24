@@ -155,9 +155,9 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     steps: [
       model("规划改动说明", 3000, "准备本周改动范围说明。", "交给回归测试智能体挑选范围。", 640, 140),
       subagent("回归测试智能体", "本周改动范围", "建议优先跑支付、退款、对账。", [
-        model("阅读改动目标", 2400, "根据合并记录挑选回归范围。", "先检索本周合并说明。", 520, 110, "DeepSeek V3"),
+        model("阅读改动目标", 2400, "根据合并记录挑选回归范围。", "先检索本周合并说明。", 520, 110, "DeepSeek-V4.1-Flash"),
         knowledge("检索改动说明", 2100, J({ query: "本周合并记录" }), J({ modules: ["结算对账", "发票导出"] })),
-        model("挑选回归范围", 4100, "改动集中在结算和发票。", "优先支付、退款、对账。", 860, 220, "DeepSeek V3"),
+        model("挑选回归范围", 4100, "改动集中在结算和发票。", "优先支付、退款、对账。", 860, 220, "DeepSeek-V4.1-Flash"),
       ]),
       model("整理给项目经理的说明", 3600, "子智能体建议三条优先用例。", "已整理改动范围说明。", 640, 180),
     ],
@@ -183,13 +183,13 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     input: "整理固态电池近三年综述，并给出对比表。",
     output: "近三年综述集中在硫化物和氧化物路线。硫化物离子电导更高，氧化物循环更稳。对比表已按能量密度、循环寿命和工艺难度列出。",
     steps: [
-      model("规划综述任务", 4800, "整理近三年固态电池综述并做对比表。", "并行检索论文和课题笔记，再生成对比表。", 980, 200, "moonshot-v1-128k"),
+      model("规划综述任务", 4800, "整理近三年固态电池综述并做对比表。", "并行检索论文和课题笔记，再生成对比表。", 980, 200, "kimi-k3.1-pro"),
       knowledge("检索论文摘要", 4200, J({ query: "固态电池 综述 2024-2026", topK: 12 }), J({ hits: 12, routes: ["硫化物", "氧化物"] }), 5100),
       knowledge("检索课题笔记", 3600, J({ query: "固态电池 对比维度" }), J({ dims: ["能量密度", "循环寿命", "工艺难度"] }), 5100),
       tool("抽取实验数据", 2800, J({ papers: 12, fields: ["能量密度", "循环寿命"] }), J({ rows: 12, missing: 1 }), "文献数据抽取"),
-      model("校对对比数字", 3600, "12 篇摘要已抽出对比字段。", "硫化物电导更高，氧化物循环更稳。", 920, 210, "moonshot-v1-128k"),
+      model("校对对比数字", 3600, "12 篇摘要已抽出对比字段。", "硫化物电导更高，氧化物循环更稳。", 920, 210, "kimi-k3.1-pro"),
       skill("生成对比表", 3900, J({ rows: ["硫化物", "氧化物"], cols: ["能量密度", "循环寿命", "工艺难度"] }), J({ tableReady: true, rows: 2 })),
-      model("写出综述结论", 8200, "硫化物电导更高，氧化物更稳。", "已写出综述和对比结论。", 1460, 520, "moonshot-v1-128k"),
+      model("写出综述结论", 8200, "硫化物电导更高，氧化物更稳。", "已写出综述和对比结论。", 1460, 520, "kimi-k3.1-pro"),
     ],
   },
   {
@@ -392,10 +392,10 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     steps: [
       model("规划比较任务", 3200, "比较两篇论文实验条件。", "交给科研 Claw 解析后再汇总。", 700, 140),
       subagent("科研 Claw", "解析论文实验条件", "抽出温度、时间和电导率。", [
-        model("阅读比较目标", 2100, "抽出两篇论文实验条件。", "先解析 PDF，再对照课题笔记。", 560, 120, "moonshot-v1-128k"),
+        model("阅读比较目标", 2100, "抽出两篇论文实验条件。", "先解析 PDF，再对照课题笔记。", 560, 120, "kimi-k3.1-pro"),
         skill("文档解析", 3600, J({ files: ["paper-a.pdf", "paper-b.pdf"] }), J({ temps: [720, 800], hours: [6, 12] })),
         knowledge("检索课题笔记", 2200, J({ query: "固态电解质 实验条件" }), J({ usualHoldHours: 8 })),
-        model("比较实验条件", 4500, "温度差 80℃，保温 6 小时对 12 小时。", "电导率差异主要来自保温时间。", 1180, 340, "moonshot-v1-128k"),
+        model("比较实验条件", 4500, "温度差 80℃，保温 6 小时对 12 小时。", "电导率差异主要来自保温时间。", 1180, 340, "kimi-k3.1-pro"),
       ]),
       model("写出比较结论", 3800, "子智能体已给出差异。", "电导率差异主要来自保温时间。", 720, 210),
     ],
@@ -437,7 +437,7 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     steps: [
       model("规划重算任务", 2100, "重算 S-17 电导率。", "交给科研 Claw 读取原始数据。", 450, 90),
       subagent("科研 Claw", "重算 S-17 电导率", "", [
-        model("阅读重算任务", 1600, "读取 S-17 阻抗数据并重算。", "先读取原始文件。", 380, 80, "moonshot-v1-128k"),
+        model("阅读重算任务", 1600, "读取 S-17 阻抗数据并重算。", "先读取原始文件。", 380, 80, "kimi-k3.1-pro"),
         failStep(tool("读取阻抗数据", 4800, J({ file: "S-17.z" }), "", "实验数据读取"), "读取原始阻抗数据失败。"),
       ]),
     ],
@@ -564,13 +564,13 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     input: "对登录模块做回归测试。",
     output: "执行 18 条用例，17 条通过，验证码过期用例失败，原因是超时时间从 60 秒改成了 45 秒。",
     steps: [
-      model("规划回归范围", 3100, "登录模块回归。", "先看改动，再启动沙箱执行用例。", 620, 130, "DeepSeek V3"),
+      model("规划回归范围", 3100, "登录模块回归。", "先看改动，再启动沙箱执行用例。", 620, 130, "DeepSeek-V4.1-Flash"),
       knowledge("检索改动范围", 2200, J({ query: "登录模块 本周改动" }), J({ change: "验证码超时改为 45 秒" })),
       sandbox("启动沙箱", 64000, J({ env: "回归测试环境" }), J({ ready: true })),
       tool("执行登录用例", 9800, J({ suite: "login", cases: 18 }), J({ passed: 17, failed: 1 }), "用例执行"),
       tool("采集失败日志", 2600, J({ case: "验证码过期" }), J({ timeoutSec: 45, expected: 60 }), "用例执行"),
-      model("整理失败原因", 4500, "验证码过期用例失败。", "超时时间变更导致失败。", 880, 240, "DeepSeek V3"),
-      model("写出回归结论", 3200, "18 条用例 17 条通过。", "验证码过期用例因超时配置变更失败。", 640, 160, "DeepSeek V3"),
+      model("整理失败原因", 4500, "验证码过期用例失败。", "超时时间变更导致失败。", 880, 240, "DeepSeek-V4.1-Flash"),
+      model("写出回归结论", 3200, "18 条用例 17 条通过。", "验证码过期用例因超时配置变更失败。", 640, 160, "DeepSeek-V4.1-Flash"),
     ],
   },
   {
@@ -581,10 +581,10 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     input: "跑群聊邀请流程回归。",
     output: "邀请、接受、拒绝三条路径均通过。",
     steps: [
-      model("规划邀请回归", 2300, "群聊邀请流程回归。", "启动沙箱后执行三条路径。", 480, 100, "DeepSeek V3"),
+      model("规划邀请回归", 2300, "群聊邀请流程回归。", "启动沙箱后执行三条路径。", 480, 100, "DeepSeek-V4.1-Flash"),
       sandbox("启动沙箱", 11200, J({ env: "回归测试环境" }), J({ ready: true })),
       tool("执行邀请用例", 6400, J({ paths: ["邀请", "接受", "拒绝"] }), J({ passed: 3 }), "用例执行"),
-      model("汇总回归结果", 2800, "三条路径通过。", "邀请流程回归通过。", 540, 110, "DeepSeek V3"),
+      model("汇总回归结果", 2800, "三条路径通过。", "邀请流程回归通过。", 540, 110, "DeepSeek-V4.1-Flash"),
     ],
   },
   {
@@ -595,9 +595,9 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     input: "检查知识库检索相关用例。",
     output: "检索用例 6 条通过 5 条，空关键词用例未返回提示文案。",
     steps: [
-      model("规划检索回归", 2200, "检查知识库检索用例。", "执行 6 条用例。", 460, 90, "DeepSeek V3"),
+      model("规划检索回归", 2200, "检查知识库检索用例。", "执行 6 条用例。", 460, 90, "DeepSeek-V4.1-Flash"),
       tool("执行检索用例", 5800, J({ suite: "kb-search", cases: 6 }), J({ passed: 5, failed: 1 }), "用例执行"),
-      model("整理失败原因", 3400, "空关键词用例失败。", "未返回提示文案。", 690, 160, "DeepSeek V3"),
+      model("整理失败原因", 3400, "空关键词用例失败。", "未返回提示文案。", 690, 160, "DeepSeek-V4.1-Flash"),
     ],
   },
   {
@@ -609,7 +609,7 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     output: "",
     failReason: "测试镜像不存在，沙箱没有就绪。",
     steps: [
-      model("规划全量回归", 2400, "全量回归支付与结算。", "先启动回归沙箱。", 500, 100, "DeepSeek V3"),
+      model("规划全量回归", 2400, "全量回归支付与结算。", "先启动回归沙箱。", 500, 100, "DeepSeek-V4.1-Flash"),
       failStep(sandbox("启动沙箱", 14900, J({ env: "回归测试环境", image: "pay-settle" }), ""), "测试镜像不存在，沙箱没有就绪。"),
     ],
   },
@@ -621,13 +621,13 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     input: "修复演示环境启动失败，先看启动日志。",
     output: "启动失败是因为缺少 openpyxl。补上依赖后本地启动成功。",
     steps: [
-      model("规划排障", 2600, "修复演示环境启动失败。", "先读启动日志，再补依赖。", 540, 110, "DeepSeek V3"),
+      model("规划排障", 2600, "修复演示环境启动失败。", "先读启动日志，再补依赖。", 540, 110, "DeepSeek-V4.1-Flash"),
       tool("读取启动日志", 2100, J({ path: "logs/demo-server.log" }), J({ error: "ModuleNotFoundError: openpyxl" }), "本机终端"),
       knowledge("检索依赖说明", 1800, J({ query: "openpyxl demo_server" }), J({ package: "openpyxl", required: true })),
       tool("安装缺失依赖", 4800, J({ cmd: "pip install openpyxl" }), J({ ok: true }), "本机终端"),
       tool("重新启动服务", 3200, J({ cmd: "python demo_server.py" }), J({ status: "listening", port: 8080 }), "本机终端"),
-      model("确认服务已起来", 2400, "端口 8080 已监听。", "启动成功，可以继续演示。", 520, 110, "DeepSeek V3"),
-      model("说明修复结果", 3700, "缺 openpyxl，已补上并启动成功。", "本地启动成功。", 760, 190, "DeepSeek V3"),
+      model("确认服务已起来", 2400, "端口 8080 已监听。", "启动成功，可以继续演示。", 520, 110, "DeepSeek-V4.1-Flash"),
+      model("说明修复结果", 3700, "缺 openpyxl，已补上并启动成功。", "本地启动成功。", 760, 190, "DeepSeek-V4.1-Flash"),
     ],
   },
   {
@@ -638,9 +638,9 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     input: "整理接口文档里过期的字段说明。",
     output: "发现 5 个字段说明与代码不一致，已列出路径和当前实现。",
     steps: [
-      model("规划文档核对", 2300, "找出过期字段说明。", "检索代码仓库后对照。", 500, 100, "DeepSeek V3"),
+      model("规划文档核对", 2300, "找出过期字段说明。", "检索代码仓库后对照。", 500, 100, "DeepSeek-V4.1-Flash"),
       knowledge("检索代码仓库", 2800, J({ query: "接口字段" }), J({ mismatches: 5 })),
-      model("列出过期说明", 3900, "5 个字段不一致。", "已列出路径和当前实现。", 910, 260, "DeepSeek V3"),
+      model("列出过期说明", 3900, "5 个字段不一致。", "已列出路径和当前实现。", 910, 260, "DeepSeek-V4.1-Flash"),
     ],
   },
   {
@@ -651,9 +651,9 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     input: "排查这个服务的内存占用为什么持续升高。",
     output: "热点在缓存未设置上限，建议加上最大条目数并补一条回归。",
     steps: [
-      model("规划内存排查", 2400, "排查内存持续升高。", "先采集内存曲线。", 510, 100, "DeepSeek V3"),
+      model("规划内存排查", 2400, "排查内存持续升高。", "先采集内存曲线。", 510, 100, "DeepSeek-V4.1-Flash"),
       tool("采集内存曲线", 5200, J({ window: "10m" }), J({ trend: "up", hotspot: "cache" }), "本机终端"),
-      model("给出排查结论", 4100, "缓存对象持续增长。", "缓存未设置上限。", 840, 210, "DeepSeek V3"),
+      model("给出排查结论", 4100, "缓存对象持续增长。", "缓存未设置上限。", 840, 210, "DeepSeek-V4.1-Flash"),
     ],
   },
   {
@@ -665,7 +665,7 @@ export const TRACE_SCENARIOS: TraceScenario[] = [
     output: "",
     failReason: "本机连接中断，测试没有跑完。",
     steps: [
-      model("规划升级测试", 2100, "升级依赖并跑测试。", "先升级，再跑测试。", 430, 90, "DeepSeek V3"),
+      model("规划升级测试", 2100, "升级依赖并跑测试。", "先升级，再跑测试。", 430, 90, "DeepSeek-V4.1-Flash"),
       tool("升级依赖", 5600, J({ cmd: "npm update" }), J({ updated: 12 }), "本机终端"),
       failStep(tool("运行测试", 7400, J({ cmd: "npm test" }), "", "本机终端"), "本机连接中断，测试没有跑完。"),
     ],

@@ -64,9 +64,9 @@ export const ONLINE_FILTER_CONFIG: { value: OnlineFilterKey; label: string }[] =
 ];
 
 export const JUDGE_MODEL_OPTIONS = [
-  { value: "DeepSeek-R1", label: "DeepSeek-R1" },
-  { value: "Qwen-2.5-72B", label: "Qwen-2.5-72B" },
-  { value: "Doubao-Pro-32k", label: "Doubao-Pro-32k" },
+  { value: "DeepSeek-V4.1-Flash", label: "DeepSeek-V4.1-Flash" },
+  { value: "Kimi-K3.1-Pro", label: "Kimi-K3.1-Pro" },
+  { value: "GLM-5.4", label: "GLM-5.4" },
 ];
 
 export const AGENT_VERSION_OPTIONS: Record<string, string[]> = {
@@ -235,7 +235,7 @@ export const INITIAL_GRADERS: EvalGrader[] = [
     dimension: "outcome",
     builtin: true,
     description: "核对最终输出是否满足用例定义的全部验收条件，不遗漏关键结论。",
-    judgeModel: "DeepSeek-R1",
+    judgeModel: "DeepSeek-V4.1-Flash",
     rubric: "逐条比对用例的验收条件与最终产出。全部核心条款均准确完成判通过；存在关键遗漏或结论错误判不通过。",
     passExamples: [
       "输出了全部 4 项废标风险清单，并准确标注了对应标书页码与整改措施。",
@@ -367,7 +367,7 @@ export const INITIAL_GRADERS: EvalGrader[] = [
     dimension: "outcome",
     builtin: false,
     description: "检查标书审查报告中引用的招标文件章节号与原文要求是否准确无编造。",
-    judgeModel: "Qwen-2.5-72B",
+    judgeModel: "Kimi-K3.1-Pro",
     rubric: "对比审查意见中标注的条款编号与原始招标文件，编号与原文含义完全对应则通过。",
     passExamples: ["引用第 3.2.4 条关于 ISO27001 有效期的规定，页码与原文一致。"],
     failExamples: ["声称第 5.1 条要求提供近五年业绩，但原文仅要求近三年业绩。"],
