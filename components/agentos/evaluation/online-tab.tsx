@@ -224,7 +224,14 @@ export function OnlineTab() {
       fixed: "right",
       render: (_: unknown, row: LowScoreSession) => (
         <span className="service-manage-actions inline-flex items-center gap-3">
-          <ArcoLink onClick={() => router.push("/trace")}>查看链路</ArcoLink>
+          <ArcoLink
+            onClick={() => {
+              const name = findAgent(row.agentId)?.name;
+              router.push(name ? `/trace?agent=${encodeURIComponent(name)}` : "/trace");
+            }}
+          >
+            查看链路
+          </ArcoLink>
           <ArcoLink onClick={() => setAddingSession(row)}>加入评测集</ArcoLink>
         </span>
       ),

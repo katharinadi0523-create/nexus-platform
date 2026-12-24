@@ -197,7 +197,7 @@ const INITIAL: MonitoringState = {
       clues: [
         { text: "环境“风控数据分析”的沙箱启动失败率升高", note: "14:02 开始，用的是同一个环境，可能是同一个原因", href: "/monitoring/alerts/AL-1041" },
         { text: "环境“风控数据分析”更新到 v7", note: "13:58，告警前 8 分钟的变更", href: "/environments/env-risk-analysis?tab=versions" },
-        { text: "失败的 37 条链路里，34 条停在“启动沙箱”", note: "来自链路追踪", href: "/trace" },
+        { text: "失败的 37 条链路里，34 条停在“启动沙箱”", note: "来自链路追踪", href: "/trace?agent=%E9%A3%8E%E6%8E%A7%E5%AE%A1%E6%A0%B8%20Claw&status=failed" },
       ],
       logs: [
         log("14:06", "metric", "触发告警，失败率 11.2%"),
@@ -255,7 +255,7 @@ const INITIAL: MonitoringState = {
       metric: "p95", value: "6.8 秒", condition: "P95 耗时持续 10 分钟高于 8 秒", startedAt: `${DAY} 11:20`, duration: "32 分钟",
       metricState: "recovered", handleState: "doing", assignee: CURRENT_USER, repeats: 3, ruleId: "rule-service-slow",
       impact: "恢复前有 12 个会话等待超过 8 秒",
-      clues: [{ text: "只统计平台调用对方服务这一段", note: "对方内部的耗时，平台看不到", href: "/trace" }],
+      clues: [{ text: "只统计平台调用对方服务这一段", note: "对方内部的耗时，平台看不到", href: "/trace?agent=%E4%BE%9B%E5%BA%94%E5%95%86%E8%AF%A2%E4%BB%B7%E6%99%BA%E8%83%BD%E4%BD%93" }],
       logs: [
         log("11:20", "metric", "触发告警，P95 耗时 8.6 秒"),
         log("11:20", "notify", "通知“智能体值班组”：站内信、企业微信已送达"),

@@ -185,11 +185,11 @@ function usageFindings(agentId: string): EffectFinding[] {
 }
 
 const SUGGESTIONS: Record<string, string> = {
-  completion: "先看失败会话的 Trace，确认是哪一步报错；需要尽快恢复时，回退最近一次改动。",
+  completion: "先看失败会话的链路追踪，确认是哪一步报错；需要尽快恢复时，回退最近一次改动。",
   resolution: "抽查没有一次解决的会话，核对知识库内容是否过期或缺失。",
   handoff: "看人工介入集中在哪些步骤，把常见的改写补进提示词或知识库。",
   satisfaction: "把差评会话加入评测集，改动后重新评测再发布。",
-  duration: "看 Trace 里耗时最长的步骤，检查外部工具和检索的响应时间。",
+  duration: "看链路追踪里耗时最长的步骤，检查外部工具和检索的响应时间。",
   tokens: "检查上下文保留轮数和检索返回条数，减少重复带入的内容。",
   sessions: "确认智能体的连接状态和可用范围，再问主要使用人是否改用了别的工具。",
 };

@@ -119,7 +119,15 @@ export function SandboxList({ environmentId }: { environmentId?: string }) {
             render: (_, item) => (
               <span className="service-manage-actions inline-flex items-center gap-3">
                 <ArcoLink onClick={() => setOpenId(item.id)}>日志</ArcoLink>
-                <ArcoLink onClick={() => router.push("/trace")}>链路追踪</ArcoLink>
+                <ArcoLink
+                  onClick={() => {
+                    const agentId = item.sessions[0]?.agentId;
+                    const name = agents.find((agent) => agent.id === agentId)?.name;
+                    router.push(name ? `/trace?agent=${encodeURIComponent(name)}` : "/trace");
+                  }}
+                >
+                  链路追踪
+                </ArcoLink>
                 <ArcoLink status="error" disabled={item.status === "recycled"} onClick={() => confirmStop(item)}>
                   终止
                 </ArcoLink>

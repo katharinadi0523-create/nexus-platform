@@ -109,7 +109,7 @@ function AnalysisReport({ agent, metrics }: { agent: AgentRecord; metrics: Effec
             <Link href={`/operations-overview?agent=${agent.id}`} className={TEXT_LINK_CLASS}>
               运营数据
             </Link>
-            <Link href="/trace" className={TEXT_LINK_CLASS}>
+            <Link href={`/trace?agent=${encodeURIComponent(agent.name)}`} className={TEXT_LINK_CLASS}>
               链路追踪
             </Link>
           </span>
