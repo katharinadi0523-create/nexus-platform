@@ -17,6 +17,7 @@ import {
   type OnlineRule,
   type TraceSessionCandidate,
 } from "@/lib/mock/agentos/evaluation";
+import { SKILL_DATASETS, SKILL_GRADERS } from "@/lib/mock/agentos/skill-evaluation";
 import { computeRunMetrics } from "./metrics";
 import { simulateCaseResults } from "./simulate-run";
 
@@ -36,16 +37,32 @@ export interface EvaluationState {
   onlineRules: OnlineRule[];
   lowScoreSessions: LowScoreSession[];
   sequence: number;
+  /** 已经补进来的预置内容版本 */
+  presetVersion?: number;
 }
+
+const PRESET_VERSION = 2;
 
 const INITIAL_STATE: EvaluationState = {
   runs: INITIAL_RUNS,
-  datasets: INITIAL_DATASETS,
-  graders: INITIAL_GRADERS,
+  datasets: [...INITIAL_DATASETS, ...SKILL_DATASETS],
+  graders: [...INITIAL_GRADERS, ...SKILL_GRADERS],
   onlineRules: INITIAL_ONLINE_RULES,
   lowScoreSessions: INITIAL_LOW_SCORE_SESSIONS,
   sequence: 1,
+  presetVersion: PRESET_VERSION,
 };
+
+/** 以前存下的数据里没有评技能用的评测集和评分器，补一次；之后删掉的不再补回来。 */
+function addSkillPresets(state: EvaluationState): EvaluationState {
+  if ((state.presetVersion ?? 1) >= PRESET_VERSION) return state;
+  return {
+    ...state,
+    presetVersion: PRESET_VERSION,
+    datasets: [...state.datasets, ...SKILL_DATASETS],
+    graders: [...state.graders, ...SKILL_GRADERS],
+  };
+}
 
 const isPending = (run: EvalRun) => run.status === "running" && /^run-(custom|rerun)-/.test(run.id);
 
@@ -67,7 +84,7 @@ function finishRun(state: EvaluationState, runId: string): EvaluationState {
 
 /** 刷新时还没跑完的，直接给出结果。 */
 const store = createBrowserStore<EvaluationState>("agentos.evaluation.v2", INITIAL_STATE, (stored) =>
-  stored.runs.filter(isPending).reduce((current, run) => finishRun(current, run.id), stored)
+  stored.runs.filter(isPending).reduce((current, run) => finishRun(current, run.id), addSkillPresets(stored))
 );
 const updateState = store.set;
 

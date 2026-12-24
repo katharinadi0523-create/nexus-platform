@@ -958,7 +958,11 @@ export function SkillHubV2Workbench({
           activeTab={screen.tab}
           canManage={canManage}
           onBack={onExit}
-          onTabChange={(tab) => setScreen({ ...screen, tab })}
+          onTabChange={(tab) => {
+            const next: SkillHubScreen = { ...screen, tab };
+            setScreen(next);
+            onScreenChange?.(next);
+          }}
           onOptimize={() => {
             openWorkspace("optimize", activeSkill.id);
           }}

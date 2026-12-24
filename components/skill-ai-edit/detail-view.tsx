@@ -12,6 +12,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Tabs } from "@arco-design/web-react";
+import { SkillEvaluationTab } from "@/components/agentos/skill-quality/skill-evaluation-tab";
+import { SkillInsightTab } from "@/components/agentos/skill-quality/skill-insight-tab";
 import { SkillCredentialNeeds } from "@/components/agentos/shared/skill-credential-needs";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,6 +45,7 @@ import {
 } from "./versioning";
 import SkillAiEditSidebar from "@/components/skill-ai-edit/SkillAiEditSidebar";
 import type { AiEditRoundKind } from "@/components/skill-ai-edit/skillAiEditModel";
+import { DRAFT_VERSION } from "@/lib/mock/agentos/skill-evaluation";
 import { CREATE_TIMELINE_ITEMS } from "./claw-mock-flows";
 
 interface SkillDetailViewProps {
@@ -76,6 +80,11 @@ const SKILL_NAME_PATTERN = /^[A-Za-z\u4e00-\u9fa5][A-Za-z0-9\u4e00-\u9fa5_.-]*$/
 const SKILL_ICON_ACCEPT =
   "image/png,image/jpeg,image/svg+xml,image/webp,.png,.jpg,.jpeg,.svg,.webp";
 const SKILL_ICON_MAX_BYTES = 2 * 1024 * 1024;
+const DETAIL_TABS: { key: SkillDetailTab; title: string }[] = [
+  { key: "files", title: "技能内容" },
+  { key: "evaluation", title: "效果评测" },
+  { key: "insight", title: "洞察" },
+];
 const UNSAVED_PUBLISH_TOAST = "当前文档尚未保存，请保存后再发布";
 
 function isAllowedSkillIcon(file: File) {
@@ -156,6 +165,12 @@ export function SkillDetailView({
   const hasPendingVersion = hasUnpublishedChanges(skill);
   const isReviewing = skill.status === "reviewing";
   const canEdit = canManage && !isReviewing;
+  /** 切到其他页签时技能内容只隐藏不卸载，没保存的修改还在 */
+  const showFiles = activeTab !== "evaluation" && activeTab !== "insight";
+  const evaluationVersions = [
+    ...(skill.savedDraft ? [DRAFT_VERSION] : []),
+    ...skill.versions.map((version) => version.version),
+  ];
   const releaseStatus = currentPublishedVersion
     ? skill.status === "offline"
       ? "offline"
@@ -201,7 +216,7 @@ export function SkillDetailView({
   }, [skill.id]);
 
   useEffect(() => {
-    if (activeTab !== "files") {
+    if (!DETAIL_TABS.some((tab) => tab.key === activeTab)) {
       onTabChange("files");
     }
   }, [activeTab, onTabChange]);
@@ -380,6 +395,11 @@ export function SkillDetailView({
   }
 
   function toggleAiEdit() {
+    if (!showFiles) {
+      onTabChange("files");
+      if (!aiEditOpen) openAiEdit("modify");
+      return;
+    }
     if (aiEditOpen) {
       if (closeAiPanelRef.current) closeAiPanelRef.current();
       else closeAiEdit();
@@ -648,15 +668,36 @@ export function SkillDetailView({
             ) : null}
           </div>
         </header>
+        <div className="service-detail-page">
+          <Tabs
+            type="line"
+            activeTab={showFiles ? "files" : activeTab}
+            onChange={(key) => onTabChange(key as SkillDetailTab)}
+            className="service-detail-page-header-tabs data-source-manage-header-tabs"
+          >
+            {DETAIL_TABS.map((tab) => (
+              <Tabs.TabPane key={tab.key} title={tab.title} />
+            ))}
+          </Tabs>
+        </div>
       </div>
 
-      <div className={cn(enableAiEdit && "min-h-0 flex-1 overflow-hidden")}>{filesTab}</div>
+      <div className={cn(enableAiEdit && "min-h-0 flex-1 overflow-hidden", !showFiles && "hidden")}>{filesTab}</div>
+      {showFiles ? null : (
+        <div className="-mx-5 min-h-0 flex-1 overflow-auto">
+          {activeTab === "evaluation" ? (
+            <SkillEvaluationTab skill={skill} versions={evaluationVersions} />
+          ) : (
+            <SkillInsightTab skillId={skill.id} onEditSkill={() => { onTabChange("files"); openAiEdit("modify"); }} />
+          )}
+        </div>
+      )}
       </div>
       {enableAiEdit && aiEditMounted ? (
             <div
               className={cn(
                 "sdp-ai-edit-pane sdp-ai-edit-pane--detail flex min-h-0 shrink flex-col overflow-hidden border-l border-slate-200",
-                !aiEditOpen && "hidden",
+                (!aiEditOpen || !showFiles) && "hidden",
               )}
               data-unsaved-safe
             >

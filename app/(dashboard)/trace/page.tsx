@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Suspense, useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   RefreshCw,
@@ -59,7 +60,15 @@ function copyToClipboard(text: string, label: string) {
 }
 
 export default function TracePage() {
-  const [searchQuery, setSearchQuery] = useState("");
+  return (
+    <Suspense fallback={null}>
+      <TraceContent />
+    </Suspense>
+  );
+}
+
+function TraceContent() {
+  const [searchQuery, setSearchQuery] = useState(useSearchParams().get("q") ?? "");
   const runs = useRunLog();
   const traces = useMemo(() => [...runs.map(traceFromRun), ...TRACE_MOCK_DATA], [runs]);
   const [currentPage, setCurrentPage] = useState(1);

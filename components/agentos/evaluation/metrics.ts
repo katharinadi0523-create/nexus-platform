@@ -129,7 +129,7 @@ export interface RunMetricSummary {
 }
 
 export function computeRunMetrics(
-  run: EvalRun,
+  run: Pick<EvalRun, "caseResults">,
   graders: EvalGrader[]
 ): RunMetricSummary {
   const totalCases = run.caseResults.length;
