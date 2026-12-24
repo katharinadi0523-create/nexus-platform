@@ -1,8 +1,11 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { AgentKindBadge, AgentNameLink } from "@/components/agentos/shared/agent-fields";
+import { AgentSourceBadge } from "@/components/agentos/shared/agent-source-badge";
 import { FieldList } from "@/components/agentos/shared/field-list";
 import { SectionCard } from "@/components/agentos/shared/section-card";
+import { agentSource } from "@/lib/agentos/agent-kinds";
 import { useAgents } from "@/lib/agentos/agent-store";
 import type { AgentTeam } from "@/lib/mock/agentos/agent-details";
 
@@ -14,6 +17,7 @@ function MemberRow({ agentId, duty }: { agentId: string; duty: string }) {
         {agent ? (
           <>
             <AgentNameLink agent={agent} />
+            <AgentSourceBadge source={agentSource(agent.kind)} />
             <AgentKindBadge agent={agent} />
           </>
         ) : (
@@ -27,10 +31,10 @@ function MemberRow({ agentId, duty }: { agentId: string; duty: string }) {
 }
 
 /** Team Agent 的成员和项目上下文。 */
-export function TeamOverview({ team }: { team: AgentTeam }) {
+export function TeamOverview({ team, extra }: { team: AgentTeam; extra: ReactNode }) {
   return (
     <>
-      <SectionCard title={`成员智能体 ${team.members.length}`} description="主智能体由平台默认提供。使用者只和它说话，它按分工把任务派给成员，再汇总结果；没有合适的成员时自己做。">
+      <SectionCard title={`成员智能体 ${team.members.length}`} description="主智能体由平台默认提供。使用者只和它说话，它按分工把任务派给成员，再汇总结果；没有合适的成员时自己做。" extra={extra}>
         <ul>
           {team.members.map((member) => (
             <MemberRow key={member.agentId} agentId={member.agentId} duty={member.duty} />

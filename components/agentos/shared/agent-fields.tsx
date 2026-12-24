@@ -45,7 +45,7 @@ export function agentTypeLabel(agent: Pick<AgentRecord, "kind" | "framework">) {
   return [AGENT_KINDS[agent.kind].label, frameworkLabel(agent.kind, agent.framework)].filter(Boolean).join(" · ");
 }
 
-const KIND_BADGE_CLASS: Record<AgentKindMeta["color"], string> = {
+export const KIND_BADGE_CLASS: Record<AgentKindMeta["color"], string> = {
   blue: "bg-[#e8f0ff] text-[#184ff2]",
   indigo: "bg-[#e4e7fb] text-[#33399b]",
   green: "bg-[#e1f5e6] text-[#1b7038]",

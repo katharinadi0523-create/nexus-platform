@@ -5,7 +5,7 @@ import { Button, Input } from "@arco-design/web-react";
 import { ArrowLeft } from "lucide-react";
 import { UserMessageEvent } from "@/components/claw-client/conversation-events";
 import type { SidebarFileRequest } from "@/components/claw-client/personal-chat-context";
-import { AgentMark } from "@/components/claw-client/work/agent-mark";
+import { AgentMark, AgentMeta } from "@/components/claw-client/work/agent-mark";
 import { TaskStatus } from "@/components/claw-client/work/task-card";
 import { findWorkAgent, nameWithDevice } from "@/components/claw-client/work/work-agents";
 import { useWork } from "@/components/claw-client/work/work-store";
@@ -41,7 +41,7 @@ export function TaskSession({ threadId, task, onBack, onOpenFile }: { threadId: 
         <AgentMark agent={agent} size={28} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[14px] leading-[22px] font-semibold text-[#0f131f]">{task.title}</h2>
-          <p className="truncate text-[12px] leading-[18px] text-[#646c85]">{nameWithDevice(agent)}</p>
+          <AgentMeta agent={agent}>{nameWithDevice(agent)}</AgentMeta>
         </div>
         <TaskStatus status={run.status} />
       </header>

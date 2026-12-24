@@ -11,8 +11,9 @@ import { DataTable } from "@/components/agentos/shared/data-table";
 import { EntryCard } from "@/components/agentos/shared/entry-card";
 import { PageHeader } from "@/components/agentos/shared/page-header";
 import { TableEllipsisCell } from "@/components/aiux/components/TableEllipsisCell";
-import { AGENT_KINDS, type AgentKind } from "@/lib/agentos/agent-kinds";
-import { useAgents } from "@/lib/agentos/agent-store";
+import { AGENT_KINDS, agentConfigHref, type AgentKind } from "@/lib/agentos/agent-kinds";
+import { useAgentDetails, useAgents } from "@/lib/agentos/agent-store";
+import { isUnconfigured } from "@/lib/mock/agentos/agent-details";
 import {
   AGENT_HEALTH_LABEL,
   AGENT_PUBLISH_LABEL,
@@ -31,14 +32,16 @@ const PUBLISH_FILTERS = Object.entries(AGENT_PUBLISH_LABEL).map(([value, label])
 function RowActions({ agent }: { agent: AgentRecord }) {
   const router = useRouter();
   const connected = AGENT_KINDS[agent.kind].entry === "connect";
+  const detail = useAgentDetails()[agent.id];
+  const unconfigured = detail && isUnconfigured(detail, agent.kind);
 
   return (
     <span className="service-manage-actions inline-flex items-center gap-3">
-      <ArcoLink onClick={() => router.push(agent.href)}>{connected ? "查看" : "配置"}</ArcoLink>
+      <ArcoLink onClick={() => router.push(unconfigured ? agentConfigHref(agent.id) : agent.href)}>{connected ? "查看" : "配置"}</ArcoLink>
       {agent.publish === "published" ? (
         <ArcoLink onClick={() => router.push(releaseHref(agent))}>下架</ArcoLink>
       ) : (
-        <ArcoLink onClick={() => router.push(releaseHref(agent, true))}>
+        <ArcoLink disabled={unconfigured} title={unconfigured ? "配置好以后才能发布" : undefined} onClick={() => router.push(releaseHref(agent, true))}>
           {agent.publish === "pending" ? "审批中" : "发布"}
         </ArcoLink>
       )}
@@ -77,7 +80,7 @@ export function AgentListPage() {
   const [publish, setPublish] = useState<AgentPublishState | undefined>(
     (params.get("publish") as AgentPublishState | null) ?? undefined
   );
-  const [creating, setCreating] = useState(params.get("create") === "1");
+  const [creating, setCreating] = useState(params.has("create"));
 
   const rows = useMemo(
     () =>
@@ -141,7 +144,7 @@ export function AgentListPage() {
           ]}
         />
       </div>
-      <CreateAgentModal visible={creating} onClose={() => setCreating(false)} />
+      <CreateAgentModal visible={creating} initialKind={params.get("create")} onClose={() => setCreating(false)} />
     </div>
   );
 }

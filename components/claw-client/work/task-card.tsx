@@ -7,7 +7,7 @@ import { AttachmentFileBadge } from "@/components/claw-client/conversation-event
 import { formatDuration } from "@/components/claw-client/execution-process/model";
 import type { SidebarFileRequest } from "@/components/claw-client/personal-chat-context";
 import { cn } from "@/lib/utils";
-import { AgentMark } from "./agent-mark";
+import { AgentMark, AgentMeta } from "./agent-mark";
 import { findWorkAgent, nameWithDevice, type WorkAgent } from "./work-agents";
 import { RUN_STATUS } from "./work-format";
 import { currentRun, runAnswer, type WorkTask } from "./work-types";
@@ -50,10 +50,10 @@ export function TaskCard({
         <AgentMark agent={agent} size={28} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] leading-[22px] font-medium text-[#0f131f]">{task.title}</span>
-          <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">
+          <AgentMeta agent={agent}>
             {nameWithDevice(agent)}
             {run.status === "done" ? ` · 用时 ${formatDuration(run.seconds)}` : ""}
-          </span>
+          </AgentMeta>
         </span>
         <TaskStatus status={run.status} />
         <ChevronRight className="h-4 w-4 shrink-0 text-[#9ca3b8]" />

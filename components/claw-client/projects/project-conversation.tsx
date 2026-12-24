@@ -5,7 +5,7 @@ import { Button } from "@arco-design/web-react";
 import { ApprovalCard } from "@/components/claw-client/approval/approval-card";
 import { UserMessageEvent } from "@/components/claw-client/conversation-events";
 import type { SidebarFileRequest } from "@/components/claw-client/personal-chat-context";
-import { AgentMark } from "@/components/claw-client/work/agent-mark";
+import { AgentMark, WorkAgentSource } from "@/components/claw-client/work/agent-mark";
 import { findWorkAgent } from "@/components/claw-client/work/work-agents";
 import { WorkComposer } from "@/components/claw-client/work/work-composer";
 import { formatWorkTime } from "@/components/claw-client/work/work-format";
@@ -63,6 +63,7 @@ export function ProjectConversation({ project, onOpenTask, onOpenFile, onOpenFil
           <div className="mb-2 flex items-center gap-2 text-[14px] leading-[22px]">
             <AgentMark agent={lead} size={24} />
             <span className="truncate font-medium text-[#0f131f]">{lead.name}</span>
+            <WorkAgentSource agent={lead} />
             <span className="text-[12px] text-[#646c85]">{formatWorkTime(message.at)}</span>
           </div>
         ) : null}
