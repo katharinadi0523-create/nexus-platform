@@ -24,7 +24,7 @@ export function PanelSection({ title, hint, action, children }: { title: string;
 }
 
 /** 从列表点进来的一层：任务或文件。 */
-export function PanelDetail({ title, note, icon, extra, onBack, children, footer }: { title: string; note?: ReactNode; icon?: ReactNode; extra?: ReactNode; onBack: () => void; children: ReactNode; footer?: ReactNode }) {
+export function PanelDetail({ title, note, icon, extra, onBack, children, footer }: { title: ReactNode; note?: ReactNode; icon?: ReactNode; extra?: ReactNode; onBack: () => void; children: ReactNode; footer?: ReactNode }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 items-center gap-2.5 border-b border-[#ebeef5] px-4 py-3">

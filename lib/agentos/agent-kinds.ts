@@ -92,6 +92,16 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindMeta> = {
   },
 };
 
+/** 智能体从哪里来：平台上做的，还是从外部纳管进来的。 */
+export type AgentSource = "platform" | "connected";
+
+export const AGENT_SOURCE_META: Record<AgentSource, { label: string; description: string }> = {
+  platform: { label: "平台", description: "平台智能体，在平台上创建和运行" },
+  connected: { label: "纳管", description: "纳管智能体，在平台外运行，接入后使用" },
+};
+
+export const agentSource = (kind: AgentKind): AgentSource => (AGENT_KINDS[kind].entry === "connect" ? "connected" : "platform");
+
 export function frameworkLabel(kind: AgentKind, framework?: string) {
   if (!framework) return undefined;
   return AGENT_KINDS[kind].frameworks?.find((item) => item.key === framework)?.label;

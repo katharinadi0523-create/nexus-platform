@@ -1,8 +1,10 @@
 "use client";
 
 import { AgentKindBadge, AgentNameLink } from "@/components/agentos/shared/agent-fields";
+import { AgentSourceBadge } from "@/components/agentos/shared/agent-source-badge";
 import { FieldList } from "@/components/agentos/shared/field-list";
 import { SectionCard } from "@/components/agentos/shared/section-card";
+import { agentSource } from "@/lib/agentos/agent-kinds";
 import { useAgents } from "@/lib/agentos/agent-store";
 import type { AgentTeam } from "@/lib/mock/agentos/agent-details";
 
@@ -14,6 +16,7 @@ function MemberRow({ agentId, duty }: { agentId: string; duty: string }) {
         {agent ? (
           <>
             <AgentNameLink agent={agent} />
+            <AgentSourceBadge source={agentSource(agent.kind)} />
             <AgentKindBadge agent={agent} />
           </>
         ) : (

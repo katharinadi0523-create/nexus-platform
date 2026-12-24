@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AGENT_KINDS, AGENT_SOURCE_META, agentSource } from "@/lib/agentos/agent-kinds";
 import { askKey, type ApprovalDecision } from "@/components/claw-client/work/work-types";
 import { mySecurityStore } from "@/lib/agentos/my-security";
 import { APPROVAL_TIMEOUT_MS, detectGroupAsks, enqueueAgentMessage, settleApproval, type GroupApproval } from "./group-approval";
@@ -8,13 +9,14 @@ import {
   CURRENT_USER_ID,
   GROUP_AVATAR_COLORS,
   PUBLISHED_AGENTS,
-  PUBLISHED_AGENT_KIND_LABEL,
   getPublishedAgent,
   getUser,
+  isConnectedAgent,
+  publishedAgentKind,
 } from "./group-chat-data";
 
 export type GroupPerson = { userId: string; duty: string };
-/** 群里的已发布智能体（Claw 或多智能体）。字段名沿用 clawId，兼容本地旧数据；类型按目录查。 */
+/** 群里的已发布智能体（Claw、多智能体或纳管的）。字段名沿用 clawId，兼容本地旧数据；类型按目录查。 */
 export type GroupClaw = { clawId: string; duty: string };
 
 export type GroupMessage = {
@@ -22,7 +24,7 @@ export type GroupMessage = {
   kind: "system" | "user" | "agent";
   /** user：发言人 userId；agent：个人 Claw 为主人 userId，已发布智能体为其 id */
   authorId?: string;
-  /** personal：个人 Claw；published：已发布智能体（Claw / 多智能体按目录区分） */
+  /** personal：个人 Claw；published：已发布智能体（类型和来源按目录区分） */
   agentType?: "personal" | "published";
   text: string;
   at: number;
@@ -105,13 +107,13 @@ export function agentName(agentId: string) {
   return getPublishedAgent(agentId)?.name ?? "已发布智能体";
 }
 
-/** 已发布智能体的类型标签：Claw / 多智能体；目录里查不到时按 Claw 处理（兼容旧数据）。 */
-export function agentKindLabel(agentId: string) {
-  return PUBLISHED_AGENT_KIND_LABEL[getPublishedAgent(agentId)?.kind ?? "claw"];
-}
-
 function agentNamesWithKind(ids: string[]) {
-  return ids.map((id) => `${agentName(id)}（${agentKindLabel(id)}）`).join("、");
+  return ids
+    .map((id) => {
+      const kind = publishedAgentKind(id);
+      return `${agentName(id)}（${AGENT_SOURCE_META[agentSource(kind)].label} · ${AGENT_KINDS[kind].label}）`;
+    })
+    .join("、");
 }
 
 /** 是否在要个人资料库里的东西（群资料库不算）。原型用关键词粗判。 */
@@ -142,11 +144,12 @@ function systemMessage(text: string): GroupMessage {
 const SEED_CLAW = PUBLISHED_AGENTS.find((agent) => agent.kind === "claw" && agent.name === "市场洞察") ?? PUBLISHED_AGENTS.find((agent) => agent.kind === "claw");
 const SEED_MULTI =
   PUBLISHED_AGENTS.find((agent) => agent.kind === "multi" && agent.name === "情报融合多智能体") ?? PUBLISHED_AGENTS.find((agent) => agent.kind === "multi");
+const SEED_CONNECTED = PUBLISHED_AGENTS.find((agent) => agent.id === "a2a-supplier");
 const SEED_GROUP_ID = "group-seed-brand";
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 
 /**
- * 示例群：三个人 + 一个没开通 Claw 的人 + 一个已发布 Claw + 一个已发布多智能体，
+ * 示例群：三个人 + 一个没开通 Claw 的人 + 一个已发布 Claw + 一个已发布多智能体 + 一个纳管智能体，
  * 演示人和 Agent 的分工协作、文件来源、以及“只有主人本人发起，个人 Claw 才拷主人个人资料库”的软约束。
  */
 function seedGroups(): ChatGroup[] {
@@ -154,6 +157,7 @@ function seedGroups(): ChatGroup[] {
   const me = MY_NAME();
   const clawLabel = SEED_CLAW?.name ?? "市场洞察";
   const multiLabel = SEED_MULTI?.name ?? "情报融合多智能体";
+  const connectedLabel = SEED_CONNECTED?.name ?? "供应商询价智能体";
   const t = (minutesAgo: number) => now - minutesAgo * 60000;
   const people: GroupPerson[] = [
     { userId: "u-leiyanyan", duty: "负责活动整体节奏" },
@@ -164,7 +168,7 @@ function seedGroups(): ChatGroup[] {
   const agentMsg = (id: string, at: number, authorId: string, agentType: "personal" | "published", text: string): GroupMessage => ({ id, kind: "agent", agentType, authorId, text, at });
   const userMsg = (id: string, at: number, authorId: string, text: string): GroupMessage => ({ id, kind: "user", authorId, text, at });
   const messages: GroupMessage[] = [
-    { id: "seed-1", kind: "system", text: `雷艳艳 创建了群，邀请 ${me}、赵士杰、周天野 加入；雷艳艳、${me}、赵士杰 的个人 Claw 随本人一起进群；添加了已发布智能体：${clawLabel}（Claw）、${multiLabel}（多智能体）`, at: t(1500) },
+    { id: "seed-1", kind: "system", text: `雷艳艳 创建了群，邀请 ${me}、赵士杰、周天野 加入；雷艳艳、${me}、赵士杰 的个人 Claw 随本人一起进群；添加了已发布智能体：${agentNamesWithKind([SEED_CLAW, SEED_MULTI, SEED_CONNECTED].flatMap((agent) => (agent ? [agent.id] : [])))}`, at: t(1500) },
     userMsg("seed-2", t(1498), "u-leiyanyan", "大家好，Q4 品牌活动 11 月 20 日上线，这个群用来对齐素材、投放和复盘。活动排期表我传到群资料库了。"),
     userMsg("seed-3", t(1495), "u-leiyanyan", "@雷艳艳的 Claw 把我个人资料库里的《上季度投放复盘.pdf》拷进群，大家先看看上次踩过的坑。"),
     agentMsg("seed-4", t(1494), "u-leiyanyan", "personal", "好的，已从你的个人资料库拷贝「上季度投放复盘.pdf」到群资料库。要点：信息流素材第 3 天起点击率衰减明显，建议每 3 天换一次主图。"),
@@ -190,6 +194,12 @@ function seedGroups(): ChatGroup[] {
     agentMsg("seed-15", t(1270), SEED_MULTI?.id ?? "", "published", "研判结论：\n1. 第二版素材在 18–24 岁人群加投 20%，预计点击量 +26%，预算仍在 Q4 总额内；\n2. 借鉴竞品“限定”话题，第二版加一条限时福利文案；\n3. 按复盘经验每 3 天换主图，需要再准备 2 个延展版本。\n完整报告《加投建议-研判报告.docx》已放进群资料库。"),
     userMsg("seed-16", t(1200), CURRENT_USER_ID, "收到，我按建议出第二版素材的 2 个延展版本和限时福利文案，周四前放到群里。"),
     userMsg("seed-17", t(1195), "u-zhoutianye", "我这边同步渠道，周三前把加投排期确认下来。"),
+    ...(SEED_CONNECTED
+      ? [
+          userMsg("seed-19", t(1194), "u-zhoutianye", `@${connectedLabel} 线下物料也要跟着加：易拉宝 60 个、宣传折页 5000 份，帮我问下三家供应商的报价和交期。`),
+          agentMsg("seed-20", t(1192), SEED_CONNECTED.id, "published", "三家都回复了：\n1. 供应商甲：含税 1.86 万元，5 天交货；\n2. 供应商乙：含税 1.72 万元，8 天交货；\n3. 供应商丙：含税 1.95 万元，4 天交货。\n《物料询价汇总.xlsx》已放进群资料库。"),
+        ]
+      : []),
     userMsg("seed-18", t(1190), "u-leiyanyan", "好，就这么定：第二版加投 20%，周五一起复盘。"),
   ];
   const files: GroupFile[] = [
@@ -199,6 +209,7 @@ function seedGroups(): ChatGroup[] {
     { id: "seed-file-3", name: "竞品声量周报.pdf", source: "agent", by: clawLabel, at: t(1376) },
     { id: "seed-file-4", name: "Q4 投放预算.xlsx", source: "personal", by: "雷艳艳的 Claw", fromUserId: "u-leiyanyan", at: t(1289) },
     { id: "seed-file-5", name: "加投建议-研判报告.docx", source: "agent", by: multiLabel, at: t(1270) },
+    ...(SEED_CONNECTED ? [{ id: "seed-file-6", name: "物料询价汇总.xlsx", source: "agent" as const, by: connectedLabel, at: t(1192) }] : []),
   ];
   return [
     {
@@ -210,6 +221,7 @@ function seedGroups(): ChatGroup[] {
       claws: [
         ...(SEED_CLAW ? [{ clawId: SEED_CLAW.id, duty: "做竞品与市场声量分析" }] : []),
         ...(SEED_MULTI ? [{ clawId: SEED_MULTI.id, duty: "汇总多源材料，出结构化研判" }] : []),
+        ...(SEED_CONNECTED ? [{ clawId: SEED_CONNECTED.id, duty: "向供应商询价，汇总报价和交期" }] : []),
       ],
       messages,
       files,
@@ -369,9 +381,11 @@ export function GroupChatProvider({ children }: { children: ReactNode }) {
                 authorId: target.agentId,
                 text: wantsPersonal
                   ? "我是已发布智能体，在群里只使用群资料库，拿不到任何成员的个人资料库。需要的话，请文件主人本人把文件拷进群资料库，或让他本人 @ 自己的 Claw 拷进来。"
-                  : multi
-                    ? "收到。我会按自己的编排分工协作处理，只读写群资料库，产物放进群资料库。"
-                    : "收到。我会用自己的配置，基于群资料库里的资料处理这个请求，产物会放进群资料库。",
+                  : isConnectedAgent(target.agentId)
+                    ? "收到。我在平台外运行，只用你发来的内容和群资料库里的资料处理，结果会放进群资料库。"
+                    : multi
+                      ? "收到。我会按自己的编排分工协作处理，只读写群资料库，产物放进群资料库。"
+                      : "收到。我会用自己的配置，基于群资料库里的资料处理这个请求，产物会放进群资料库。",
               };
               patch(groupId, (group) => speak(group, reply));
               return;

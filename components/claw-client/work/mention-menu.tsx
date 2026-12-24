@@ -10,6 +10,7 @@ export interface MentionItem {
   section: string;
   note?: string;
   icon?: ReactNode;
+  badge?: ReactNode;
 }
 
 /** 光标前是否正在输入 @xxx。名字里可以有空格和“·”，所以按已知名字判断。 */
@@ -55,6 +56,7 @@ export function MentionMenu({
             {item.icon}
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {item.note ? <span className="max-w-[120px] shrink-0 truncate text-[12px] text-[#646c85]">{item.note}</span> : null}
+            {item.badge}
           </button>
         </div>
       ))}

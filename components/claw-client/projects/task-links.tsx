@@ -2,7 +2,7 @@
 
 import { Popover } from "@arco-design/web-react";
 import { Check, CornerDownRight, X } from "lucide-react";
-import { AgentMark } from "@/components/claw-client/work/agent-mark";
+import { AgentMark, WorkAgentSource } from "@/components/claw-client/work/agent-mark";
 import { findWorkAgent, nameWithDevice, type WorkAgent } from "@/components/claw-client/work/work-agents";
 import { runToItems } from "@/components/claw-client/work/work-types";
 import { StatusLabel, taskLabel } from "./project-status";
@@ -47,6 +47,7 @@ export function TaskLinks({ tasks, agents, onOpen }: { tasks: ProjectTask[]; age
                 <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-[18px] text-[#646c85]">
                   <AgentMark agent={agent} size={16} />
                   <span className="truncate">{nameWithDevice(agent)}</span>
+                  <WorkAgentSource agent={agent} small />
                 </span>
                 <StatusLabel label={taskLabel(task)} />
               </button>

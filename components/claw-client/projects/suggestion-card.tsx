@@ -2,6 +2,7 @@
 
 import { Button } from "@arco-design/web-react";
 import { Check } from "lucide-react";
+import { AgentMeta } from "@/components/claw-client/work/agent-mark";
 import { findWorkAgent, type WorkAgent } from "@/components/claw-client/work/work-agents";
 import type { Suggestion } from "./project-types";
 
@@ -15,9 +16,9 @@ export function SuggestionCard({ suggestions, started, agents, onStart }: { sugg
           <li key={item.id} className="flex items-center gap-3 px-4 py-3">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] leading-[22px] text-[#292f42]">{item.title}</span>
-              <span className="block truncate text-[12px] leading-[18px] text-[#646c85]">
+              <AgentMeta agent={findWorkAgent(agents, item.agentId)}>
                 {findWorkAgent(agents, item.agentId).name} · {item.reason}
-              </span>
+              </AgentMeta>
             </span>
             {started.includes(item.id) ? (
               <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-[#646c85]">
